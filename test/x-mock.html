@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>X 页面改造 · 模拟页</title>
+<!-- 模拟 X 的关键 DOM 结构，用于不登录 X 也能回归 remix-x.js。
+     用法：先 pnpm build，再 在项目根目录 python3 -m http.server 8899，打开 /test/x-mock.html
+     页面底部会输出自动断言结果（PASS/FAIL）。 -->
+<link rel="stylesheet" href="../.output/chrome-mv3/content-scripts/remix.css">
+<style>body{font-family:sans-serif;background:#000;color:#eee;display:flex;gap:20px} #tl{width:500px} [data-testid=sidebarColumn]{width:300px}</style>
+<div id="tl" data-testid="primaryColumn"></div>
+<div data-testid="sidebarColumn"><div><div><div>
+  <div id="search"><input data-testid="SearchBox_Search_Input" placeholder="Search"></div>
+  <div id="trends">Trends</div>
+</div></div></div></div>
+<pre id="out"></pre>
+<script>window.addEventListener('error',e=>console.log('ERR '+e.message));window.addEventListener('unhandledrejection',e=>console.log('REJ '+e.reason));</script>
+<script>
+const tweets = [
+  ['alice', 'Alice', 'hello from alice', false],
+  ['spammer', 'Brand', 'buy now', true],
+  ['bob', 'Bob', 'bob here', false],
+  ['carol', 'Carol', 'carol here', false],
+];
+const tl = document.getElementById('tl');
+for (const [h, n, t, ad] of tweets) {
+  tl.insertAdjacentHTML('beforeend', `<div data-testid="cellInnerDiv"><article data-testid="tweet">
+    <div data-testid="Tweet-User-Avatar"><img src="https://pbs.twimg.com/profile_images/${h}.jpg"></div>
+    <div data-testid="User-Name"><a href="/${h}"><span><span>${n}</span></span></a><a href="/${h}"><span>@${h}</span></a></div>
+    <div>${t}</div>${ad ? '<div><span>Ad</span></div>' : ''}</article></div>`);
+}
+tl.insertAdjacentHTML('beforeend', '<div data-testid="cellInnerDiv"><div data-testid="UserCell">who to follow</div></div>');
+tl.insertAdjacentHTML('beforeend', '<div data-testid="cellInnerDiv" id="sentinel"><div>loading…</div></div>');
+
+// chrome.* 桩：内存存储
+const store = {};
+const listeners = [];
+window.chrome = {
+  storage: {
+    local: {
+      async get(d) { return { ...d, ...JSON.parse(JSON.stringify(store)) }; },
+      async set(o) {
+        const changes = {}; for (const k in o) { changes[k] = { newValue: o[k] }; store[k] = JSON.parse(JSON.stringify(o[k])); }
+        listeners.forEach((f) => f(changes, 'local'));
+      },
+    },
+    onChanged: { addListener: (f) => listeners.push(f) },
+  },
+  runtime: { onMessage: { addListener() {} } },
+};
+store.capxRemix = { x: { hideAds: true, widget: true, focus: false, follows: [{ handle: 'alice', addedAt: 1 }] } };
+</script>
+<script src="../.output/chrome-mv3/content-scripts/remix.js"></script>
+<script>
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const vis = () => [...document.querySelectorAll('[data-testid=cellInnerDiv]')].map((c) => !c.hasAttribute('data-capx-x-hide'));
+const results = [];
+const check = (name, ok) => { results.push((ok ? 'PASS ' : 'FAIL ') + name); document.getElementById('out').textContent = results.join('\n'); };
+(async () => {
+  history.replaceState({}, '', '/home'); // 脚本已加载，再改路径避免相对路径失效
+  await wait(300);
+  check('ad cell hidden, others visible (focus off)', JSON.stringify(vis()) === JSON.stringify([true, false, true, true, true, true]));
+  check('widget inserted after search box', document.getElementById('capx-x-widget')?.previousElementSibling?.id === 'search');
+  check('widget lists alice', document.querySelector('.capx-x-handle')?.textContent === '@alice');
+  check('name/avatar backfilled to storage', store.capxRemix.x.follows[0].name === 'Alice' && /alice\.jpg/.test(store.capxRemix.x.follows[0].avatar));
+
+  await chrome.storage.local.set({ capxRemix: { x: { ...store.capxRemix.x, focus: true } } });
+  await wait(300);
+  check('focus: only alice (+sentinel) visible', JSON.stringify(vis()) === JSON.stringify([true, false, false, false, false, true]));
+
+  // React 重渲染把卡片冲掉 → 应自动补回
+  document.getElementById('capx-x-widget')?.remove();
+  await wait(300);
+  check('widget re-inserted after removal', !!document.getElementById('capx-x-widget'));
+
+  history.replaceState({}, '', '/explore');
+  await wait(2300);
+  check('focus ignored outside /home', vis().slice(0, 4).join() === 'true,false,true,true');
+
+  await chrome.storage.local.set({ capxRemix: { x: { ...store.capxRemix.x, hideAds: false, focus: false, widget: false } } });
+  await wait(300);
+  check('all off: nothing hidden, widget removed', vis().every(Boolean) && !document.getElementById('capx-x-widget'));
+  document.getElementById('out').textContent = results.join('\n') + '\nDONE';
+})();
+</script>

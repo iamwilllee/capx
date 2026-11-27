@@ -23,14 +23,18 @@ async function syncHideScripts() {
 
   const registrations = origins
     .filter((o) => /^https?:\/\//.test(o))
-    .map((o) => ({
-      id: hideScriptId(o),
-      matches: [o],
-      // 路径必须相对扩展根目录（不要前导斜杠），否则注册会失败
-      js: ['content-scripts/hide.js'],
-      css: ['content-scripts/hide.css'],
-      runAt: 'document_idle' as const,
-    }));
+    .map((o) => {
+      // 站点改造脚本只在 X 上追加
+      const isX = /^https?:\/\/([^/]*\.)?(x|twitter)\.com\//i.test(o);
+      return {
+        id: hideScriptId(o),
+        matches: [o],
+        // 路径必须相对扩展根目录（不要前导斜杠），否则注册会失败
+        js: isX ? ['content-scripts/hide.js', 'content-scripts/remix.js'] : ['content-scripts/hide.js'],
+        css: isX ? ['content-scripts/hide.css', 'content-scripts/remix.css'] : ['content-scripts/hide.css'],
+        runAt: 'document_idle' as const,
+      };
+    });
 
   try {
     const existing = await chrome.scripting.getRegisteredContentScripts();

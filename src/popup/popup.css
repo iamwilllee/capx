@@ -775,3 +775,20 @@ html::-webkit-scrollbar-thumb {
 html::-webkit-scrollbar-thumb:hover {
   background: var(--capx-text-3);
 }
+
+/* ---------- X 页面改造 ---------- */
+.x-add { display: flex; gap: 6px; margin-top: 8px; }
+.x-input { flex: 1; width: auto; }
+.x-add-btn { display: inline-flex; padding: 5px 12px; grid-template-columns: none; }
+.x-follow-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.x-follow {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--capx-mono); font-size: 11px; color: var(--capx-text-2, var(--capx-text));
+  background: var(--capx-bg); border: 1px solid var(--capx-line);
+  border-radius: 999px; padding: 2px 4px 2px 8px;
+}
+.x-follow button {
+  display: inline-flex; border: 0; background: transparent; color: var(--capx-text-3);
+  cursor: pointer; padding: 2px; border-radius: 50%;
+}
+.x-follow button:hover { color: var(--capx-warn); }

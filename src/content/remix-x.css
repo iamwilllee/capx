@@ -1,0 +1,61 @@
+/* Capx 站点改造（X）。全部 capx-x- 前缀，不污染页面。颜色用 X 自带的明暗主题无关的中性色。 */
+
+[data-capx-x-hide] { display: none !important; }
+
+#capx-x-widget {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+  font: 14px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+}
+#capx-x-widget * { box-sizing: border-box; }
+
+.capx-x-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.capx-x-title { font-weight: 800; font-size: 17px; }
+.capx-x-chip {
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  padding: 3px 10px; border-radius: 999px; color: inherit;
+  background: transparent; border: 1px solid rgba(128, 128, 128, 0.5);
+}
+.capx-x-chip.on { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
+
+.capx-x-note { font-size: 12px; opacity: .7; margin-bottom: 6px; }
+.capx-x-empty { font-size: 13px; opacity: .65; padding: 4px 0 8px; }
+
+.capx-x-list { display: flex; flex-direction: column; gap: 2px; }
+.capx-x-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.capx-x-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.capx-x-avatar-ph {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(128, 128, 128, 0.3); font-weight: 800; font-size: 14px;
+}
+.capx-x-link {
+  display: flex; flex-direction: column; min-width: 0; flex: 1;
+  color: inherit; text-decoration: none;
+}
+.capx-x-link:hover .capx-x-name { text-decoration: underline; }
+.capx-x-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.capx-x-handle { font-size: 13px; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.capx-x-del {
+  font: inherit; font-size: 16px; line-height: 1; cursor: pointer; color: inherit;
+  background: transparent; border: 0; opacity: .4; padding: 4px 6px; border-radius: 6px;
+}
+.capx-x-del:hover { opacity: 1; background: rgba(128, 128, 128, 0.2); }
+
+.capx-x-add-profile {
+  width: 100%; margin-top: 8px; padding: 7px 10px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; color: #1d9bf0;
+  background: transparent; border: 1px solid #1d9bf0; border-radius: 999px;
+}
+.capx-x-add-profile:hover { background: rgba(29, 155, 240, 0.12); }
+
+.capx-x-input {
+  width: 100%; margin-top: 8px; padding: 7px 10px; font: inherit; font-size: 13px;
+  color: inherit; background: transparent; outline: none;
+  border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 999px;
+}
+.capx-x-input:focus { border-color: #1d9bf0; }
+.capx-x-input.invalid { border-color: #f4212e; }
