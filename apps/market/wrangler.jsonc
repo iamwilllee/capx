@@ -20,6 +20,8 @@
     "GOOGLE_AUTH_ENABLED": "false",
     "PUBLIC_INDEXABLE": "false",
     "MAIL_FROM": "Product <no-reply@example.invalid>",
+    // Turnstile 站点键是公开的；密钥 TURNSTILE_SECRET 只存在 Worker 密钥里
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGV38zS75gtPj8Ke",
   },
   "d1_databases": [
     {
