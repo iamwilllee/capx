@@ -120,6 +120,15 @@ export default defineBackground(() => {
     if (msg.type === 'capx:ai-complete') {
       // AI 助手：用用户自带的 API Key 调用 LLM；Key 从不离开扩展上下文
       (async () => {
+        // 只接受本扩展自己的上下文：弹窗，或用户已授权站点标签页里的隐藏脚本
+        const fromSelf = sender.id === chrome.runtime.id;
+        let allowed = fromSelf && !sender.tab; // popup / 扩展页
+        if (fromSelf && sender.tab?.url && /^https?:/.test(sender.tab.url)) {
+          try {
+            allowed = await chrome.permissions.contains({ origins: [new URL(sender.tab.url).origin + '/*'] });
+          } catch { allowed = false; }
+        }
+        if (!allowed) { sendResponse({ ok: false, error: '不允许的请求来源' }); return; }
         const cfg = await loadAiConfig();
         if (!cfg.apiKey) { sendResponse({ ok: false, error: '请先在弹窗里填写 API Key' }); return; }
         try {
