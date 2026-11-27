@@ -1,0 +1,86 @@
+/* Visual system: Flatpack (src/styles/flatpack.css), synced from the Flatpack repository
+ * with `pnpm flatpack:sync`. Do not edit that file here; change Flatpack and sync again.
+ * This file only maps Aster's Tailwind color names onto Flatpack tokens and holds
+ * Aster-specific motion. Themes are Flatpack themes: `data-fp-theme` on <html>. */
+@import './styles/flatpack.css';
+
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --color-background: var(--fp-bg);
+  --color-foreground: var(--fp-ink);
+  --color-card: var(--fp-bg);
+  --color-card-foreground: var(--fp-ink);
+  --color-popover: var(--fp-bg);
+  --color-popover-foreground: var(--fp-ink);
+  --color-primary: var(--fp-accent);
+  --color-primary-foreground: var(--fp-on-accent);
+  --color-secondary: var(--fp-surface);
+  --color-secondary-foreground: var(--fp-ink);
+  --color-muted: var(--fp-surface);
+  --color-muted-foreground: var(--fp-muted);
+  --color-accent: var(--fp-surface);
+  --color-accent-foreground: var(--fp-accent);
+  --color-destructive: var(--fp-danger);
+  --color-border: var(--fp-line);
+  --color-input: var(--fp-line-strong);
+  --color-ring: var(--fp-accent);
+  /* Flatpack has two radii. Every rounded-* utility follows the surface radius. */
+  --radius-xs: var(--fp-radius-surface);
+  --radius-sm: var(--fp-radius-surface);
+  --radius-md: var(--fp-radius-surface);
+  --radius-lg: var(--fp-radius-surface);
+  --radius-xl: var(--fp-radius-surface);
+  --radius-2xl: var(--fp-radius-surface);
+  --radius-3xl: var(--fp-radius-surface);
+  --radius-4xl: var(--fp-radius-surface);
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  /* Links take their color and decoration from the page that uses them. */
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+  /* The skip link moves focus here; a ring around the whole page is noise. */
+  #main-content:focus {
+    outline: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Entrance motion (data-reveal, RevealGroup) and its per-theme pace come from Flatpack.
+ * The hover lift below is Aster's own: Flatpack keeps shadows for floating layers. */
+.motion-hover {
+  transition: box-shadow 180ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .motion-hover:hover {
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 8%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-hover {
+    transition: none;
+  }
+}

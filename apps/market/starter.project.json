@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "goal": "Capx 站点配方市场：公开浏览与搜索配方、提交配方（匿名，需人机验证）、管理员审核上架；扩展通过 JSON API 一键安装",
+  "audience": "Capx 浏览器扩展用户，以及想分享自己站点配方的用户",
+  "coreFlow": [
+    "浏览与搜索已上架配方，查看详情",
+    "在扩展里通过 API 获取并安装配方",
+    "提交配方（从扩展带入或粘贴 JSON），进入待审队列",
+    "管理员用令牌登录后台，审核通过或拒绝、下架"
+  ],
+  "outOfScope": [
+    "用户账号与登录",
+    "评分评论",
+    "付费",
+    "AI 功能",
+    "云端部署（本阶段仅本地开发）"
+  ],
+  "modules": {
+    "database": {
+      "selection": "required",
+      "basis": "user",
+      "reason": "存放配方、提交记录与安装计数（D1）"
+    },
+    "projects": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "根据当前产品已选择的认证与数据流程推导；可增量调整"
+    },
+    "emailPassword": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "根据当前产品已选择的认证与数据流程推导；可增量调整"
+    },
+    "auth": {
+      "selection": "deferred",
+      "basis": "user",
+      "reason": "提交匿名；管理员用 Worker 密钥令牌，不做用户体系"
+    },
+    "mail": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "没有账号体系，不发邮件"
+    },
+    "google": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "无登录"
+    },
+    "billing": {
+      "selection": "deferred",
+      "basis": "user",
+      "reason": "免费"
+    },
+    "ai": {
+      "selection": "deferred",
+      "basis": "user",
+      "reason": "首版不需要"
+    },
+    "files": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "配方是小 JSON，存数据库"
+    },
+    "content": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "根据当前产品已选择的认证与数据流程推导；可增量调整"
+    },
+    "usage": {
+      "selection": "deferred",
+      "basis": "context",
+      "reason": "无计量"
+    }
+  },
+  "decisions": [
+    {
+      "id": "cloud-cost-policy",
+      "question": "云服务成本策略",
+      "status": "resolved",
+      "value": "免费优先；初期新增云服务费用目标 USD 0/月；付费能力按实际需求单独评估",
+      "basis": "default",
+      "reason": "先验证免费档容量与运行限制；外部操作和付费授权仍以用户当前指令为准",
+      "blocking": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "brand-identity",
+      "title": "根据产品上下文设计或沿用品牌图标并统一接入",
+      "status": "todo",
+      "evidence": []
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "brand-identity",
+      "title": "当前产品图标与品牌实际显示验收",
+      "kind": "baseline",
+      "steps": [
+        "运行 pnpm brand:check",
+        "检查导航、16/32px favicon、手机与深浅主题，审查模板品牌残留"
+      ],
+      "expected": "使用当前产品品牌；实际显示清晰，无缺失资源或变形；按需主屏图标检查真实文件",
+      "scope": "local",
+      "required": true,
+      "status": "pending",
+      "evidence": [],
+      "verification": "unverified"
+    }
+  ],
+  "integrations": [],
+  "handoff": {
+    "next": [
+      "设计 D1 表与 API",
+      "实现市场页面与管理后台"
+    ],
+    "blockers": []
+  },
+  "bootstrap": {
+    "dependencies": {
+      "status": "done",
+      "updatedAt": "2026-11-27T08:08:46.135Z"
+    },
+    "database": {
+      "status": "done",
+      "updatedAt": "2026-11-27T08:08:54.227Z"
+    },
+    "format": {
+      "status": "done",
+      "updatedAt": "2026-11-27T08:08:54.693Z"
+    },
+    "dependencyFingerprint": "0f68a0f456efc75a8510b19f568bf2f0fb3990580523914101e128f2bbc89e43"
+  }
+}

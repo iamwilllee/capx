@@ -1,0 +1,1382 @@
+{
+  "schemaVersion": 1,
+  "origin": {
+    "version": "0.2.0-beta.1",
+    "fingerprint": "0384514b7a18c1f010bffa5daaac70c46b5ca42470a97c5f60305d5444e90806"
+  },
+  "files": {
+    ".github/actions/setup/action.yml": {
+      "upstreamHash": "0eb754f2cab663ea025eb4ddd0067dae2ccfb6a57c0943f4a99affa538d702b6",
+      "productHash": "0eb754f2cab663ea025eb4ddd0067dae2ccfb6a57c0943f4a99affa538d702b6"
+    },
+    ".github/workflows/ci.yml": {
+      "upstreamHash": "7398e4a9699079d769ab4e638ade5b0a8dba99eedb193ce9faa6622f8285496a",
+      "productHash": "7398e4a9699079d769ab4e638ade5b0a8dba99eedb193ce9faa6622f8285496a"
+    },
+    ".gitignore": {
+      "upstreamHash": "496a5cd2a8d6214cbe86c5c5e5d069bcec49756ca65cbba0dcf6d2426de3036a",
+      "productHash": "496a5cd2a8d6214cbe86c5c5e5d069bcec49756ca65cbba0dcf6d2426de3036a"
+    },
+    ".node-version": {
+      "upstreamHash": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
+      "productHash": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53"
+    },
+    ".prettierignore": {
+      "upstreamHash": "2ac4f16980e5f7be3fefcbb716c7d666aa0882e75a9a2162cb557b7d295c2ae7",
+      "productHash": "2ac4f16980e5f7be3fefcbb716c7d666aa0882e75a9a2162cb557b7d295c2ae7"
+    },
+    ".prettierrc.json": {
+      "upstreamHash": "cc09daf020695fe6a4a76a514710514b30247d8647d5885890bdf03a177c6ed3",
+      "productHash": "cc09daf020695fe6a4a76a514710514b30247d8647d5885890bdf03a177c6ed3"
+    },
+    "AGENTS.md": {
+      "upstreamHash": "101ef703a5dd2f5fc8880867d5ca6619da7c8114197e1e3fdd6c6785fecf96ea",
+      "productHash": "101ef703a5dd2f5fc8880867d5ca6619da7c8114197e1e3fdd6c6785fecf96ea"
+    },
+    "CHANGELOG.md": {
+      "upstreamHash": "0f4f388dd2762e29c45cc877d7adda00f94c7be78babbbcb1eef93bb4991fcf8",
+      "productHash": "0f4f388dd2762e29c45cc877d7adda00f94c7be78babbbcb1eef93bb4991fcf8"
+    },
+    "CONTRIBUTING.md": {
+      "upstreamHash": "0691d45d888371089d0275e68c1e02ac2358217fa7121640db7aff0c2149b6b6",
+      "productHash": "0691d45d888371089d0275e68c1e02ac2358217fa7121640db7aff0c2149b6b6"
+    },
+    "LICENSE": {
+      "upstreamHash": "741826f4e85cb58f9653810c3aa4b6b2aebea55aa047353daa60b2d2805c790f",
+      "productHash": "741826f4e85cb58f9653810c3aa4b6b2aebea55aa047353daa60b2d2805c790f"
+    },
+    "SECURITY.md": {
+      "upstreamHash": "3b030fbf491c7033a4aeca8265206703bd1ba7ad05acf70dff7187f8cfe5f231",
+      "productHash": "3b030fbf491c7033a4aeca8265206703bd1ba7ad05acf70dff7187f8cfe5f231"
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "upstreamHash": "9fbab25e9148d3799937b470f5d1ffca7409767f7c6faf8878827b7d3db6715c",
+      "productHash": "9fbab25e9148d3799937b470f5d1ffca7409767f7c6faf8878827b7d3db6715c"
+    },
+    "components.json": {
+      "upstreamHash": "1f79ed4178d76d7ac04c222aff00bd907004df44c0d416a25ecdf29c84cf15cf",
+      "productHash": "1f79ed4178d76d7ac04c222aff00bd907004df44c0d416a25ecdf29c84cf15cf"
+    },
+    "docs/ACCOUNT-LIFECYCLE.md": {
+      "upstreamHash": "36ab4af80dba24d7e1c1be22292b5566d933a67a42422dd488f26a6b6913bc96",
+      "productHash": "36ab4af80dba24d7e1c1be22292b5566d933a67a42422dd488f26a6b6913bc96"
+    },
+    "docs/ACCOUNT-SECURITY.md": {
+      "upstreamHash": "5b82d9a7830635ad42eee0ed1c31bf8f3ff043cedf4cd5f87d5287630a190e05",
+      "productHash": "5b82d9a7830635ad42eee0ed1c31bf8f3ff043cedf4cd5f87d5287630a190e05"
+    },
+    "docs/ADMIN.md": {
+      "upstreamHash": "6f222550a0a5b73829bcbbeb119eb8b0265f7c432d0e3bb75db967cb68676229",
+      "productHash": "6f222550a0a5b73829bcbbeb119eb8b0265f7c432d0e3bb75db967cb68676229"
+    },
+    "docs/AGENT-GUIDE.md": {
+      "upstreamHash": "fd4b3b9e81c2fefa84aa55de87226ee69b83b51e362bc658fcdf3b254ca3b33f",
+      "productHash": "fd4b3b9e81c2fefa84aa55de87226ee69b83b51e362bc658fcdf3b254ca3b33f"
+    },
+    "docs/AGENT-USAGE.md": {
+      "upstreamHash": "0670814965f53f218ceb608a2800efc863c14e3f08633d7938ca1f8c497f88ad",
+      "productHash": "0670814965f53f218ceb608a2800efc863c14e3f08633d7938ca1f8c497f88ad"
+    },
+    "docs/BRAND-WORKFLOW.md": {
+      "upstreamHash": "c317fc4f93555498f4949fcde49bcde0d8c2db1651769ab5bbb7763ec3a55d58",
+      "productHash": "c317fc4f93555498f4949fcde49bcde0d8c2db1651769ab5bbb7763ec3a55d58"
+    },
+    "docs/BRAND.md": {
+      "upstreamHash": "ab6f9b1e729691813c541e40e9b17ca04463a82746468f79ec6e91b162685666",
+      "productHash": "ab6f9b1e729691813c541e40e9b17ca04463a82746468f79ec6e91b162685666"
+    },
+    "docs/CLOUDFLARE.md": {
+      "upstreamHash": "4cc1aeb4ce9c4d43f3a5bcfcd6525f7acb06463cf182cb477bda6eff1f4d1271",
+      "productHash": "4cc1aeb4ce9c4d43f3a5bcfcd6525f7acb06463cf182cb477bda6eff1f4d1271"
+    },
+    "docs/CONTENT.md": {
+      "upstreamHash": "8bd6751bcbe99b1cdcb167cafc6b2ff32124e003fc9d200a005dc5eebd85bdce",
+      "productHash": "8bd6751bcbe99b1cdcb167cafc6b2ff32124e003fc9d200a005dc5eebd85bdce"
+    },
+    "docs/COSTS.md": {
+      "upstreamHash": "a3e5c003e6213f7e497153c985ba1de0854379f9269fa65d52b6e051f1b94894",
+      "productHash": "a3e5c003e6213f7e497153c985ba1de0854379f9269fa65d52b6e051f1b94894"
+    },
+    "docs/DATABASE.md": {
+      "upstreamHash": "dfadcc1e2f25d380db8c3c742a330a2068bac1323ba2eed1d419d10a585993d6",
+      "productHash": "dfadcc1e2f25d380db8c3c742a330a2068bac1323ba2eed1d419d10a585993d6"
+    },
+    "docs/DEPLOYMENT.md": {
+      "upstreamHash": "81e404dab533dc06d2fcf859517e2736572bf10bb13f310e83fa8b38e5884ba6",
+      "productHash": "81e404dab533dc06d2fcf859517e2736572bf10bb13f310e83fa8b38e5884ba6"
+    },
+    "docs/DEVELOPMENT.md": {
+      "upstreamHash": "0b0518c072d844644ce6076f7fde966705314bf6dc82fc1fa828dd86f67c1e51",
+      "productHash": "0b0518c072d844644ce6076f7fde966705314bf6dc82fc1fa828dd86f67c1e51"
+    },
+    "docs/FILES.md": {
+      "upstreamHash": "c42be5214ecc243a8377c69a29a3490fa4c228945d9f13f26bcceafc43246948",
+      "productHash": "c42be5214ecc243a8377c69a29a3490fa4c228945d9f13f26bcceafc43246948"
+    },
+    "docs/FRONTEND.md": {
+      "upstreamHash": "72e4a21785aeca4a1e09910bbb114c8bb1fe1ab7237cb15da4d21ab32ba7b4c7",
+      "productHash": "72e4a21785aeca4a1e09910bbb114c8bb1fe1ab7237cb15da4d21ab32ba7b4c7"
+    },
+    "docs/MAIL.md": {
+      "upstreamHash": "3e4d616f2757b9d1de6c84cb1b78266bd0e6332b05137d805ef6cea3b47e1c76",
+      "productHash": "3e4d616f2757b9d1de6c84cb1b78266bd0e6332b05137d805ef6cea3b47e1c76"
+    },
+    "docs/MODULES.md": {
+      "upstreamHash": "33c07bd5ffa9166132bb814c925a92f9e5698b613b3554e160145dcce310cd9e",
+      "productHash": "33c07bd5ffa9166132bb814c925a92f9e5698b613b3554e160145dcce310cd9e"
+    },
+    "docs/PAGE-BLUEPRINTS.md": {
+      "upstreamHash": "3e1d925985d57e3e4f4b03658bbcfca36096b6e3fe8b7915e1736adef16dcabe",
+      "productHash": "3e1d925985d57e3e4f4b03658bbcfca36096b6e3fe8b7915e1736adef16dcabe"
+    },
+    "docs/PAYMENTS.md": {
+      "upstreamHash": "fb495d33512d22cca1c1ac33bc669f5124cb5545a037259153362f8be2f17c2a",
+      "productHash": "fb495d33512d22cca1c1ac33bc669f5124cb5545a037259153362f8be2f17c2a"
+    },
+    "docs/README.md": {
+      "upstreamHash": "ef04b77ed6ab389df3641c1acc12edcc55f9e11b136e6639b6e8fe346b7bd1d8",
+      "productHash": "ef04b77ed6ab389df3641c1acc12edcc55f9e11b136e6639b6e8fe346b7bd1d8"
+    },
+    "docs/RELEASING.md": {
+      "upstreamHash": "2e440bcb78532a103e0a19c924b1cf00eb816a351cb4c285623da0e333d305bb",
+      "productHash": "2e440bcb78532a103e0a19c924b1cf00eb816a351cb4c285623da0e333d305bb"
+    },
+    "docs/SERVICE-WORKFLOW.md": {
+      "upstreamHash": "f24aecbe451c914c699479f5a56a330f2c2af56e028780841ae8c688a9c926e6",
+      "productHash": "f24aecbe451c914c699479f5a56a330f2c2af56e028780841ae8c688a9c926e6"
+    },
+    "docs/THEMES.md": {
+      "upstreamHash": "a8ca589def6aabfa9194a0b0d49368ea33e344ef25f09655e56dede57e43e61e",
+      "productHash": "a8ca589def6aabfa9194a0b0d49368ea33e344ef25f09655e56dede57e43e61e"
+    },
+    "docs/UPGRADING.md": {
+      "upstreamHash": "ed384ebf7d3f6dc1a59088215c2d97ede316bfe5ea424351cb93f637f5ed3609",
+      "productHash": "ed384ebf7d3f6dc1a59088215c2d97ede316bfe5ea424351cb93f637f5ed3609"
+    },
+    "docs/catalog.json": {
+      "upstreamHash": "8d2b8f1dae5617a79337905dbc36555365d2109005f17a114dcccd63d0629abb",
+      "productHash": "8d2b8f1dae5617a79337905dbc36555365d2109005f17a114dcccd63d0629abb"
+    },
+    "docs/en/ACCOUNT-LIFECYCLE.md": {
+      "upstreamHash": "06aef65a63759560f1b4544aba0b42e5bec537dc7a1f3eb04b465f3a00e6c835",
+      "productHash": "06aef65a63759560f1b4544aba0b42e5bec537dc7a1f3eb04b465f3a00e6c835"
+    },
+    "docs/en/ACCOUNT-SECURITY.md": {
+      "upstreamHash": "5e688a9ffbcaa836bf8cd9f60e0f0d95580f61bb25ad370c0c5076373603e57a",
+      "productHash": "5e688a9ffbcaa836bf8cd9f60e0f0d95580f61bb25ad370c0c5076373603e57a"
+    },
+    "docs/en/ADMIN.md": {
+      "upstreamHash": "998187b476d57e2040561321cb5194ced52a3bd6dbe2299c327cbdd7c5451be2",
+      "productHash": "998187b476d57e2040561321cb5194ced52a3bd6dbe2299c327cbdd7c5451be2"
+    },
+    "docs/en/AGENT-GUIDE.md": {
+      "upstreamHash": "24649ea4203bfe4553c4b77618446c1b74e2058e9e339be43d67cc77d904ee54",
+      "productHash": "24649ea4203bfe4553c4b77618446c1b74e2058e9e339be43d67cc77d904ee54"
+    },
+    "docs/en/AGENT-USAGE.md": {
+      "upstreamHash": "978c03931744539c3eaab91643279501bff23eae26622913002e3e90a1524410",
+      "productHash": "978c03931744539c3eaab91643279501bff23eae26622913002e3e90a1524410"
+    },
+    "docs/en/BRAND-WORKFLOW.md": {
+      "upstreamHash": "1891a717f7494b08c0026b834e92f97ae5614a9c3b1454d89014be4c4c447788",
+      "productHash": "1891a717f7494b08c0026b834e92f97ae5614a9c3b1454d89014be4c4c447788"
+    },
+    "docs/en/BRAND.md": {
+      "upstreamHash": "7e66fc6f87cbfab7865cfc62490dca97f23c9ab3e31375b88d72501636e53533",
+      "productHash": "7e66fc6f87cbfab7865cfc62490dca97f23c9ab3e31375b88d72501636e53533"
+    },
+    "docs/en/CLOUDFLARE.md": {
+      "upstreamHash": "992cc2344ce90e765d62c8f980741184ec4d53b6665c728b594275df21eb9cca",
+      "productHash": "992cc2344ce90e765d62c8f980741184ec4d53b6665c728b594275df21eb9cca"
+    },
+    "docs/en/CONTENT.md": {
+      "upstreamHash": "27ac68fee33a81d2a152fd9d1068823971560462fd8a20e3ab4602c1f1fb85cc",
+      "productHash": "27ac68fee33a81d2a152fd9d1068823971560462fd8a20e3ab4602c1f1fb85cc"
+    },
+    "docs/en/COSTS.md": {
+      "upstreamHash": "ca8d7ff2d57f21a9cbf4d4bcada2b7e44e94e84d953423c2274f2ceb4470a425",
+      "productHash": "ca8d7ff2d57f21a9cbf4d4bcada2b7e44e94e84d953423c2274f2ceb4470a425"
+    },
+    "docs/en/DATABASE.md": {
+      "upstreamHash": "60b5c96bf0189bf45bea3e115867408f4597803cb0072fc25d2dcca8306edd2e",
+      "productHash": "60b5c96bf0189bf45bea3e115867408f4597803cb0072fc25d2dcca8306edd2e"
+    },
+    "docs/en/DEPLOYMENT.md": {
+      "upstreamHash": "e2e820e3d1d2516c6f4d506576d54fe95bafb3d337ae83993b374336942d76ab",
+      "productHash": "e2e820e3d1d2516c6f4d506576d54fe95bafb3d337ae83993b374336942d76ab"
+    },
+    "docs/en/DEVELOPMENT.md": {
+      "upstreamHash": "be106df3ae80bf292d3794531a92d8e64ed1927f27f6a2709e54338982965165",
+      "productHash": "be106df3ae80bf292d3794531a92d8e64ed1927f27f6a2709e54338982965165"
+    },
+    "docs/en/FILES.md": {
+      "upstreamHash": "b2117f4dd81b60baa6df7f924f78bf35d599ab69acb0425b3afe7b2197c4125d",
+      "productHash": "b2117f4dd81b60baa6df7f924f78bf35d599ab69acb0425b3afe7b2197c4125d"
+    },
+    "docs/en/FRONTEND.md": {
+      "upstreamHash": "25e8025695e1df7a4f622393c278ea9d4afc61c30436eaa5280829ba4a167108",
+      "productHash": "25e8025695e1df7a4f622393c278ea9d4afc61c30436eaa5280829ba4a167108"
+    },
+    "docs/en/MAIL.md": {
+      "upstreamHash": "e74beea965977166a3ae35272a7c1873a22eff2c8a60fa6b4694c170290e757d",
+      "productHash": "e74beea965977166a3ae35272a7c1873a22eff2c8a60fa6b4694c170290e757d"
+    },
+    "docs/en/MODULES.md": {
+      "upstreamHash": "3c56ec34c3f881c5faf46dc884b5d768ed14b45ef6617796a23637c8a1ef3703",
+      "productHash": "3c56ec34c3f881c5faf46dc884b5d768ed14b45ef6617796a23637c8a1ef3703"
+    },
+    "docs/en/PAGE-BLUEPRINTS.md": {
+      "upstreamHash": "752784ffa4909b92a6baf8af85ab7e302705bff2150f617cc3e2158b528b497a",
+      "productHash": "752784ffa4909b92a6baf8af85ab7e302705bff2150f617cc3e2158b528b497a"
+    },
+    "docs/en/PAYMENTS.md": {
+      "upstreamHash": "a4e4636876f3745957b93a311dbb305293cb28ba58ef631ba4a754beb156b55a",
+      "productHash": "a4e4636876f3745957b93a311dbb305293cb28ba58ef631ba4a754beb156b55a"
+    },
+    "docs/en/README.md": {
+      "upstreamHash": "f77bacf0c4204a36140133a74108ffdef3491067b457baeb4c92ff0aaebbf940",
+      "productHash": "f77bacf0c4204a36140133a74108ffdef3491067b457baeb4c92ff0aaebbf940"
+    },
+    "docs/en/RELEASING.md": {
+      "upstreamHash": "33f4ad2d5fc87c1a377abd928d512b0232009d3c7616ec92ee2d7217ea24f46d",
+      "productHash": "33f4ad2d5fc87c1a377abd928d512b0232009d3c7616ec92ee2d7217ea24f46d"
+    },
+    "docs/en/SERVICE-WORKFLOW.md": {
+      "upstreamHash": "468a4d65a976ff5fc0dd85ec874f353ba63c00fd4dad318e09a97e712c51f48f",
+      "productHash": "468a4d65a976ff5fc0dd85ec874f353ba63c00fd4dad318e09a97e712c51f48f"
+    },
+    "docs/en/THEMES.md": {
+      "upstreamHash": "2bb533c04bf72949ecf25cfb44751237c7484ad98612aa9d8194c86d7f73dc78",
+      "productHash": "2bb533c04bf72949ecf25cfb44751237c7484ad98612aa9d8194c86d7f73dc78"
+    },
+    "docs/en/UPGRADING.md": {
+      "upstreamHash": "9cefd10d059dad5fb8d80b33f85cd33d0e5d81f07471e19e717f74aa7ded7941",
+      "productHash": "9cefd10d059dad5fb8d80b33f85cd33d0e5d81f07471e19e717f74aa7ded7941"
+    },
+    "docs/en/releases/0.2.0-beta.1.md": {
+      "upstreamHash": "bec8955f46f8a4717db5a737b5a2c0eee034334e971236fae87aa57301556544",
+      "productHash": "bec8955f46f8a4717db5a737b5a2c0eee034334e971236fae87aa57301556544"
+    },
+    "docs/en/templates/PROJECT-BRIEF.md": {
+      "upstreamHash": "503f992f9bf97ede6fe1d13b8fcba70bda16b667f345998ff477105168b6d4a9",
+      "productHash": "503f992f9bf97ede6fe1d13b8fcba70bda16b667f345998ff477105168b6d4a9"
+    },
+    "docs/releases/0.2.0-beta.1.md": {
+      "upstreamHash": "0c9dbc419311a8aa4a2269788ee06fddc2a5250c2c6b56d7fd8079c6029fea0b",
+      "productHash": "0c9dbc419311a8aa4a2269788ee06fddc2a5250c2c6b56d7fd8079c6029fea0b"
+    },
+    "docs/templates/PROJECT-BRIEF.md": {
+      "upstreamHash": "a3a7b39e15e8b863b790240049256610df122ff7ad158711c22267370b3c6f98",
+      "productHash": "a3a7b39e15e8b863b790240049256610df122ff7ad158711c22267370b3c6f98"
+    },
+    "drizzle.config.ts": {
+      "upstreamHash": "8a628b3c39727e6b8d50564f4f73e55477ebbc997d6f542e4ab258ae8bfeacf3",
+      "productHash": "8a628b3c39727e6b8d50564f4f73e55477ebbc997d6f542e4ab258ae8bfeacf3"
+    },
+    "eslint.config.js": {
+      "upstreamHash": "fb5141d76749576e301e76452a47fdc828b7366c67ca667cb4b06712a8feaf1e",
+      "productHash": "fb5141d76749576e301e76452a47fdc828b7366c67ca667cb4b06712a8feaf1e"
+    },
+    "migrations/0000_tan_tarot.sql": {
+      "upstreamHash": "a7f2efeb9fa858115bffcbb5b634da98884bd312fbb39f9088b20d0ee9766fca",
+      "productHash": "a7f2efeb9fa858115bffcbb5b634da98884bd312fbb39f9088b20d0ee9766fca"
+    },
+    "migrations/0001_ambitious_iceman.sql": {
+      "upstreamHash": "350b3888d8c193a235597707f0d8a954c125ca10ed48948a4bf110e06e72576b",
+      "productHash": "350b3888d8c193a235597707f0d8a954c125ca10ed48948a4bf110e06e72576b"
+    },
+    "migrations/0002_grey_alice.sql": {
+      "upstreamHash": "65f06dcb8c9d05f94d271cb017c56e1a65d25d0f4ceb918c6ceb2065e37e10db",
+      "productHash": "65f06dcb8c9d05f94d271cb017c56e1a65d25d0f4ceb918c6ceb2065e37e10db"
+    },
+    "migrations/0003_nervous_mauler.sql": {
+      "upstreamHash": "3f3c07e02245effb6724830934a56538c16101bb593985c76e29aefe75fbde00",
+      "productHash": "3f3c07e02245effb6724830934a56538c16101bb593985c76e29aefe75fbde00"
+    },
+    "migrations/0004_married_boom_boom.sql": {
+      "upstreamHash": "6e51132b7c88e114e1f8fa6792c6c204a61ad5b1f079d2d540dcbc64f7d8f03b",
+      "productHash": "6e51132b7c88e114e1f8fa6792c6c204a61ad5b1f079d2d540dcbc64f7d8f03b"
+    },
+    "migrations/0005_vengeful_captain_stacy.sql": {
+      "upstreamHash": "fda5bab384208d129dd8c4c2b61461e05fd3d6fddd5ae49a08f2fc4aa739fb28",
+      "productHash": "fda5bab384208d129dd8c4c2b61461e05fd3d6fddd5ae49a08f2fc4aa739fb28"
+    },
+    "migrations/0006_lying_black_cat.sql": {
+      "upstreamHash": "cea54be44141a38a259abecdb40835d311f32e216f30adf63555908028f677f8",
+      "productHash": "cea54be44141a38a259abecdb40835d311f32e216f30adf63555908028f677f8"
+    },
+    "migrations/0007_puzzling_the_hood.sql": {
+      "upstreamHash": "df113d5467bef8094ba8fce491be78e83560e5d256b70979c68730c730b6ce5a",
+      "productHash": "df113d5467bef8094ba8fce491be78e83560e5d256b70979c68730c730b6ce5a"
+    },
+    "migrations/0008_secret_human_robot.sql": {
+      "upstreamHash": "3bb5ef13d94c43def9bb39bdd94ace1d8dd5673af0a20a597aaa5de607dfa26a",
+      "productHash": "3bb5ef13d94c43def9bb39bdd94ace1d8dd5673af0a20a597aaa5de607dfa26a"
+    },
+    "migrations/meta/0000_snapshot.json": {
+      "upstreamHash": "57958ac8f981cd3087e41191d64e278032222e153ee257665a8543efcd007914",
+      "productHash": "57958ac8f981cd3087e41191d64e278032222e153ee257665a8543efcd007914"
+    },
+    "migrations/meta/0001_snapshot.json": {
+      "upstreamHash": "9ded3532f2a728b81b6ca6e9ab690f869fd0aeb8d4e9165eed9f50d56e919178",
+      "productHash": "9ded3532f2a728b81b6ca6e9ab690f869fd0aeb8d4e9165eed9f50d56e919178"
+    },
+    "migrations/meta/0002_snapshot.json": {
+      "upstreamHash": "cdfc22153babecb3397d08d91dec86b9f1ed3debadac977e7a160292047c699b",
+      "productHash": "cdfc22153babecb3397d08d91dec86b9f1ed3debadac977e7a160292047c699b"
+    },
+    "migrations/meta/0003_snapshot.json": {
+      "upstreamHash": "6e34db1a746bd69fe7a0396c6da57ff61b75d37ec75bcbb1475891034411b4db",
+      "productHash": "6e34db1a746bd69fe7a0396c6da57ff61b75d37ec75bcbb1475891034411b4db"
+    },
+    "migrations/meta/0004_snapshot.json": {
+      "upstreamHash": "7792dcc3cd26d0f282924c4616eec433abe1a87115a1c9533c9582b1c720f110",
+      "productHash": "7792dcc3cd26d0f282924c4616eec433abe1a87115a1c9533c9582b1c720f110"
+    },
+    "migrations/meta/0005_snapshot.json": {
+      "upstreamHash": "d09dfcb6a61d0379f53f9fcfa390e59b7a034adb873a9cc0e37a9de19bc618ca",
+      "productHash": "d09dfcb6a61d0379f53f9fcfa390e59b7a034adb873a9cc0e37a9de19bc618ca"
+    },
+    "migrations/meta/0006_snapshot.json": {
+      "upstreamHash": "74799645cf943a1c4723ea33a350706247056bcb866d81dbc14eda01f8c48426",
+      "productHash": "74799645cf943a1c4723ea33a350706247056bcb866d81dbc14eda01f8c48426"
+    },
+    "migrations/meta/0007_snapshot.json": {
+      "upstreamHash": "0a77bae5013f69fc29d9080e112c6d430f31e478f5dfada40e5cf09b5257c5ab",
+      "productHash": "0a77bae5013f69fc29d9080e112c6d430f31e478f5dfada40e5cf09b5257c5ab"
+    },
+    "migrations/meta/0008_snapshot.json": {
+      "upstreamHash": "26b161fe9f2418fa7340b78623272e2459ce1209efde601e661acd7fae4ab58a",
+      "productHash": "26b161fe9f2418fa7340b78623272e2459ce1209efde601e661acd7fae4ab58a"
+    },
+    "migrations/meta/_journal.json": {
+      "upstreamHash": "69957ef43979448503f47c725fc9d8d9e0ffd1ff1dcc8ad6fa6d9e46b11ae307",
+      "productHash": "69957ef43979448503f47c725fc9d8d9e0ffd1ff1dcc8ad6fa6d9e46b11ae307"
+    },
+    "package.json": {
+      "upstreamHash": "6fc0b868964dada3e84c8a0d59c823dc89bba40529aacc5159c3eeff1b46e60f",
+      "productHash": "7a891a4e7cc7f50d261b106d4db3efcc7f1d7508d865c2d6a38ba4f9995652f7"
+    },
+    "playwright.config.ts": {
+      "upstreamHash": "f788878915d1339457b5d1865efee08911db28ab58bfc92c9d0bfbe122b55e42",
+      "productHash": "f788878915d1339457b5d1865efee08911db28ab58bfc92c9d0bfbe122b55e42"
+    },
+    "playwright.production.config.ts": {
+      "upstreamHash": "aac08b3986a6d8b3f48f9c442edd4b7684232425188da04b639a3b33097e4749",
+      "productHash": "aac08b3986a6d8b3f48f9c442edd4b7684232425188da04b639a3b33097e4749"
+    },
+    "pnpm-lock.yaml": {
+      "upstreamHash": "d6603c85e5cd4f73f234f359f9772452f40314902c7299fcf56a7d85feb74ff1",
+      "productHash": "d6603c85e5cd4f73f234f359f9772452f40314902c7299fcf56a7d85feb74ff1"
+    },
+    "pnpm-workspace.yaml": {
+      "upstreamHash": "38bedfcf9366fca3c18e7e181ad92e26668d247f3d7fd78593585ed02445cf9b",
+      "productHash": "38bedfcf9366fca3c18e7e181ad92e26668d247f3d7fd78593585ed02445cf9b"
+    },
+    "public/brand/aster-icon.svg": {
+      "upstreamHash": "d6c0aaa8acd51d0daee197d5940f7ef019ca733223572f9596831d22cd8ed37a",
+      "productHash": "d6c0aaa8acd51d0daee197d5940f7ef019ca733223572f9596831d22cd8ed37a"
+    },
+    "public/brand/aster-logo-dark.svg": {
+      "upstreamHash": "4761111169f2242a8748f53eeb9d79ae8a61d8fd245a169ac299fda9d01fa064",
+      "productHash": "4761111169f2242a8748f53eeb9d79ae8a61d8fd245a169ac299fda9d01fa064"
+    },
+    "public/brand/aster-logo.svg": {
+      "upstreamHash": "b01a9ea6e330aa8d94195abcd0b5027141af5f3368a160c8db40b2054651156b",
+      "productHash": "b01a9ea6e330aa8d94195abcd0b5027141af5f3368a160c8db40b2054651156b"
+    },
+    "public/brand/aster-symbol.svg": {
+      "upstreamHash": "400d9543930f15852cae3c292058c72c488c9be37d9b8e83a626bd4c27b418a2",
+      "productHash": "400d9543930f15852cae3c292058c72c488c9be37d9b8e83a626bd4c27b418a2"
+    },
+    "public/examples/catalog/bag.svg": {
+      "upstreamHash": "10c7e35c311b865d8438cbb0a746c12e431ad886bf633d201942245ac12019f7",
+      "productHash": "10c7e35c311b865d8438cbb0a746c12e431ad886bf633d201942245ac12019f7"
+    },
+    "public/examples/catalog/lamp.svg": {
+      "upstreamHash": "e5e61012179170dc48daf6e27dbd11eec114604b4c011b0519f80f68937c937a",
+      "productHash": "e5e61012179170dc48daf6e27dbd11eec114604b4c011b0519f80f68937c937a"
+    },
+    "public/examples/catalog/organizer.svg": {
+      "upstreamHash": "ee53a5e1c71f81ea36d5ff6b3f1305743cd2e89b3354870708e13dd018a55485",
+      "productHash": "ee53a5e1c71f81ea36d5ff6b3f1305743cd2e89b3354870708e13dd018a55485"
+    },
+    "public/favicon.svg": {
+      "upstreamHash": "d6c0aaa8acd51d0daee197d5940f7ef019ca733223572f9596831d22cd8ed37a",
+      "productHash": "d6c0aaa8acd51d0daee197d5940f7ef019ca733223572f9596831d22cd8ed37a"
+    },
+    "scripts/admin.mjs": {
+      "upstreamHash": "efd78f9aa396e659b41a693bf693301529218cd1e2cb743895fdbdd31d366638",
+      "productHash": "efd78f9aa396e659b41a693bf693301529218cd1e2cb743895fdbdd31d366638"
+    },
+    "scripts/agent-usage-codex.mjs": {
+      "upstreamHash": "08903ed3b643e12822a82ddcb18c809b130b80f64db429d58aab89bbb5390348",
+      "productHash": "08903ed3b643e12822a82ddcb18c809b130b80f64db429d58aab89bbb5390348"
+    },
+    "scripts/agent-usage.mjs": {
+      "upstreamHash": "37de9866457af4d90f97faba1a16b16ba475965f955e72e82ab88bb50b5ef2aa",
+      "productHash": "37de9866457af4d90f97faba1a16b16ba475965f955e72e82ab88bb50b5ef2aa"
+    },
+    "scripts/check-brand.mjs": {
+      "upstreamHash": "cd047d303def2980b6de99142524230d83cb7431b3c2aef2f110ce543cd1a09f",
+      "productHash": "cd047d303def2980b6de99142524230d83cb7431b3c2aef2f110ce543cd1a09f"
+    },
+    "scripts/check-docs.mjs": {
+      "upstreamHash": "9fa7fd56f9b7123bb7e49aff2dac1c8c637030e2627dc133f17740c89f6ae901",
+      "productHash": "9fa7fd56f9b7123bb7e49aff2dac1c8c637030e2627dc133f17740c89f6ae901"
+    },
+    "scripts/check-locales.mjs": {
+      "upstreamHash": "a9dda56de767eca97a71b571fc7ffd6fce8d08b8a5bdce86a641bd556a0ad275",
+      "productHash": "a9dda56de767eca97a71b571fc7ffd6fce8d08b8a5bdce86a641bd556a0ad275"
+    },
+    "scripts/database-release.mjs": {
+      "upstreamHash": "2fc92a2e65da95e0ab3f064db877c0f0572658bbab3409a021418a001306c44c",
+      "productHash": "2fc92a2e65da95e0ab3f064db877c0f0572658bbab3409a021418a001306c44c"
+    },
+    "scripts/deploy.mjs": {
+      "upstreamHash": "02967485c893f4ea0887489814bea5444e8486b46ae15e88a06b0138b84b91f7",
+      "productHash": "02967485c893f4ea0887489814bea5444e8486b46ae15e88a06b0138b84b91f7"
+    },
+    "scripts/deployment-policy.mjs": {
+      "upstreamHash": "b3a87ca82717858552f5ce34b3b8353328574a209e8e0ccd7c442b4782a82589",
+      "productHash": "b3a87ca82717858552f5ce34b3b8353328574a209e8e0ccd7c442b4782a82589"
+    },
+    "scripts/docs-policy.mjs": {
+      "upstreamHash": "e77e8835e27aca972bbce86b0409a4b9e02fd2e5e9cdd1c16b99abcb0c4d211d",
+      "productHash": "e77e8835e27aca972bbce86b0409a4b9e02fd2e5e9cdd1c16b99abcb0c4d211d"
+    },
+    "scripts/eslint-ui.mjs": {
+      "upstreamHash": "628cb05a7047b82919812a8b2d53d74c48f6dc7ddd1fe7406f2220f2b6fbc4e2",
+      "productHash": "628cb05a7047b82919812a8b2d53d74c48f6dc7ddd1fe7406f2220f2b6fbc4e2"
+    },
+    "scripts/flatpack-sync.mjs": {
+      "upstreamHash": "aaed301c0df75dfdac38239428ff7cf36494688dcc69442459e61b5d4b2cea9b",
+      "productHash": "aaed301c0df75dfdac38239428ff7cf36494688dcc69442459e61b5d4b2cea9b"
+    },
+    "scripts/install-skill.mjs": {
+      "upstreamHash": "0aca2b098ac125a3bc00fad9984b3c9298b59c5cbbe5c034c1d1401f15389e6e",
+      "productHash": "0aca2b098ac125a3bc00fad9984b3c9298b59c5cbbe5c034c1d1401f15389e6e"
+    },
+    "scripts/project-database.mjs": {
+      "upstreamHash": "5e9e775c874369add0458287fa0cf8b8a4d1c9014fc8b2e3f22f3b719d1359cd",
+      "productHash": "5e9e775c874369add0458287fa0cf8b8a4d1c9014fc8b2e3f22f3b719d1359cd"
+    },
+    "scripts/project-doctor.mjs": {
+      "upstreamHash": "826045f784fef3068d57f814aa3bb3154e74a9eec30f1985952772ce616855e6",
+      "productHash": "826045f784fef3068d57f814aa3bb3154e74a9eec30f1985952772ce616855e6"
+    },
+    "scripts/project-features.mjs": {
+      "upstreamHash": "8bb57ab6d6205dd9d39df79421489b141c62bc71a965dc732120f220a1d1622a",
+      "productHash": "8bb57ab6d6205dd9d39df79421489b141c62bc71a965dc732120f220a1d1622a"
+    },
+    "scripts/project-local.mjs": {
+      "upstreamHash": "4334780dfbfafab5d7bbb61f25e02f56f173e0ae3539dfb318b821d5adafddc4",
+      "productHash": "4334780dfbfafab5d7bbb61f25e02f56f173e0ae3539dfb318b821d5adafddc4"
+    },
+    "scripts/project-modules.mjs": {
+      "upstreamHash": "b8f04dd61d346af1ab306f1922f6a9c330efb23a229ebab984d58f5b36a4025d",
+      "productHash": "b8f04dd61d346af1ab306f1922f6a9c330efb23a229ebab984d58f5b36a4025d"
+    },
+    "scripts/project-resume.mjs": {
+      "upstreamHash": "a9645c40534b9f304db3a991e4a652480f8a099fda927018f0180f4978a7270d",
+      "productHash": "a9645c40534b9f304db3a991e4a652480f8a099fda927018f0180f4978a7270d"
+    },
+    "scripts/project-service.mjs": {
+      "upstreamHash": "d4306b0c94ecd3dde8684cb5f094bac7f14607ace0062f41a202b956b91b355c",
+      "productHash": "d4306b0c94ecd3dde8684cb5f094bac7f14607ace0062f41a202b956b91b355c"
+    },
+    "scripts/project-upgrade.mjs": {
+      "upstreamHash": "37ae8c9060ec1052906acf2215b087310388a29e6515cac2b2e04baca13b0224",
+      "productHash": "37ae8c9060ec1052906acf2215b087310388a29e6515cac2b2e04baca13b0224"
+    },
+    "scripts/project-workflow.mjs": {
+      "upstreamHash": "92c3ca756077ac1d5c950af5bb2e31eb038bce28cd909f006ea7138003d7a81d",
+      "productHash": "92c3ca756077ac1d5c950af5bb2e31eb038bce28cd909f006ea7138003d7a81d"
+    },
+    "scripts/project.mjs": {
+      "upstreamHash": "b2195186329941441ae2c62de2da32a6354867beada827458cd1eff2e27acd8b",
+      "productHash": "b2195186329941441ae2c62de2da32a6354867beada827458cd1eff2e27acd8b"
+    },
+    "scripts/service-workflow.mjs": {
+      "upstreamHash": "d2957543a9134b4c49e340a0fefa5d337f81beaed06677dcd769f60973db0768",
+      "productHash": "d2957543a9134b4c49e340a0fefa5d337f81beaed06677dcd769f60973db0768"
+    },
+    "scripts/setup.mjs": {
+      "upstreamHash": "a08f81d60a5b270fa49c71e05f370a8ae953fcca9963a86b1b5fedeb90a1d8e9",
+      "productHash": "a08f81d60a5b270fa49c71e05f370a8ae953fcca9963a86b1b5fedeb90a1d8e9"
+    },
+    "scripts/starter-files.mjs": {
+      "upstreamHash": "a078df83bd91b6597cec3e5c52c6d297a0df079b81883528b982b226f76ec105",
+      "productHash": "a078df83bd91b6597cec3e5c52c6d297a0df079b81883528b982b226f76ec105"
+    },
+    "scripts/test-production.mjs": {
+      "upstreamHash": "fbae72bf8bbb5a2204a6dbf4857fa5fcdec7bdcd1e1caec8dbad3574043d6f36",
+      "productHash": "fbae72bf8bbb5a2204a6dbf4857fa5fcdec7bdcd1e1caec8dbad3574043d6f36"
+    },
+    "skills/aster-new/SKILL.md": {
+      "upstreamHash": "dcb57e798af24473401a403b735100b1b4d22448d1e2032668fc659b6528e612",
+      "productHash": "dcb57e798af24473401a403b735100b1b4d22448d1e2032668fc659b6528e612"
+    },
+    "skills/aster-new/agents/openai.yaml": {
+      "upstreamHash": "25f60414297f3c6333a7ed7b373dd504aa266791a6c254205534be608dd9c954",
+      "productHash": "25f60414297f3c6333a7ed7b373dd504aa266791a6c254205534be608dd9c954"
+    },
+    "skills/aster-new/references/workflow.md": {
+      "upstreamHash": "51ff21677a0a21e9e7e2acd22dfc8ef52e7cbe23cd7bb14a98fbe7eec574b024",
+      "productHash": "51ff21677a0a21e9e7e2acd22dfc8ef52e7cbe23cd7bb14a98fbe7eec574b024"
+    },
+    "skills/aster-new/scripts/create-project.mjs": {
+      "upstreamHash": "df64f65fd9f49a023f77a738fe131fdd415927f15a36578ded1e55099fd39afc",
+      "productHash": "df64f65fd9f49a023f77a738fe131fdd415927f15a36578ded1e55099fd39afc"
+    },
+    "src/components/account-lifecycle.tsx": {
+      "upstreamHash": "815c3f9c2780bad67f8dfcd880c24c609ff0c29bb9520eea0ed7f483952c065b",
+      "productHash": "815c3f9c2780bad67f8dfcd880c24c609ff0c29bb9520eea0ed7f483952c065b"
+    },
+    "src/components/account-security.tsx": {
+      "upstreamHash": "c806e21f9e3e54bec93bb9e538c2513de1cf26792f5242b3ab641f271e793a6f",
+      "productHash": "c806e21f9e3e54bec93bb9e538c2513de1cf26792f5242b3ab641f271e793a6f"
+    },
+    "src/components/auth-form.tsx": {
+      "upstreamHash": "ca7b68a4a5a14d565fbf7c552e99d8d6d4d89bb2d734f934465b3eaaee4f22f9",
+      "productHash": "ca7b68a4a5a14d565fbf7c552e99d8d6d4d89bb2d734f934465b3eaaee4f22f9"
+    },
+    "src/components/avatar-settings.tsx": {
+      "upstreamHash": "4f7f4fe7d81e06b38c6d0179652e8972ded2d287aafe0eccaf58c107e270313c",
+      "productHash": "4f7f4fe7d81e06b38c6d0179652e8972ded2d287aafe0eccaf58c107e270313c"
+    },
+    "src/components/common.tsx": {
+      "upstreamHash": "a7222dc4a1bab7bdac3badbc7f0e5b7acdc620967dbeb2e8b07a8a62eaa72fd2",
+      "productHash": "a7222dc4a1bab7bdac3badbc7f0e5b7acdc620967dbeb2e8b07a8a62eaa72fd2"
+    },
+    "src/components/content-reading.tsx": {
+      "upstreamHash": "f6acd3f04e953f15d56d771d88418079de6ede77e62cc31bac303028d5a6def1",
+      "productHash": "f6acd3f04e953f15d56d771d88418079de6ede77e62cc31bac303028d5a6def1"
+    },
+    "src/components/dev/blueprints/directory.tsx": {
+      "upstreamHash": "9fe802aa20590e195ef9c33ed89a741e52702e2000e15acfeed64a33d001a5c8",
+      "productHash": "9fe802aa20590e195ef9c33ed89a741e52702e2000e15acfeed64a33d001a5c8"
+    },
+    "src/components/dev/blueprints/product.tsx": {
+      "upstreamHash": "3a62260f96d93d2b6a41c904af052d048b4a508dc74162b01ba400683e54c046",
+      "productHash": "3a62260f96d93d2b6a41c904af052d048b4a508dc74162b01ba400683e54c046"
+    },
+    "src/components/dev/blueprints/storefront.tsx": {
+      "upstreamHash": "a333d5c5a0b41bc2670668046a2d631121321b229d93231162eb66c9527fb745",
+      "productHash": "a333d5c5a0b41bc2670668046a2d631121321b229d93231162eb66c9527fb745"
+    },
+    "src/components/dev/blueprints/workbench.tsx": {
+      "upstreamHash": "433013af6648e74f5938fac90ce6a030c04f904995a5f3435221bb0818e3ef6c",
+      "productHash": "433013af6648e74f5938fac90ce6a030c04f904995a5f3435221bb0818e3ef6c"
+    },
+    "src/components/dev/motion-examples.tsx": {
+      "upstreamHash": "09f2d6f8a1ea9280b2a6e50ec3ae707abf5103a496a9800719e1b51bbd88a063",
+      "productHash": "09f2d6f8a1ea9280b2a6e50ec3ae707abf5103a496a9800719e1b51bbd88a063"
+    },
+    "src/components/dev/ui-patterns.tsx": {
+      "upstreamHash": "b7f31666922c2c190ff7f6f685a809fe2af34a5e122a5456df3f5e4142e079c0",
+      "productHash": "b7f31666922c2c190ff7f6f685a809fe2af34a5e122a5456df3f5e4142e079c0"
+    },
+    "src/components/file-library.tsx": {
+      "upstreamHash": "133461508b02159ae89a8b859a6746c80a47ea0eefadb2d19a4b20de0e272ace",
+      "productHash": "133461508b02159ae89a8b859a6746c80a47ea0eefadb2d19a4b20de0e272ace"
+    },
+    "src/components/flatpack/alert.tsx": {
+      "upstreamHash": "868c2dea66942c26c8c18069349103db47915330bc4f14066dd30d706049701d",
+      "productHash": "868c2dea66942c26c8c18069349103db47915330bc4f14066dd30d706049701d"
+    },
+    "src/components/flatpack/badge.tsx": {
+      "upstreamHash": "1bde6f5fdeff6937a0781c9f4ec332bd4311e04f310612406b3077a73c9cad79",
+      "productHash": "1bde6f5fdeff6937a0781c9f4ec332bd4311e04f310612406b3077a73c9cad79"
+    },
+    "src/components/flatpack/button.tsx": {
+      "upstreamHash": "24f3e9e9c315bcbdcaa6890731ef42da6f2fd2bc1de41c4dcb361fb50a3be06d",
+      "productHash": "24f3e9e9c315bcbdcaa6890731ef42da6f2fd2bc1de41c4dcb361fb50a3be06d"
+    },
+    "src/components/flatpack/card.tsx": {
+      "upstreamHash": "7d1e5e788aaa3fb3b7be3f7806868e0ae7fb53eccbe80f2976a9b2ec9deddc30",
+      "productHash": "7d1e5e788aaa3fb3b7be3f7806868e0ae7fb53eccbe80f2976a9b2ec9deddc30"
+    },
+    "src/components/flatpack/checkbox.tsx": {
+      "upstreamHash": "9b380d964a2631ac8b1e22f086b2dfdcde488d9cb291a41a1cd8a75095051dba",
+      "productHash": "9b380d964a2631ac8b1e22f086b2dfdcde488d9cb291a41a1cd8a75095051dba"
+    },
+    "src/components/flatpack/dialog.tsx": {
+      "upstreamHash": "f47eca333f354b058e110a5707749db956099766824310b1d507d86d4661e793",
+      "productHash": "f47eca333f354b058e110a5707749db956099766824310b1d507d86d4661e793"
+    },
+    "src/components/flatpack/dropdown-menu.tsx": {
+      "upstreamHash": "40be80f80a09cb42754afac5afd6478d9c4ac8ed47236e8d9979e21292445ecd",
+      "productHash": "40be80f80a09cb42754afac5afd6478d9c4ac8ed47236e8d9979e21292445ecd"
+    },
+    "src/components/flatpack/empty.tsx": {
+      "upstreamHash": "fae360130afa33054bf8f9fb523d3196592564cad235b5c6d7ac8ef2ba05b5ce",
+      "productHash": "fae360130afa33054bf8f9fb523d3196592564cad235b5c6d7ac8ef2ba05b5ce"
+    },
+    "src/components/flatpack/input.tsx": {
+      "upstreamHash": "200b8b9db905f7f40ccde0bd999aae87fa48440c21ed2c4f65de01b383522f63",
+      "productHash": "200b8b9db905f7f40ccde0bd999aae87fa48440c21ed2c4f65de01b383522f63"
+    },
+    "src/components/flatpack/progress.tsx": {
+      "upstreamHash": "f5ca2bd3033e523ad53bacad459280c58f8af42724fd6956a6c3b6bb4c436935",
+      "productHash": "f5ca2bd3033e523ad53bacad459280c58f8af42724fd6956a6c3b6bb4c436935"
+    },
+    "src/components/flatpack/reveal.tsx": {
+      "upstreamHash": "fa59d0d48f55fa54e95f79eadbfad895114c07e7cd9c148ed41d523100b2b007",
+      "productHash": "fa59d0d48f55fa54e95f79eadbfad895114c07e7cd9c148ed41d523100b2b007"
+    },
+    "src/components/flatpack/select.tsx": {
+      "upstreamHash": "07047f1fc2d2c64d536145b58c9a371a22a9437bc607f4f786992edfd1eb7fec",
+      "productHash": "07047f1fc2d2c64d536145b58c9a371a22a9437bc607f4f786992edfd1eb7fec"
+    },
+    "src/components/flatpack/sidebar.tsx": {
+      "upstreamHash": "80e2e1f0f3b60d2cc4501f8b2bb322ac828fcf317a18feb9b956dcd2ffafc8b7",
+      "productHash": "80e2e1f0f3b60d2cc4501f8b2bb322ac828fcf317a18feb9b956dcd2ffafc8b7"
+    },
+    "src/components/flatpack/skeleton.tsx": {
+      "upstreamHash": "47f9098dc32d435ba07fff2cf873bdbbe569f803012ad02e6a826d1c41474078",
+      "productHash": "47f9098dc32d435ba07fff2cf873bdbbe569f803012ad02e6a826d1c41474078"
+    },
+    "src/components/flatpack/switch.tsx": {
+      "upstreamHash": "91e03ed7f260ba32821c1d2a1b3fb278b7e8711ffeef2ce9c11f15df9f75d485",
+      "productHash": "91e03ed7f260ba32821c1d2a1b3fb278b7e8711ffeef2ce9c11f15df9f75d485"
+    },
+    "src/components/flatpack/table.tsx": {
+      "upstreamHash": "3230fd0c44d1e348fb977fe70c77e7c38ff16856a0f33bbf4337e69452be380e",
+      "productHash": "3230fd0c44d1e348fb977fe70c77e7c38ff16856a0f33bbf4337e69452be380e"
+    },
+    "src/components/flatpack/tabs.tsx": {
+      "upstreamHash": "3853a7bd9d6cf0cf11682e0b9173ee26d73b5d8a49c2269408d15585cab4b385",
+      "productHash": "3853a7bd9d6cf0cf11682e0b9173ee26d73b5d8a49c2269408d15585cab4b385"
+    },
+    "src/components/flatpack/textarea.tsx": {
+      "upstreamHash": "064c93c3acd9ae7a167446bdb233bd8bdfb2d2e26c015673df05be1dfcbb45af",
+      "productHash": "064c93c3acd9ae7a167446bdb233bd8bdfb2d2e26c015673df05be1dfcbb45af"
+    },
+    "src/components/flatpack/toast.tsx": {
+      "upstreamHash": "87da11aedfb01cb62b0ed2b066b36485080702caf8db7deaf5277caa35ae1767",
+      "productHash": "87da11aedfb01cb62b0ed2b066b36485080702caf8db7deaf5277caa35ae1767"
+    },
+    "src/components/flatpack/tooltip.tsx": {
+      "upstreamHash": "e1ed2c5a2f801c67e694935086171f73c091b01fa0dd3ce725bf82e6cc954012",
+      "productHash": "e1ed2c5a2f801c67e694935086171f73c091b01fa0dd3ce725bf82e6cc954012"
+    },
+    "src/components/patterns/content-patterns.tsx": {
+      "upstreamHash": "19e2731ba0449a9db41f4c383497c2f2344e1314ab0a81364e05d9ddeb765147",
+      "productHash": "19e2731ba0449a9db41f4c383497c2f2344e1314ab0a81364e05d9ddeb765147"
+    },
+    "src/components/patterns/page-patterns.tsx": {
+      "upstreamHash": "e945d6d40fa412636313376108abac81a1582c3adaa919ade186689bd0c1d5cf",
+      "productHash": "e945d6d40fa412636313376108abac81a1582c3adaa919ade186689bd0c1d5cf"
+    },
+    "src/components/providers.tsx": {
+      "upstreamHash": "3fe9fa7653e95c71fa02ac0994bdbc5144893a81b8f60d34eb8c3dfdda589a11",
+      "productHash": "3fe9fa7653e95c71fa02ac0994bdbc5144893a81b8f60d34eb8c3dfdda589a11"
+    },
+    "src/components/ui/alert.tsx": {
+      "upstreamHash": "7b90296417bdba0af13a5cf60d8933608a1054a6158eb116d3d62e7f8c6fbebb",
+      "productHash": "7b90296417bdba0af13a5cf60d8933608a1054a6158eb116d3d62e7f8c6fbebb"
+    },
+    "src/components/ui/badge.tsx": {
+      "upstreamHash": "7ef33e77264de35ec1731a989d963f260d3e609ca42d2ff3a49b574ace66e298",
+      "productHash": "7ef33e77264de35ec1731a989d963f260d3e609ca42d2ff3a49b574ace66e298"
+    },
+    "src/components/ui/button.tsx": {
+      "upstreamHash": "a220ca5967b6c5b337160cf469f4b6b3367297e4394d25517a384ef8139226f2",
+      "productHash": "a220ca5967b6c5b337160cf469f4b6b3367297e4394d25517a384ef8139226f2"
+    },
+    "src/components/ui/card.tsx": {
+      "upstreamHash": "6b69a5ca52e5699e7946fcde6fd2e21a3dd61f2ac2bfbd14288c38a74614113f",
+      "productHash": "6b69a5ca52e5699e7946fcde6fd2e21a3dd61f2ac2bfbd14288c38a74614113f"
+    },
+    "src/components/ui/checkbox.tsx": {
+      "upstreamHash": "0c8403df5d367ee030947dd9c10b6f84a0d9c45e9646835c7751dbcdca0210f5",
+      "productHash": "0c8403df5d367ee030947dd9c10b6f84a0d9c45e9646835c7751dbcdca0210f5"
+    },
+    "src/components/ui/control.ts": {
+      "upstreamHash": "14f59fcafae9e8dc7e4453ff0b54bf85c97664ce3c1594f149a9901880388e08",
+      "productHash": "14f59fcafae9e8dc7e4453ff0b54bf85c97664ce3c1594f149a9901880388e08"
+    },
+    "src/components/ui/dialog.tsx": {
+      "upstreamHash": "2efde960027aba4eb79dd963f660b5da15f13b9da1d4978cd69a333fc259761a",
+      "productHash": "2efde960027aba4eb79dd963f660b5da15f13b9da1d4978cd69a333fc259761a"
+    },
+    "src/components/ui/disclosure.tsx": {
+      "upstreamHash": "053893c12602154285ec1f6747922e557fbd03e75201e457d3010d880d56ef51",
+      "productHash": "053893c12602154285ec1f6747922e557fbd03e75201e457d3010d880d56ef51"
+    },
+    "src/components/ui/dropdown-menu.tsx": {
+      "upstreamHash": "24f2cc0ab692ff06f5c3ae9ee9c1cba8d4c500ef12a2f053cc1404e44f414701",
+      "productHash": "24f2cc0ab692ff06f5c3ae9ee9c1cba8d4c500ef12a2f053cc1404e44f414701"
+    },
+    "src/components/ui/empty.tsx": {
+      "upstreamHash": "866de1b11dd755acdc91e8a55ebb5fbea5d4f012e02b84f36141b5c0fe88c40c",
+      "productHash": "866de1b11dd755acdc91e8a55ebb5fbea5d4f012e02b84f36141b5c0fe88c40c"
+    },
+    "src/components/ui/input.tsx": {
+      "upstreamHash": "e27e365a1503beefc215a49d0e5ce71d4599752da0a4a5f978eb139d4e604369",
+      "productHash": "e27e365a1503beefc215a49d0e5ce71d4599752da0a4a5f978eb139d4e604369"
+    },
+    "src/components/ui/label.tsx": {
+      "upstreamHash": "d17d5c98ee5077f9a85fa7aeac9dfc3b005339e1ee32877b3a5f85dcd0e5607e",
+      "productHash": "d17d5c98ee5077f9a85fa7aeac9dfc3b005339e1ee32877b3a5f85dcd0e5607e"
+    },
+    "src/components/ui/progress.tsx": {
+      "upstreamHash": "466535f341c888b5165bfdc74c27c99899b394ede23d151119cbf9198a3d7a52",
+      "productHash": "466535f341c888b5165bfdc74c27c99899b394ede23d151119cbf9198a3d7a52"
+    },
+    "src/components/ui/reveal.tsx": {
+      "upstreamHash": "6be9bdc95b2c1fc0f4488724595bd7cf8800f2de568b1c07aa72a1643c642ed7",
+      "productHash": "6be9bdc95b2c1fc0f4488724595bd7cf8800f2de568b1c07aa72a1643c642ed7"
+    },
+    "src/components/ui/select.tsx": {
+      "upstreamHash": "da806556a49ba46dcf78fb23076251f704e41ad0957ede0c1a01c7366379933b",
+      "productHash": "da806556a49ba46dcf78fb23076251f704e41ad0957ede0c1a01c7366379933b"
+    },
+    "src/components/ui/sidebar.tsx": {
+      "upstreamHash": "1075367282d28591b71e994f14d8d57b9a3d2c28cb7744db2e23b5b4772fc0e5",
+      "productHash": "1075367282d28591b71e994f14d8d57b9a3d2c28cb7744db2e23b5b4772fc0e5"
+    },
+    "src/components/ui/skeleton.tsx": {
+      "upstreamHash": "c57079e68bf746e674a7a798d4f0721b2986dd9005ddcde2c2915e12bba90b70",
+      "productHash": "c57079e68bf746e674a7a798d4f0721b2986dd9005ddcde2c2915e12bba90b70"
+    },
+    "src/components/ui/switch.tsx": {
+      "upstreamHash": "b1b9f7d7e8ea9a401f892a46300909e4502dbac30aeca108c23b0358cc548691",
+      "productHash": "b1b9f7d7e8ea9a401f892a46300909e4502dbac30aeca108c23b0358cc548691"
+    },
+    "src/components/ui/table.tsx": {
+      "upstreamHash": "c8019d078caead6ddf0c99782cea8419eb92171cb55b6eea9e8b3d98ec129f23",
+      "productHash": "c8019d078caead6ddf0c99782cea8419eb92171cb55b6eea9e8b3d98ec129f23"
+    },
+    "src/components/ui/tabs.tsx": {
+      "upstreamHash": "07a75771dc048247ad7129a9fbf62960dad0edf49090ef684a791fafed2687b9",
+      "productHash": "07a75771dc048247ad7129a9fbf62960dad0edf49090ef684a791fafed2687b9"
+    },
+    "src/components/ui/textarea.tsx": {
+      "upstreamHash": "10bd8641213d642441d476c0efb510505542054b6a0c43c0a520048dc363c289",
+      "productHash": "10bd8641213d642441d476c0efb510505542054b6a0c43c0a520048dc363c289"
+    },
+    "src/components/ui/toast.tsx": {
+      "upstreamHash": "ce2fff0c7e0b65d29e70d88a60f61c7ae57283475088e8ab157911e34e404f35",
+      "productHash": "ce2fff0c7e0b65d29e70d88a60f61c7ae57283475088e8ab157911e34e404f35"
+    },
+    "src/components/ui/tooltip.tsx": {
+      "upstreamHash": "a3f9779157cc1d9fde7d884b7046eb21d429648484747cb8222998e9a6fc1dd1",
+      "productHash": "a3f9779157cc1d9fde7d884b7046eb21d429648484747cb8222998e9a6fc1dd1"
+    },
+    "src/components/ui/use-toast.ts": {
+      "upstreamHash": "c33fedbcaed429673be841a93dc5100b583f8c0c6ef96f34e93861053bdcefed",
+      "productHash": "c33fedbcaed429673be841a93dc5100b583f8c0c6ef96f34e93861053bdcefed"
+    },
+    "src/components/verification-resend.tsx": {
+      "upstreamHash": "f3bb89bbe6fc5928677799766946c7da0521af2e9a1a6c342c877f3f2578a988",
+      "productHash": "f3bb89bbe6fc5928677799766946c7da0521af2e9a1a6c342c877f3f2578a988"
+    },
+    "src/config/appearance-policy.d.mts": {
+      "upstreamHash": "15cff7672a1d711efb081a3ad6ca53824295e7bdc82d02d7704c6472593e89ce",
+      "productHash": "15cff7672a1d711efb081a3ad6ca53824295e7bdc82d02d7704c6472593e89ce"
+    },
+    "src/config/appearance-policy.mjs": {
+      "upstreamHash": "e68e8fae55e14b6e31bcd2d47979ad88e3c05bcdbc39ffca26895e42c4d41704",
+      "productHash": "e68e8fae55e14b6e31bcd2d47979ad88e3c05bcdbc39ffca26895e42c4d41704"
+    },
+    "src/config/appearance.json": {
+      "upstreamHash": "e00c839bdbebc9ba7d0883523dafa8278dce320415e9b1f6286cc2aafaebdb20",
+      "productHash": "e00c839bdbebc9ba7d0883523dafa8278dce320415e9b1f6286cc2aafaebdb20"
+    },
+    "src/config/appearance.ts": {
+      "upstreamHash": "e51f18ceff9071aa2bc415d99b3783f554fdd064e447d8fb6f047ee0128d049f",
+      "productHash": "e51f18ceff9071aa2bc415d99b3783f554fdd064e447d8fb6f047ee0128d049f"
+    },
+    "src/config/brand.json": {
+      "upstreamHash": "3f2896f5f566f74c1b36ee35bfd2fa684b92117edf5df1b48a98e687adc4593a",
+      "productHash": "3f2896f5f566f74c1b36ee35bfd2fa684b92117edf5df1b48a98e687adc4593a"
+    },
+    "src/config/brand.ts": {
+      "upstreamHash": "fd20302176b8eea18685a9aa193446c2ad6eae706107eac2202fd7a7c461fab3",
+      "productHash": "fd20302176b8eea18685a9aa193446c2ad6eae706107eac2202fd7a7c461fab3"
+    },
+    "src/config/feature-policy.d.mts": {
+      "upstreamHash": "728f10fdc00c3ab6f5ab5de555926a74dfe75df9c6ca0f9a0444bd4aa199fc9f",
+      "productHash": "728f10fdc00c3ab6f5ab5de555926a74dfe75df9c6ca0f9a0444bd4aa199fc9f"
+    },
+    "src/config/feature-policy.mjs": {
+      "upstreamHash": "08c357fce4e14323bbee0b0eb74b75d22f7a030c82cd78f52bb89281369cef38",
+      "productHash": "08c357fce4e14323bbee0b0eb74b75d22f7a030c82cd78f52bb89281369cef38"
+    },
+    "src/config/features.json": {
+      "upstreamHash": "1fc4477e5cc7ee5dbe585dc32f57609ebcbcc914629c0fa04bcdfb63b0d88bef",
+      "productHash": "fe51865ab2241a96bccd636206abdffd58f12ec258e677c54921621cfd7b58ac"
+    },
+    "src/config/features.ts": {
+      "upstreamHash": "6c5f4f053f7cf99cfdd284823b783e3a03eae1e1e1fc2a46480a19c4c1bb2add",
+      "productHash": "6c5f4f053f7cf99cfdd284823b783e3a03eae1e1e1fc2a46480a19c4c1bb2add"
+    },
+    "src/config/site.ts": {
+      "upstreamHash": "c600dded97d31b71ef6087373ff9ef3b08593b45929f486d74733d6b3116f3cd",
+      "productHash": "5d30c6a9a4789b144528fe633fa7b569d28c5e538207186a86d2d017b97e6fa6"
+    },
+    "src/db/schema.ts": {
+      "upstreamHash": "719d2cd72aaa497e7d018e29f2477c07137c2e07cf69a5bce4a09c1c4a89dedb",
+      "productHash": "719d2cd72aaa497e7d018e29f2477c07137c2e07cf69a5bce4a09c1c4a89dedb"
+    },
+    "src/env.d.ts": {
+      "upstreamHash": "53ee660637ca7f789a281b07d17b7f5f04fbe4ea6a72b32378be370f54dfbb85",
+      "productHash": "53ee660637ca7f789a281b07d17b7f5f04fbe4ea6a72b32378be370f54dfbb85"
+    },
+    "src/i18n/auth-errors.ts": {
+      "upstreamHash": "6261a95b6cabdabf28a6568fe5d9b7870d3b2d3e1eb7b6fd7f662a7a890e12fb",
+      "productHash": "6261a95b6cabdabf28a6568fe5d9b7870d3b2d3e1eb7b6fd7f662a7a890e12fb"
+    },
+    "src/i18n/core.ts": {
+      "upstreamHash": "1630bee222331eb8457e7a0b7e1bec85632a7299cde8fa725684a45512ca6ccd",
+      "productHash": "1630bee222331eb8457e7a0b7e1bec85632a7299cde8fa725684a45512ca6ccd"
+    },
+    "src/i18n/en.json": {
+      "upstreamHash": "dc058a67622e372c56c74df63ec25aad7dcad08948cd132709dc4394066dd57b",
+      "productHash": "dc058a67622e372c56c74df63ec25aad7dcad08948cd132709dc4394066dd57b"
+    },
+    "src/i18n/zh.json": {
+      "upstreamHash": "ea1146f1feebf78f1d837d84a24010e09c06f4b97c323f32888a4644c2c27537",
+      "productHash": "ea1146f1feebf78f1d837d84a24010e09c06f4b97c323f32888a4644c2c27537"
+    },
+    "src/lib/api.ts": {
+      "upstreamHash": "ade82d557787f31c170d2d6ef476a720e8d9a1eed705a74283b13f6a4b795402",
+      "productHash": "ade82d557787f31c170d2d6ef476a720e8d9a1eed705a74283b13f6a4b795402"
+    },
+    "src/lib/file-upload.ts": {
+      "upstreamHash": "300aef0fe8a42b23fdf10a28f6d887ab864c8a56b11845f0e0038f69dc17f1f3",
+      "productHash": "300aef0fe8a42b23fdf10a28f6d887ab864c8a56b11845f0e0038f69dc17f1f3"
+    },
+    "src/lib/forms.ts": {
+      "upstreamHash": "b6377ff9f55d97bab544a920e0c31876ad19c4d219b35f097910110d17392bf1",
+      "productHash": "b6377ff9f55d97bab544a920e0c31876ad19c4d219b35f097910110d17392bf1"
+    },
+    "src/lib/social-meta.ts": {
+      "upstreamHash": "5b8f0cb32ca5005691e17fbe7fe6b1e21660536161df4f3d9691b8cf7e5205ea",
+      "productHash": "5b8f0cb32ca5005691e17fbe7fe6b1e21660536161df4f3d9691b8cf7e5205ea"
+    },
+    "src/lib/use-hydrated.ts": {
+      "upstreamHash": "ae13d91ea8ff1a36c34c8c852697d26261bce087ba96af0fcf849893658a6a85",
+      "productHash": "ae13d91ea8ff1a36c34c8c852697d26261bce087ba96af0fcf849893658a6a85"
+    },
+    "src/lib/utils.ts": {
+      "upstreamHash": "159b558db808021f014b2beee48a1fc13227c8835c164cbec932f1a9c87423a2",
+      "productHash": "159b558db808021f014b2beee48a1fc13227c8835c164cbec932f1a9c87423a2"
+    },
+    "src/modules/admin/access-policy.d.mts": {
+      "upstreamHash": "63c0954d0705d0602bcdd6350d736157b8fecb6f4cb70c9e3c7d9aec59e1eb37",
+      "productHash": "63c0954d0705d0602bcdd6350d736157b8fecb6f4cb70c9e3c7d9aec59e1eb37"
+    },
+    "src/modules/admin/access-policy.mjs": {
+      "upstreamHash": "38de036c88fc5c32c1a5db00588bda32d2ee1de1f150a75140554759113b2be9",
+      "productHash": "38de036c88fc5c32c1a5db00588bda32d2ee1de1f150a75140554759113b2be9"
+    },
+    "src/modules/admin/access.server.ts": {
+      "upstreamHash": "874b3e812fd8a72f573e404ffe950d7b55ca494c55a6a05188e2d4c2d3477428",
+      "productHash": "874b3e812fd8a72f573e404ffe950d7b55ca494c55a6a05188e2d4c2d3477428"
+    },
+    "src/modules/admin/admin.server.ts": {
+      "upstreamHash": "d796fc31f586ca265e134e37e37ba06d92dc475e27b4e9911bdb1927cba7f626",
+      "productHash": "d796fc31f586ca265e134e37e37ba06d92dc475e27b4e9911bdb1927cba7f626"
+    },
+    "src/modules/admin/policy.ts": {
+      "upstreamHash": "0e1b7ddd7eef801488f4ce00af5e7471bc0e3397c01f1c52f6954b4d81c13bcb",
+      "productHash": "0e1b7ddd7eef801488f4ce00af5e7471bc0e3397c01f1c52f6954b4d81c13bcb"
+    },
+    "src/modules/auth/auth-client.ts": {
+      "upstreamHash": "4fe56d757bf26dafb23c2261af5f136c1d0c67556554ae7192778e40dc3d801d",
+      "productHash": "4fe56d757bf26dafb23c2261af5f136c1d0c67556554ae7192778e40dc3d801d"
+    },
+    "src/modules/auth/auth.server.ts": {
+      "upstreamHash": "c0e4e145208fc9e77ace2e1a1d989e042b38cd4001cae3f71f493b6b90bca536",
+      "productHash": "c0e4e145208fc9e77ace2e1a1d989e042b38cd4001cae3f71f493b6b90bca536"
+    },
+    "src/modules/auth/config.server.ts": {
+      "upstreamHash": "6a9ae90b650f545b96d78911b00d0aef15d0c3e4634f7927f8cdb944044397a0",
+      "productHash": "6a9ae90b650f545b96d78911b00d0aef15d0c3e4634f7927f8cdb944044397a0"
+    },
+    "src/modules/auth/http.server.ts": {
+      "upstreamHash": "4c4d7952054db3f84feb9623f21d819b6d7af64e26f23efd4ea3830e80090409",
+      "productHash": "4c4d7952054db3f84feb9623f21d819b6d7af64e26f23efd4ea3830e80090409"
+    },
+    "src/modules/auth/lifecycle.server.ts": {
+      "upstreamHash": "73311fe715e602b94eed0622496f81c5a7b886089afd7f59688dad18674b591c",
+      "productHash": "73311fe715e602b94eed0622496f81c5a7b886089afd7f59688dad18674b591c"
+    },
+    "src/modules/auth/lifecycle.ts": {
+      "upstreamHash": "12fc0379ac839fd03c1ee7133cd30ba415aa21ba009a6165b2f11eea2e509948",
+      "productHash": "12fc0379ac839fd03c1ee7133cd30ba415aa21ba009a6165b2f11eea2e509948"
+    },
+    "src/modules/auth/logging.server.ts": {
+      "upstreamHash": "61c611b28a845a6a78a29032c48c11dd49ffb7f3e1d08476107c013dbf4f9123",
+      "productHash": "61c611b28a845a6a78a29032c48c11dd49ffb7f3e1d08476107c013dbf4f9123"
+    },
+    "src/modules/auth/resend.server.ts": {
+      "upstreamHash": "ca6f25a657dba0b5205c0723087d8914e0132d65389449791b125a6fcdeba785",
+      "productHash": "ca6f25a657dba0b5205c0723087d8914e0132d65389449791b125a6fcdeba785"
+    },
+    "src/modules/auth/security.server.ts": {
+      "upstreamHash": "ff21087a51723f80f264a4d5d49d2c308de34fdb612aa34852b4273ca7333aa8",
+      "productHash": "ff21087a51723f80f264a4d5d49d2c308de34fdb612aa34852b4273ca7333aa8"
+    },
+    "src/modules/auth/security.ts": {
+      "upstreamHash": "501fe9f08b2bc1b2cd8f717ea1212270e8a3c34364a4709b9807c7e8ac4e3832",
+      "productHash": "501fe9f08b2bc1b2cd8f717ea1212270e8a3c34364a4709b9807c7e8ac4e3832"
+    },
+    "src/modules/auth/verification.server.ts": {
+      "upstreamHash": "f2c11e8f6987ae8e8ba253e81fd6c201b325e5a26c6a8092b0cba88037dfb288",
+      "productHash": "f2c11e8f6987ae8e8ba253e81fd6c201b325e5a26c6a8092b0cba88037dfb288"
+    },
+    "src/modules/billing/billing.server.ts": {
+      "upstreamHash": "d1fe1761fda237aa3dccea4988d4aed685ee0a2fe3bf6c6650ae3aa820fd69ad",
+      "productHash": "d1fe1761fda237aa3dccea4988d4aed685ee0a2fe3bf6c6650ae3aa820fd69ad"
+    },
+    "src/modules/billing/config.d.mts": {
+      "upstreamHash": "b722b57a83e6752a0f414e8aff0257246f4399eeb0cea482c9aeef4db9f2b25c",
+      "productHash": "b722b57a83e6752a0f414e8aff0257246f4399eeb0cea482c9aeef4db9f2b25c"
+    },
+    "src/modules/billing/config.mjs": {
+      "upstreamHash": "f7456ab0fb87ba19092f7518af4e4e168c63c7e0d6cf11ecbe8c39240c8cd3c4",
+      "productHash": "f7456ab0fb87ba19092f7518af4e4e168c63c7e0d6cf11ecbe8c39240c8cd3c4"
+    },
+    "src/modules/billing/creem.server.ts": {
+      "upstreamHash": "23895cd11084b5672491c2ee36bd43207ffdadafec8897a330d6f754def1b9bb",
+      "productHash": "23895cd11084b5672491c2ee36bd43207ffdadafec8897a330d6f754def1b9bb"
+    },
+    "src/modules/billing/deletion.server.ts": {
+      "upstreamHash": "9da9ef8fff2ad182ded00d42380329b7a412905f2df7a9577200d71ee67639de",
+      "productHash": "9da9ef8fff2ad182ded00d42380329b7a412905f2df7a9577200d71ee67639de"
+    },
+    "src/modules/billing/dodo.server.ts": {
+      "upstreamHash": "baa65b2a7dc54836d4e9a68414060821ade13fd9535948818ce8288a3b0565b4",
+      "productHash": "baa65b2a7dc54836d4e9a68414060821ade13fd9535948818ce8288a3b0565b4"
+    },
+    "src/modules/billing/policy.ts": {
+      "upstreamHash": "bd805267bda5d05aa568c632c5ac0fa88648e40a93931f37415bc679c8c32467",
+      "productHash": "bd805267bda5d05aa568c632c5ac0fa88648e40a93931f37415bc679c8c32467"
+    },
+    "src/modules/billing/stripe.server.ts": {
+      "upstreamHash": "585e1ade693dfe67fd67c60d08931560d3f4c378af9b70c7f0bbdbdba9aba703",
+      "productHash": "585e1ade693dfe67fd67c60d08931560d3f4c378af9b70c7f0bbdbdba9aba703"
+    },
+    "src/modules/content/content.server.ts": {
+      "upstreamHash": "4595044f225e4d2528ac0157a1078ccbb90cfc71b523ce3effdc4365cedb2736",
+      "productHash": "4595044f225e4d2528ac0157a1078ccbb90cfc71b523ce3effdc4365cedb2736"
+    },
+    "src/modules/content/functions.ts": {
+      "upstreamHash": "51b23c275668be834aa8fd29dc79cdacbc2d60a0a16aa9820b8fda97a5055319",
+      "productHash": "51b23c275668be834aa8fd29dc79cdacbc2d60a0a16aa9820b8fda97a5055319"
+    },
+    "src/modules/content/policy.ts": {
+      "upstreamHash": "5b1c188db1bfc861a94a4be11064efecc3f32645a65c0aa1888f4a042fe0e6de",
+      "productHash": "5b1c188db1bfc861a94a4be11064efecc3f32645a65c0aa1888f4a042fe0e6de"
+    },
+    "src/modules/files/files.server.ts": {
+      "upstreamHash": "0eb72af95c4e4c5124ce68f25717ba3a1e26b6bde2205190589e3dc274d65550",
+      "productHash": "0eb72af95c4e4c5124ce68f25717ba3a1e26b6bde2205190589e3dc274d65550"
+    },
+    "src/modules/files/policy.ts": {
+      "upstreamHash": "7fb0183a25061295d0a463142fd37eb62b6fac83cad1c72bdb59b174a5adb285",
+      "productHash": "7fb0183a25061295d0a463142fd37eb62b6fac83cad1c72bdb59b174a5adb285"
+    },
+    "src/modules/mail/mail.server.ts": {
+      "upstreamHash": "17e978825eabe6000a5d39bda05f617598fecc2466f39ebb4ef1142dd3e103da",
+      "productHash": "17e978825eabe6000a5d39bda05f617598fecc2466f39ebb4ef1142dd3e103da"
+    },
+    "src/modules/mail/providers.server.ts": {
+      "upstreamHash": "29469d48054512d4f6db65e759d3da76f181514e55b012480c7d9579a5027a42",
+      "productHash": "29469d48054512d4f6db65e759d3da76f181514e55b012480c7d9579a5027a42"
+    },
+    "src/modules/mail/template.ts": {
+      "upstreamHash": "c66e3a2471ccb02df6b15c1d9fa4708436dea660cf3cad6689cd18893bc17317",
+      "productHash": "c66e3a2471ccb02df6b15c1d9fa4708436dea660cf3cad6689cd18893bc17317"
+    },
+    "src/modules/projects/validation.ts": {
+      "upstreamHash": "77197b9a8490aee2c02c862040eebd5ad89547f7763ff4351c16971af6ad94cd",
+      "productHash": "77197b9a8490aee2c02c862040eebd5ad89547f7763ff4351c16971af6ad94cd"
+    },
+    "src/router.tsx": {
+      "upstreamHash": "33cafff41d21caafebeb2673987d4eaa17c08e199484c68e03a4b2ed1d136486",
+      "productHash": "33cafff41d21caafebeb2673987d4eaa17c08e199484c68e03a4b2ed1d136486"
+    },
+    "src/routes/__root.tsx": {
+      "upstreamHash": "a1a3e3e693bdb2f3079d8a883c45c2264ea4c9bb6f63d69fdd2fcd725581f721",
+      "productHash": "a1a3e3e693bdb2f3079d8a883c45c2264ea4c9bb6f63d69fdd2fcd725581f721"
+    },
+    "src/routes/api/$.ts": {
+      "upstreamHash": "ccd921237ba22aa9795a8987e2c924af8ba7309b4c97abf1178fe81a44821b81",
+      "productHash": "ccd921237ba22aa9795a8987e2c924af8ba7309b4c97abf1178fe81a44821b81"
+    },
+    "src/routes/api/auth/$.ts": {
+      "upstreamHash": "47023458b78ceea5c8e6cc2a98e2b27d87df8ddaef5fc330286d3782776cdfd6",
+      "productHash": "47023458b78ceea5c8e6cc2a98e2b27d87df8ddaef5fc330286d3782776cdfd6"
+    },
+    "src/routes/app.admin.tsx": {
+      "upstreamHash": "07cf1d210673c34727196bc57ad7c39d2e47b7342cdd3dc34ea911cbe1fa8e8d",
+      "productHash": "07cf1d210673c34727196bc57ad7c39d2e47b7342cdd3dc34ea911cbe1fa8e8d"
+    },
+    "src/routes/app.billing.tsx": {
+      "upstreamHash": "b7b04adebc2cc8ecad05256a4969a4e5e4464ad2384364fe97c8bc31046b8d98",
+      "productHash": "b7b04adebc2cc8ecad05256a4969a4e5e4464ad2384364fe97c8bc31046b8d98"
+    },
+    "src/routes/app.content.tsx": {
+      "upstreamHash": "d22fb498d76bdde0838abae31d8808263dae5cf855481e18d220ac95b8a389d0",
+      "productHash": "d22fb498d76bdde0838abae31d8808263dae5cf855481e18d220ac95b8a389d0"
+    },
+    "src/routes/app.files.tsx": {
+      "upstreamHash": "348b118b064697b8a44480691174b4a4013cdb625a869a42a7f87f6a9ef93ef6",
+      "productHash": "348b118b064697b8a44480691174b4a4013cdb625a869a42a7f87f6a9ef93ef6"
+    },
+    "src/routes/app.index.tsx": {
+      "upstreamHash": "51c56f0e509184b0bacf2008d77d558d84dd1c8c836c09317609f192a7e10a37",
+      "productHash": "51c56f0e509184b0bacf2008d77d558d84dd1c8c836c09317609f192a7e10a37"
+    },
+    "src/routes/app.projects.tsx": {
+      "upstreamHash": "61221f61a9973a38f2170b0ea674c4627717d28c61cf0dbc2e3761314002716d",
+      "productHash": "61221f61a9973a38f2170b0ea674c4627717d28c61cf0dbc2e3761314002716d"
+    },
+    "src/routes/app.services.tsx": {
+      "upstreamHash": "5e77ee1680b739c8a795825e0bf06954a4f4340231db4325e86263579ada975c",
+      "productHash": "5e77ee1680b739c8a795825e0bf06954a4f4340231db4325e86263579ada975c"
+    },
+    "src/routes/app.settings.tsx": {
+      "upstreamHash": "f8d0d162ddfef69b5aa98cc86a936b341787fafa9ffd87d0f9c02c3f7c35c545",
+      "productHash": "f8d0d162ddfef69b5aa98cc86a936b341787fafa9ffd87d0f9c02c3f7c35c545"
+    },
+    "src/routes/app.tsx": {
+      "upstreamHash": "afc3d4933cb3b5f2102b073af53942fb3b5958cd0aca31cfbc2f7e827cf2c2e5",
+      "productHash": "afc3d4933cb3b5f2102b073af53942fb3b5958cd0aca31cfbc2f7e827cf2c2e5"
+    },
+    "src/routes/content.$slug.tsx": {
+      "upstreamHash": "c887410f1ef1ba60057cd0d3f46551e66570c1f712be23214ea401c4ac5fd020",
+      "productHash": "c887410f1ef1ba60057cd0d3f46551e66570c1f712be23214ea401c4ac5fd020"
+    },
+    "src/routes/content.index.tsx": {
+      "upstreamHash": "564bd0ca90cb8e77e09fdfaf523ac9c76a67de4c2bc9e7578a41bc39b47f23af",
+      "productHash": "564bd0ca90cb8e77e09fdfaf523ac9c76a67de4c2bc9e7578a41bc39b47f23af"
+    },
+    "src/routes/content.tsx": {
+      "upstreamHash": "6c0bef167c47ba09c480c8ce283322ec82fd420c1a2f8c2a278862c05f6ecc24",
+      "productHash": "6c0bef167c47ba09c480c8ce283322ec82fd420c1a2f8c2a278862c05f6ecc24"
+    },
+    "src/routes/dev/blueprints.tsx": {
+      "upstreamHash": "e8fad966606f9d939e701358ab627eb4b53d92162c9e3102eec83419e2d3c09f",
+      "productHash": "e8fad966606f9d939e701358ab627eb4b53d92162c9e3102eec83419e2d3c09f"
+    },
+    "src/routes/dev/inbox.tsx": {
+      "upstreamHash": "613d3c0b64d5a91d29e5a6b52a224d154b0c6c48d9cbc425365127ffa4eb806d",
+      "productHash": "613d3c0b64d5a91d29e5a6b52a224d154b0c6c48d9cbc425365127ffa4eb806d"
+    },
+    "src/routes/dev/ui.tsx": {
+      "upstreamHash": "7f28f8b914295477590dcd57760bbdeabc1543b4e2f882b47d0c70f961267568",
+      "productHash": "7f28f8b914295477590dcd57760bbdeabc1543b4e2f882b47d0c70f961267568"
+    },
+    "src/routes/forgot-password.tsx": {
+      "upstreamHash": "d94715c54217fdc410b2edce29e7c3ae884812d830d5d7fc40bd7fbb22889aa8",
+      "productHash": "d94715c54217fdc410b2edce29e7c3ae884812d830d5d7fc40bd7fbb22889aa8"
+    },
+    "src/routes/index.tsx": {
+      "upstreamHash": "e50c69f549257e4a8cc2d48a787ce82cd5491d33e4d3c3c62e0f161649990c5f",
+      "productHash": "e50c69f549257e4a8cc2d48a787ce82cd5491d33e4d3c3c62e0f161649990c5f"
+    },
+    "src/routes/login.tsx": {
+      "upstreamHash": "4acafeebc91d7c05e8ede86a768ba781b09bbeae01ea943e677ad9db6befd858",
+      "productHash": "4acafeebc91d7c05e8ede86a768ba781b09bbeae01ea943e677ad9db6befd858"
+    },
+    "src/routes/pricing.tsx": {
+      "upstreamHash": "0ead45543a0342147fe8e293a86c842a03cd5b434c57a333f6cc0380d9135a4b",
+      "productHash": "0ead45543a0342147fe8e293a86c842a03cd5b434c57a333f6cc0380d9135a4b"
+    },
+    "src/routes/reset-password.tsx": {
+      "upstreamHash": "ae05eb7b94e892db6654fbfca87207eb3e91767b02d6a3e48123f5903fdf6ac2",
+      "productHash": "ae05eb7b94e892db6654fbfca87207eb3e91767b02d6a3e48123f5903fdf6ac2"
+    },
+    "src/routes/robots[.]txt.ts": {
+      "upstreamHash": "9cb90ae983a024cb9b077560477093aaa08ca97b23f81b823ca8461a1f124684",
+      "productHash": "9cb90ae983a024cb9b077560477093aaa08ca97b23f81b823ca8461a1f124684"
+    },
+    "src/routes/signup.tsx": {
+      "upstreamHash": "ddfe96e579c5d424876ab6ab55325c7a704118aa6a2e61b3d1392beaae35d46a",
+      "productHash": "ddfe96e579c5d424876ab6ab55325c7a704118aa6a2e61b3d1392beaae35d46a"
+    },
+    "src/routes/sitemap[.]xml.ts": {
+      "upstreamHash": "92dc5599ba4c388fa7b3b3f4cf13878e6d376570e4c1aa83ebb3228cc0c3fe83",
+      "productHash": "92dc5599ba4c388fa7b3b3f4cf13878e6d376570e4c1aa83ebb3228cc0c3fe83"
+    },
+    "src/server/api.server.ts": {
+      "upstreamHash": "e0c6a59187a16990e3a32d56800c1a85cdfd24ba78db2baff749d80d1964731e",
+      "productHash": "e0c6a59187a16990e3a32d56800c1a85cdfd24ba78db2baff749d80d1964731e"
+    },
+    "src/server/app.server.ts": {
+      "upstreamHash": "fe86da3971825ab3ff5c8e00c8538d2f8f496022d793f66e59ba6e8016c512e8",
+      "productHash": "fe86da3971825ab3ff5c8e00c8538d2f8f496022d793f66e59ba6e8016c512e8"
+    },
+    "src/server/database.server.ts": {
+      "upstreamHash": "027d49f7bb94a2cf94c0ba15f0d67b9c77bc5f3f4e5468764fb5ab158ff2fad1",
+      "productHash": "027d49f7bb94a2cf94c0ba15f0d67b9c77bc5f3f4e5468764fb5ab158ff2fad1"
+    },
+    "src/server/functions.ts": {
+      "upstreamHash": "a8794f2fb9eb2d29b2f366845c78cdf3ddfcc7f9c6e7bb5b701f286419f533d5",
+      "productHash": "a8794f2fb9eb2d29b2f366845c78cdf3ddfcc7f9c6e7bb5b701f286419f533d5"
+    },
+    "src/server/http.server.ts": {
+      "upstreamHash": "200a3ee0f9c8aca4da4943653e63e0739507ab59274554686af514025bf0b321",
+      "productHash": "200a3ee0f9c8aca4da4943653e63e0739507ab59274554686af514025bf0b321"
+    },
+    "src/server/observability.ts": {
+      "upstreamHash": "c5bd79974307bb1cd5cad2b3adfe1e6d27064d4f759d4f95139e194b44d695d7",
+      "productHash": "c5bd79974307bb1cd5cad2b3adfe1e6d27064d4f759d4f95139e194b44d695d7"
+    },
+    "src/server/rate-limit.server.ts": {
+      "upstreamHash": "a0c9995dc8edf0c6af1513a5d0629452c800bbe88ba7d93cb4709050bb8b7912",
+      "productHash": "a0c9995dc8edf0c6af1513a5d0629452c800bbe88ba7d93cb4709050bb8b7912"
+    },
+    "src/server/security-headers.ts": {
+      "upstreamHash": "c16107bedc5e17cbe5ebe840b66c5459abe954ec50bb8e797e0322c29034b703",
+      "productHash": "c16107bedc5e17cbe5ebe840b66c5459abe954ec50bb8e797e0322c29034b703"
+    },
+    "src/start.ts": {
+      "upstreamHash": "480f3fb31f2356ab96a5b20aed8b045ca6249ed40a78238c64d23450a6c71d16",
+      "productHash": "480f3fb31f2356ab96a5b20aed8b045ca6249ed40a78238c64d23450a6c71d16"
+    },
+    "src/styles/flatpack.css": {
+      "upstreamHash": "e6f884edcdde110147789b120291e0bbdb645f66a8903ebce12d247a5c0844b1",
+      "productHash": "e6f884edcdde110147789b120291e0bbdb645f66a8903ebce12d247a5c0844b1"
+    },
+    "src/styles/flatpack.source.json": {
+      "upstreamHash": "f5c36355898c5b4476c7c4054d33d566f9ab6b83384fbf903ecbd44b0d34bfb1",
+      "productHash": "f5c36355898c5b4476c7c4054d33d566f9ab6b83384fbf903ecbd44b0d34bfb1"
+    },
+    "src/styles.css": {
+      "upstreamHash": "d98f7e60172012e584abd541b3156f0590edea2a4a926f02c76c169ef7228f11",
+      "productHash": "d98f7e60172012e584abd541b3156f0590edea2a4a926f02c76c169ef7228f11"
+    },
+    "starter-version.json": {
+      "upstreamHash": "3662ad4366e4624beba4c0e7fad6e12fa8a12e5823f74aa53ed21ae85b9c511b",
+      "productHash": "3662ad4366e4624beba4c0e7fad6e12fa8a12e5823f74aa53ed21ae85b9c511b"
+    },
+    "tests/e2e/account-lifecycle.spec.ts": {
+      "upstreamHash": "89fe08983f9beac10fe4285e6b8ab80931f6118aeb6de2b3ae6ca3f8489c8967",
+      "productHash": "89fe08983f9beac10fe4285e6b8ab80931f6118aeb6de2b3ae6ca3f8489c8967"
+    },
+    "tests/e2e/account-security.spec.ts": {
+      "upstreamHash": "a142fb2442605f43923c6d46b8ba503653be1bdf6f534662a131867ae3196816",
+      "productHash": "a142fb2442605f43923c6d46b8ba503653be1bdf6f534662a131867ae3196816"
+    },
+    "tests/e2e/admin.spec.ts": {
+      "upstreamHash": "3fdbea7aadf835cccf46468278dc04c84d811c6654f75ef208da38707cf0c2d0",
+      "productHash": "3fdbea7aadf835cccf46468278dc04c84d811c6654f75ef208da38707cf0c2d0"
+    },
+    "tests/e2e/brand.spec.ts": {
+      "upstreamHash": "f43c73cdd00fdafba4b53fcb4de6273f467e9f0f35c9e361b9fb99f1f9f5e062",
+      "productHash": "f43c73cdd00fdafba4b53fcb4de6273f467e9f0f35c9e361b9fb99f1f9f5e062"
+    },
+    "tests/e2e/content.spec.ts": {
+      "upstreamHash": "69244ffaaf290d4029ad105d50d4e30d00107c62912a3cefa43824662977443a",
+      "productHash": "69244ffaaf290d4029ad105d50d4e30d00107c62912a3cefa43824662977443a"
+    },
+    "tests/e2e/core.spec.ts": {
+      "upstreamHash": "02c4f20dccc3c8ee30d4d31e9a71e1100a636b2b25974fa890d22d94b79e3aea",
+      "productHash": "02c4f20dccc3c8ee30d4d31e9a71e1100a636b2b25974fa890d22d94b79e3aea"
+    },
+    "tests/e2e/features.spec.ts": {
+      "upstreamHash": "581b8578483fc421da1c98e97efeb87290b9fffbf2c89cbab1b358e110aba74d",
+      "productHash": "581b8578483fc421da1c98e97efeb87290b9fffbf2c89cbab1b358e110aba74d"
+    },
+    "tests/e2e/files.spec.ts": {
+      "upstreamHash": "7ee83c616b50503b2c02c33a243fc383a297da3578ff771b4be00c9949fd710f",
+      "productHash": "7ee83c616b50503b2c02c33a243fc383a297da3578ff771b4be00c9949fd710f"
+    },
+    "tests/e2e/fixtures.ts": {
+      "upstreamHash": "25d5f8969c8c7d40e8e73746f7f928ffd334d9a13428910807d0b87f54ada3e1",
+      "productHash": "25d5f8969c8c7d40e8e73746f7f928ffd334d9a13428910807d0b87f54ada3e1"
+    },
+    "tests/e2e/internationalization.spec.ts": {
+      "upstreamHash": "cd621ccfb71fc8eb2bf009756d8915344b965d69a3c3d3b1c4112516e050a14f",
+      "productHash": "cd621ccfb71fc8eb2bf009756d8915344b965d69a3c3d3b1c4112516e050a14f"
+    },
+    "tests/e2e/landmarks.spec.ts": {
+      "upstreamHash": "4070d99474d8e41f124d333f8eaab963795b8f59c8b6612d83b003beb41773c1",
+      "productHash": "4070d99474d8e41f124d333f8eaab963795b8f59c8b6612d83b003beb41773c1"
+    },
+    "tests/e2e/local-admin.ts": {
+      "upstreamHash": "f3e704a01d9b1fd7dbb9471b9c29a6152d4fad453ad0ecabb3bc2f6721e8d753",
+      "productHash": "f3e704a01d9b1fd7dbb9471b9c29a6152d4fad453ad0ecabb3bc2f6721e8d753"
+    },
+    "tests/e2e/motion.spec.ts": {
+      "upstreamHash": "7b108fffbce8383e9fe7cbbd43e7ed4b6f7587605803eb3e2505eb3eb7dec247",
+      "productHash": "7b108fffbce8383e9fe7cbbd43e7ed4b6f7587605803eb3e2505eb3eb7dec247"
+    },
+    "tests/e2e/page-blueprints.spec.ts": {
+      "upstreamHash": "356801671fd5e2cb5cd1dde45313ed6cd93fe07979594f21914197cd5798351b",
+      "productHash": "356801671fd5e2cb5cd1dde45313ed6cd93fe07979594f21914197cd5798351b"
+    },
+    "tests/e2e/payments.spec.ts": {
+      "upstreamHash": "85b3baaf33b0a492b731144afc7a9c2af91a739745f5c7413e6d837bb796e001",
+      "productHash": "85b3baaf33b0a492b731144afc7a9c2af91a739745f5c7413e6d837bb796e001"
+    },
+    "tests/e2e/request-boundaries.spec.ts": {
+      "upstreamHash": "a17b02c470478c14bb8b29903793c37e47a27527ce9a51d17b27aa78bb21f149",
+      "productHash": "a17b02c470478c14bb8b29903793c37e47a27527ce9a51d17b27aa78bb21f149"
+    },
+    "tests/e2e/ui-reference.spec.ts": {
+      "upstreamHash": "64704969eead7826ae95f75387ea916c6f4dc924ae21583f2dba2e71e1e1375c",
+      "productHash": "64704969eead7826ae95f75387ea916c6f4dc924ae21583f2dba2e71e1e1375c"
+    },
+    "tests/helpers/database.ts": {
+      "upstreamHash": "045215044c6bc2062befcb32a05d59bac1c68173bf784ce0507ff3a72e4b231c",
+      "productHash": "045215044c6bc2062befcb32a05d59bac1c68173bf784ce0507ff3a72e4b231c"
+    },
+    "tests/helpers/worker-env.ts": {
+      "upstreamHash": "c644894214161006bd8d2227bed77d095f0bdeb9ec8d0957368da512a4c02578",
+      "productHash": "c644894214161006bd8d2227bed77d095f0bdeb9ec8d0957368da512a4c02578"
+    },
+    "tests/production/smoke.spec.ts": {
+      "upstreamHash": "e7d8f70b456c6fecb45b8b1cc9097d38d8c2acf07a7f58f4cfa5b639e749f190",
+      "productHash": "e7d8f70b456c6fecb45b8b1cc9097d38d8c2acf07a7f58f4cfa5b639e749f190"
+    },
+    "tests/starter/agent-usage.test.mjs": {
+      "upstreamHash": "1c67ceaf137217360da61267d956cb1096ecb13fdb853c24b6d71fe68c110f26",
+      "productHash": "1c67ceaf137217360da61267d956cb1096ecb13fdb853c24b6d71fe68c110f26"
+    },
+    "tests/starter/brand.test.mjs": {
+      "upstreamHash": "62d6dda903c1b9f277ba2d772fb77bfb8dad29fd4c97568af788006dab25d625",
+      "productHash": "62d6dda903c1b9f277ba2d772fb77bfb8dad29fd4c97568af788006dab25d625"
+    },
+    "tests/starter/create-project.test.mjs": {
+      "upstreamHash": "7eface3f6b898ab99d2b26530938a7351c777ee88664944d2ca4daf171625ccc",
+      "productHash": "7eface3f6b898ab99d2b26530938a7351c777ee88664944d2ca4daf171625ccc"
+    },
+    "tests/starter/database-release.test.mjs": {
+      "upstreamHash": "323bab9c68df772ef6919321ac061f93f9153a0a8d0203edce9c7c8f3233de4a",
+      "productHash": "323bab9c68df772ef6919321ac061f93f9153a0a8d0203edce9c7c8f3233de4a"
+    },
+    "tests/starter/deployment-policy.test.mjs": {
+      "upstreamHash": "f8c039747978a8a6b0f6747b68511937428cb86f4b0d7397f7263ff76b186d02",
+      "productHash": "f8c039747978a8a6b0f6747b68511937428cb86f4b0d7397f7263ff76b186d02"
+    },
+    "tests/starter/docs.test.mjs": {
+      "upstreamHash": "b00cd51b35d07a59be3a1fec93371ca546a878eecf54092daf9fa7424e67d035",
+      "productHash": "b00cd51b35d07a59be3a1fec93371ca546a878eecf54092daf9fa7424e67d035"
+    },
+    "tests/starter/modules.test.mjs": {
+      "upstreamHash": "9936e21c077874dae12a389363500891864d644df43fcf2019d2946b0f0bbf70",
+      "productHash": "9936e21c077874dae12a389363500891864d644df43fcf2019d2946b0f0bbf70"
+    },
+    "tests/starter/service-workflow.test.mjs": {
+      "upstreamHash": "86a4b56a27c27dbcd3d09abfe06a1edbca00c842f1e267999b765acf7c2af5fd",
+      "productHash": "86a4b56a27c27dbcd3d09abfe06a1edbca00c842f1e267999b765acf7c2af5fd"
+    },
+    "tests/starter/ui-policy.test.mjs": {
+      "upstreamHash": "da39425039934ee6f124d7cb634d8cec0e0dad440deff180d89e37a5efa7d60b",
+      "productHash": "da39425039934ee6f124d7cb634d8cec0e0dad440deff180d89e37a5efa7d60b"
+    },
+    "tests/starter/upgrade.test.mjs": {
+      "upstreamHash": "454f0b3bd2454f9b93a5a52b558b00d7705bd83804d7493fdbf5dd52f1657361",
+      "productHash": "454f0b3bd2454f9b93a5a52b558b00d7705bd83804d7493fdbf5dd52f1657361"
+    },
+    "tests/starter/workflow.test.mjs": {
+      "upstreamHash": "8c34aa8f4bae08891a7be9f27380af989ba0fdfd59436efb8121f6dc1f34d6b8",
+      "productHash": "8c34aa8f4bae08891a7be9f27380af989ba0fdfd59436efb8121f6dc1f34d6b8"
+    },
+    "tests/unit/account-lifecycle.test.ts": {
+      "upstreamHash": "db690655b5a4953bed1ffc3322e2e28c66d73deeaf4401957159f29873fea539",
+      "productHash": "db690655b5a4953bed1ffc3322e2e28c66d73deeaf4401957159f29873fea539"
+    },
+    "tests/unit/account-security.test.ts": {
+      "upstreamHash": "126b9f08bb09eb29849a2dd2ec95ece7e46db4f977cbf6dee8849cfef9e03464",
+      "productHash": "126b9f08bb09eb29849a2dd2ec95ece7e46db4f977cbf6dee8849cfef9e03464"
+    },
+    "tests/unit/admin.test.ts": {
+      "upstreamHash": "0bbd3fee09f2368529832fdd3d15e526871b8835a6988d564d63653af93098db",
+      "productHash": "0bbd3fee09f2368529832fdd3d15e526871b8835a6988d564d63653af93098db"
+    },
+    "tests/unit/auth-http.test.ts": {
+      "upstreamHash": "967d1b0df81f095fe1f244de4d12e86e9e37a93c298284c1b442852c69e58e81",
+      "productHash": "967d1b0df81f095fe1f244de4d12e86e9e37a93c298284c1b442852c69e58e81"
+    },
+    "tests/unit/billing-deletion.test.ts": {
+      "upstreamHash": "fa0a66818fb17db6f1558d7d5c237ae9fd1489c58ba60b6867683d309c3a89b6",
+      "productHash": "fa0a66818fb17db6f1558d7d5c237ae9fd1489c58ba60b6867683d309c3a89b6"
+    },
+    "tests/unit/billing.test.ts": {
+      "upstreamHash": "43c58cfa2cee0c3c04f604be6ceb5f663fbec499d98d8147d5ec2dc2ebbd6771",
+      "productHash": "43c58cfa2cee0c3c04f604be6ceb5f663fbec499d98d8147d5ec2dc2ebbd6771"
+    },
+    "tests/unit/content.test.ts": {
+      "upstreamHash": "9c274fe8c9bc6dd63830c16d4be62a85298b102c736feea02d19a93431406662",
+      "productHash": "9c274fe8c9bc6dd63830c16d4be62a85298b102c736feea02d19a93431406662"
+    },
+    "tests/unit/creem.test.ts": {
+      "upstreamHash": "b9c670f25a485bfd3e0d37ab4eb68306f03ee92267d413bf8d5ff5b67f6369ee",
+      "productHash": "b9c670f25a485bfd3e0d37ab4eb68306f03ee92267d413bf8d5ff5b67f6369ee"
+    },
+    "tests/unit/dodo.test.ts": {
+      "upstreamHash": "11fa01ab78f39349325257effe61ec88302bde7c4db94bcb81935a5d41ea73bf",
+      "productHash": "11fa01ab78f39349325257effe61ec88302bde7c4db94bcb81935a5d41ea73bf"
+    },
+    "tests/unit/error-messages.test.ts": {
+      "upstreamHash": "28aa59ca65e694878bc1db3774f430d1189c91643f3addb5862b6138eb54781c",
+      "productHash": "28aa59ca65e694878bc1db3774f430d1189c91643f3addb5862b6138eb54781c"
+    },
+    "tests/unit/features.test.ts": {
+      "upstreamHash": "5860523e55a22d07eeb4ce08e037f9fb030703f1d08932b0f586a820a63d7905",
+      "productHash": "5860523e55a22d07eeb4ce08e037f9fb030703f1d08932b0f586a820a63d7905"
+    },
+    "tests/unit/files.test.ts": {
+      "upstreamHash": "50bc227ec35ee841ef227a68b3c1d03533a2af1a138225aa688e88fc8d886837",
+      "productHash": "50bc227ec35ee841ef227a68b3c1d03533a2af1a138225aa688e88fc8d886837"
+    },
+    "tests/unit/http.test.ts": {
+      "upstreamHash": "1ab7e07cabe2f40ccccd86a9fabc3c780027e39a57dc4109ace32fd833aaa59f",
+      "productHash": "1ab7e07cabe2f40ccccd86a9fabc3c780027e39a57dc4109ace32fd833aaa59f"
+    },
+    "tests/unit/i18n.test.ts": {
+      "upstreamHash": "622719f945e09831aff3c11df4b8d8fa65860510e0bb3c16a531fd58f730edfe",
+      "productHash": "622719f945e09831aff3c11df4b8d8fa65860510e0bb3c16a531fd58f730edfe"
+    },
+    "tests/unit/mail.test.ts": {
+      "upstreamHash": "807db09f0313a686dbe7a9203e9290b1f0229d2092c7139777f240084f5f69a2",
+      "productHash": "807db09f0313a686dbe7a9203e9290b1f0229d2092c7139777f240084f5f69a2"
+    },
+    "tests/unit/observability.test.ts": {
+      "upstreamHash": "a0b5727844e776049416e2493b338e536cb6a7a5686de34c0321b4172c3ee506",
+      "productHash": "a0b5727844e776049416e2493b338e536cb6a7a5686de34c0321b4172c3ee506"
+    },
+    "tests/unit/policy.test.ts": {
+      "upstreamHash": "037df60258acb5472e16bd50e4fe6673c2788da09b6408508100bc84b8a993a4",
+      "productHash": "037df60258acb5472e16bd50e4fe6673c2788da09b6408508100bc84b8a993a4"
+    },
+    "tests/unit/request-limits.test.ts": {
+      "upstreamHash": "70dde0ee1e5eda0bf0bbf9ef39603ef3de5640b43fc755a0e77caa9e818ca609",
+      "productHash": "70dde0ee1e5eda0bf0bbf9ef39603ef3de5640b43fc755a0e77caa9e818ca609"
+    },
+    "tests/unit/security-headers.test.ts": {
+      "upstreamHash": "4aa29a6f9476b869d290f54511e88a131aa33acd98dd683438a32e5f8cf032c8",
+      "productHash": "4aa29a6f9476b869d290f54511e88a131aa33acd98dd683438a32e5f8cf032c8"
+    },
+    "tests/unit/social-meta.test.ts": {
+      "upstreamHash": "b31ab095e572445bcdfc667723b8cded4a676b65528add21fcf0ba2995080c12",
+      "productHash": "b31ab095e572445bcdfc667723b8cded4a676b65528add21fcf0ba2995080c12"
+    },
+    "tsconfig.json": {
+      "upstreamHash": "b3ef897d5cba78c27c9a6dc2414ffceca0fad5705c7a80a30f2ccc3b26e104b8",
+      "productHash": "b3ef897d5cba78c27c9a6dc2414ffceca0fad5705c7a80a30f2ccc3b26e104b8"
+    },
+    "vite.config.ts": {
+      "upstreamHash": "d71ae642fc4178b331fe3bf6ba852d2f426ad45074b55d526061d4b378bfb65a",
+      "productHash": "d71ae642fc4178b331fe3bf6ba852d2f426ad45074b55d526061d4b378bfb65a"
+    },
+    "vitest.config.ts": {
+      "upstreamHash": "07ec40b77b5e9969b541eff96b880cd43e43769b74b1356cf877c93570b71c9d",
+      "productHash": "07ec40b77b5e9969b541eff96b880cd43e43769b74b1356cf877c93570b71c9d"
+    },
+    "wrangler.jsonc": {
+      "upstreamHash": "fb874d92fdc25167ba8f91e364a6c278f2ab0a4e47cf42f7caf41be20dc5eb9d",
+      "productHash": "66900291dcaba96e18b92ea58f6b359de8b9355182c569eac4081b8666a502ca"
+    }
+  },
+  "adoptions": []
+}

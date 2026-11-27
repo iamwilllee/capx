@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Aster Build Product'
+  short_description: 'Build or extend a product safely in the current project'
+  default_prompt: 'Use $aster-new to implement my product idea in the current project, inspect its state first, then initialize or extend it and verify the result.'

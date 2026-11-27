@@ -1,0 +1,10 @@
+{
+  "icon": "/brand/capx-icon.png",
+  "iconDark": null,
+  "favicon": {
+    "href": "/brand/capx-favicon.png",
+    "type": "image/png"
+  },
+  "appleTouchIcon": null,
+  "socialImage": null
+}

@@ -1,0 +1,13 @@
+{
+  "database": true,
+  "auth": false,
+  "emailPassword": false,
+  "google": false,
+  "mail": false,
+  "projects": false,
+  "billing": false,
+  "ai": false,
+  "files": false,
+  "usage": false,
+  "content": false
+}

@@ -9,6 +9,17 @@
 
 ---
 
+## 仓库结构（monorepo）
+
+| 路径 | 内容 |
+|---|---|
+| `apps/extension` | Chrome 扩展（WXT + React）。`pnpm ext:dev` / `pnpm ext:build` / `pnpm ext:zip` |
+| `apps/market` | 配方市场网站与 API（Aster，Cloudflare Workers + D1）。独立锁文件，在该目录内运行 `pnpm dev`、`pnpm check` |
+| `packages/recipe-core` | 配方类型、校验与内置配方，扩展与市场共用。`pnpm --filter @capx/recipe-core test` |
+| `docs/`、`store-assets/`、`index.html`、`privacy.html` | 文档、商店素材、官网与隐私政策（GitHub Pages 从根目录发布） |
+
+市场本地开发：`cd apps/market && pnpm db:migrate && pnpm market:seed && pnpm dev`，管理后台在 `/admin`，令牌在 `.dev.vars` 的 `ADMIN_TOKEN`。云端部署（D1、Turnstile、`ADMIN_TOKEN` 密钥、域名）需要先授权，见 `apps/market/PROJECT.md`。扩展构建时用 `WXT_MARKET_ORIGIN` 指向市场域名。
+
 ## 安装（开发者模式加载）
 
 项目用 **WXT** 构建，加载的是构建产物而不是源码目录：
@@ -219,7 +230,7 @@ wxt.config.ts           清单、权限、命令、图标
 - **设计令牌收敛（v1.5）**：`src/styles/tokens.css` 成为唯一色板来源，**弹窗与页面覆盖层共用**。覆盖层原本自成一套青调灰（`#132a30 / #1d4750`），现在全部改走 `--capx-surface / --capx-line / --capx-text*`，圆角统一四档（`3 / 6 / 10 / 14`，3 仅用于选框/手柄），阴影两档；青色从"6 处满色"收回到只做强调——高亮标签与尺寸徽章由满色胶囊改为**深底 + 青字**，模式切换的激活态改为**淡染 + 描边**，把满色留给唯一的主行动按钮。悬停标签的提示文字也随模式变化（消除模式「点击消除」/ 选元素模式「点击截取」）。
 - **交互手感（v1.2）**：悬停可消除元素时切换为自定义准星光标（可发现性）；滚轮提升层级后「锁定」该容器，鼠标在其内部移动保持高亮不乱跳，移出才解除。
 - **裁剪换算**：`captureVisibleTab` 返回设备像素图，按 `devicePixelRatio` 把 CSS 选区换算成像素坐标裁剪。
-- **站点配方（v3.3 开发中）**：把「改造某个网站」抽象成声明式配方（`src/lib/recipe.ts`），通用引擎 `recipe-engine.js` 负责执行，**只含选择器与文字，不含代码**。能力：隐藏推广条目（文字标记 / 选择器）、在页面插入「名单」卡片、专注模式（信息流只留名单内作者）。X 是一份内置配方；用户可通过弹窗「配方」页签导入 / 导出 / 卸载，或从配方市场一键安装。引擎只读已渲染的 DOM，不调用页面的任何接口，隐藏只加 `data-capx-r-hide` 属性，随时还原。**安全模型**：所有来源的配方都必须过 `validateRecipe`（字段白名单、域名不得含通配、选择器须能被浏览器解析、主页正则限长并拒绝嵌套量词与环视）；安装时需要你授权配方列出的站点；市场索引与配方正文的域名必须一致。**配方市场**是仓库 `recipes/` 目录，经 GitHub Pages 发布的静态 JSON，没有自建服务器，仅在你点击后才联网（见 `recipes/README.md` 与 `privacy.html`）。
+- **站点配方（v3.3 开发中）**：把「改造某个网站」抽象成声明式配方（`src/lib/recipe.ts`），通用引擎 `recipe-engine.js` 负责执行，**只含选择器与文字，不含代码**。能力：隐藏推广条目（文字标记 / 选择器）、在页面插入「名单」卡片、专注模式（信息流只留名单内作者）。X 是一份内置配方；用户可通过弹窗「配方」页签导入 / 导出 / 卸载，或从配方市场一键安装。引擎只读已渲染的 DOM，不调用页面的任何接口，隐藏只加 `data-capx-r-hide` 属性，随时还原。**安全模型**：所有来源的配方都必须过 `validateRecipe`（字段白名单、域名不得含通配、选择器须能被浏览器解析、主页正则限长并拒绝嵌套量词与环视）；安装时需要你授权配方列出的站点；市场索引与配方正文的域名必须一致。**配方市场**是 `apps/market`（Aster 起步工程：TanStack Start + Cloudflare Workers + D1）：公开浏览与搜索、匿名提交（Cloudflare Turnstile 防刷）、管理员审核后上架。扩展里的「配方」页签**直接调用它的 JSON API**（不嵌入远程页面，所以页面改版不用发扩展版本，也没有额外的信任边界）；只在你点击后才联网，安装后只上报配方 id 做计数。提交时扩展把配方放进网站的 `#recipe=` 片段，片段不会发给服务器。校验逻辑在 `packages/recipe-core`，扩展与服务端共用同一份（见 `privacy.html`）。
 - **默认纯本地，AI 分析除外**：Capx 没有自己的服务器，不收集任何数据。仅当你填写了自己的 API Key 并主动点「AI 分析」时，才会把页面元素的描述（标签、class、最多 60 字的文字片段、位置尺寸）直接发给你选择的服务商，详见 `privacy.html`。
 
 ## 已知边界
