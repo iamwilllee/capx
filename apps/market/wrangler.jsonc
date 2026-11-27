@@ -4,13 +4,16 @@
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-10-19",
   "compatibility_flags": ["nodejs_compat"],
+  // 只保留正式的 workers.dev 地址；每个版本的预览 URL 来源不同，过不了同源检查，关掉以缩小暴露面
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "head_sampling_rate": 0.1,
   },
   "vars": {
     "ENVIRONMENT": "production",
-    "APP_ORIGIN": "http://127.0.0.1:3100",
+    "APP_ORIGIN": "https://capx-market.olvvlo-cn.workers.dev",
     "MAIL_MODE": "disabled",
     "BILLING_ENABLED": "false",
     "BILLING_PROVIDER": "stripe",
@@ -21,8 +24,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "starter-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "capx-market-db",
+      "database_id": "3858c5f1-5e7e-4ce9-b109-158f344cdba6",
       "migrations_dir": "migrations",
     },
   ],

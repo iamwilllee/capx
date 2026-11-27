@@ -18,7 +18,7 @@
 | `packages/recipe-core` | 配方类型、校验与内置配方，扩展与市场共用。`pnpm --filter @capx/recipe-core test` |
 | `docs/`、`store-assets/`、`index.html`、`privacy.html` | 文档、商店素材、官网与隐私政策（GitHub Pages 从根目录发布） |
 
-市场本地开发：`cd apps/market && pnpm db:migrate && pnpm market:seed && pnpm dev`，管理后台在 `/admin`，令牌在 `.dev.vars` 的 `ADMIN_TOKEN`。云端部署（D1、Turnstile、`ADMIN_TOKEN` 密钥、域名）需要先授权，见 `apps/market/PROJECT.md`。扩展构建时用 `WXT_MARKET_ORIGIN` 指向市场域名。
+市场本地开发：`cd apps/market && pnpm db:migrate && pnpm market:seed && pnpm dev`，管理后台在 `/admin`，令牌在 `.dev.vars` 的 `ADMIN_TOKEN`。云端部署（D1、Turnstile、`ADMIN_TOKEN` 密钥、域名）需要先授权，见 `apps/market/PROJECT.md`。扩展默认指向 `https://capx-market.olvvlo-cn.workers.dev`；换域名后构建扩展时用 `WXT_MARKET_ORIGIN` 覆盖，同时更新 Worker 的 `APP_ORIGIN` 与 Turnstile 小组件的域名。
 
 ## 安装（开发者模式加载）
 

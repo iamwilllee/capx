@@ -12,7 +12,7 @@ export const RECIPES_KEY = 'capxRecipes';
 /** 配方市场站点（Cloudflare Worker）。构建时用 WXT_MARKET_ORIGIN 覆盖；绑定正式域名后改这里或环境变量。 */
 export const MARKET_SITE: string =
   ((import.meta as any).env?.WXT_MARKET_ORIGIN as string | undefined)?.replace(/\/$/, '') ||
-  'https://capx-market.workers.dev';
+  'https://capx-market.olvvlo-cn.workers.dev';
 export const MARKET_ORIGIN = MARKET_SITE + '/*';
 
 export interface RecipeStore {
