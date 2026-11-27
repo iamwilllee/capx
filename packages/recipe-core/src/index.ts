@@ -1,11 +1,8 @@
+// 站点配方（Recipe）核心：类型、校验、内置配方。纯函数，无浏览器 API 依赖；
+// 扩展（浏览器）与配方市场（Cloudflare Worker）共用同一份校验。
 // 站点配方（Recipe）：声明式的「页面改造」描述，只有数据，没有代码。
 // 引擎（src/content/recipe-engine.js）按配方里的选择器去：隐藏推广 / 插入名单模块 / 专注模式。
 // 配方可以内置、导入、导出，也可以来自配方市场；所有来源都必须先过 validateRecipe。
-
-export const RECIPES_KEY = 'capxRecipes';
-/** 配方市场：GitHub Pages 上的静态 JSON（见仓库 recipes/）。 */
-export const MARKET_BASE = 'https://iamwilllee.github.io/capx/recipes/';
-export const MARKET_ORIGIN = 'https://iamwilllee.github.io/*';
 
 export interface RecipeProfile {
   /** 匹配主页路径的正则源码，第 1 个捕获组是作者标识 */
@@ -67,11 +64,6 @@ export interface RecipeState {
 
 export const DEFAULT_STATE: RecipeState = { enabled: true, hideAds: true, widget: true, focus: false, follows: [] };
 
-export interface RecipeStore {
-  installed: Recipe[];
-  state: Record<string, RecipeState>;
-}
-
 // ---------- 内置配方 ----------
 export const BUILTIN_RECIPES: Recipe[] = [
   {
@@ -117,14 +109,36 @@ function str(v: unknown, max = 200): string | undefined {
   return typeof v === 'string' && v.length > 0 && v.length <= max ? v : undefined;
 }
 
+export interface ValidateOptions {
+  /** 选择器是否能被解析。默认：有 document 时用浏览器的 querySelector，否则用保守的语法检查（服务端） */
+  checkSelector?: (sel: string) => boolean;
+}
+
+/** 无 DOM 环境（Worker）下的保守语法检查：禁止控制字符与 { } ;，括号必须配对 */
+export function looksLikeSelector(sel: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f{};]/.test(sel)) return false;
+  let sq = 0, rd = 0;
+  for (const ch of sel) {
+    if (ch === '[') sq++; else if (ch === ']') sq--;
+    else if (ch === '(') rd++; else if (ch === ')') rd--;
+    if (sq < 0 || rd < 0) return false;
+  }
+  return sq === 0 && rd === 0;
+}
+
+function defaultCheck(sel: string): boolean {
+  if (typeof document !== 'undefined' && typeof document.createDocumentFragment === 'function') {
+    try { document.createDocumentFragment().querySelector(sel); return true; } catch { return false; }
+  }
+  return looksLikeSelector(sel);
+}
+
+let activeCheck: (sel: string) => boolean = defaultCheck;
+
 function validSelector(sel: unknown): string | null {
   if (typeof sel !== 'string' || !sel || sel.length > MAX_SEL) return null;
-  try {
-    document.createDocumentFragment().querySelector(sel);
-    return sel;
-  } catch {
-    return null;
-  }
+  return activeCheck(sel) ? sel : null;
 }
 
 function selList(v: unknown, max = 8): string[] | null {
@@ -148,7 +162,8 @@ function safeRegexSource(src: unknown): string | null {
 }
 
 /** 校验并「洗」一份外部配方：只保留已知字段，丢弃其余。 */
-export function validateRecipe(raw: unknown): Validated {
+export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Validated {
+  activeCheck = opts.checkSelector ?? defaultCheck;
   const bad = (error: string): Validated => ({ ok: false, error });
   if (!raw || typeof raw !== 'object') return bad('不是有效的配方');
   const r = raw as Record<string, any>;
@@ -227,59 +242,10 @@ export function validateRecipe(raw: unknown): Validated {
   return { ok: true, recipe: out };
 }
 
-// ---------- 存储 ----------
-export async function loadStore(): Promise<RecipeStore> {
-  const res = await chrome.storage.local.get({ [RECIPES_KEY]: {} });
-  const saved = (res[RECIPES_KEY] || {}) as Partial<RecipeStore>;
-  return {
-    installed: Array.isArray(saved.installed) ? saved.installed : [],
-    state: saved.state && typeof saved.state === 'object' ? saved.state : {},
-  };
-}
 
-export async function saveStore(store: RecipeStore): Promise<void> {
-  await chrome.storage.local.set({ [RECIPES_KEY]: store });
-}
-
-export function allRecipes(store: RecipeStore): Recipe[] {
-  return [...BUILTIN_RECIPES, ...store.installed];
-}
-
-export function stateOf(store: RecipeStore, id: string): RecipeState {
-  const s = store.state[id];
-  return { ...DEFAULT_STATE, ...(s || {}), follows: Array.isArray(s?.follows) ? s!.follows : [] };
-}
-
-export function recipesForHost(store: RecipeStore, host: string): Recipe[] {
+export function hostMatches(hosts: string[], host: string): boolean {
   const h = host.toLowerCase();
-  return allRecipes(store).filter((r) => r.hosts.some((x) => h === x || h.endsWith('.' + x)));
-}
-
-export type InstallResult = { ok: true; recipe: Recipe } | { ok: false; error: string };
-
-/** 校验后安装（同 id 视为更新；不允许覆盖内置配方） */
-export async function installRecipe(raw: unknown): Promise<InstallResult> {
-  const v = validateRecipe(raw);
-  if (!v.ok) return v;
-  if (isBuiltin(v.recipe.id)) return { ok: false, error: '该 id 是内置配方，不能覆盖' };
-  const store = await loadStore();
-  store.installed = [...store.installed.filter((r) => r.id !== v.recipe.id), v.recipe];
-  await saveStore(store);
-  return v;
-}
-
-export async function uninstallRecipe(id: string): Promise<void> {
-  if (isBuiltin(id)) return;
-  const store = await loadStore();
-  store.installed = store.installed.filter((r) => r.id !== id);
-  delete store.state[id];
-  await saveStore(store);
-}
-
-export async function updateState(id: string, patch: Partial<RecipeState>): Promise<void> {
-  const store = await loadStore();
-  store.state[id] = { ...stateOf(store, id), ...patch };
-  await saveStore(store);
+  return hosts.some((x) => h === x || h.endsWith('.' + x));
 }
 
 export function hostOrigins(hosts: string[]): string[] {
@@ -296,7 +262,7 @@ export function parseAuthorKey(input: string): string | null {
   return /^[\w.\-]{1,40}$/.test(s) ? s.toLowerCase() : null;
 }
 
-// ---------- 配方市场 ----------
+/** 配方市场对外的列表条目（API 返回） */
 export interface MarketEntry {
   id: string;
   name: string;
@@ -304,36 +270,5 @@ export interface MarketEntry {
   author?: string;
   version?: string;
   hosts: string[];
-  /** 相对 MARKET_BASE 的文件名 */
-  file: string;
-}
-
-function safeFile(f: unknown): string | null {
-  return typeof f === 'string' && /^[a-z0-9-]{1,40}\.json$/.test(f) ? f : null;
-}
-
-export async function fetchMarketIndex(): Promise<MarketEntry[]> {
-  const resp = await fetch(MARKET_BASE + 'index.json', { cache: 'no-cache' });
-  if (!resp.ok) throw new Error('市场暂时不可用（' + resp.status + '）');
-  const data = await resp.json();
-  const out: MarketEntry[] = [];
-  for (const e of Array.isArray(data?.recipes) ? data.recipes : []) {
-    const file = safeFile(e?.file);
-    const name = str(e?.name, 60);
-    if (!file || !name || typeof e?.id !== 'string') continue;
-    out.push({
-      id: String(e.id).slice(0, 40), name, file,
-      description: str(e.description, 200), author: str(e.author, 60), version: str(e.version, 20),
-      hosts: Array.isArray(e.hosts) ? e.hosts.filter((h: unknown) => typeof h === 'string' && HOST_RE.test(h)).slice(0, 5) : [],
-    });
-  }
-  return out;
-}
-
-export async function fetchMarketRecipe(file: string): Promise<unknown> {
-  const f = safeFile(file);
-  if (!f) throw new Error('配方文件名不合法');
-  const resp = await fetch(MARKET_BASE + f, { cache: 'no-cache' });
-  if (!resp.ok) throw new Error('下载配方失败（' + resp.status + '）');
-  return resp.json();
+  installs?: number;
 }

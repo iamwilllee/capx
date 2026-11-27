@@ -1,27 +1,12 @@
 {
-  "name": "capx",
+  "name": "capx-monorepo",
   "private": true,
-  "version": "3.2.0",
-  "type": "module",
+  "packageManager": "pnpm@12.11.2",
   "scripts": {
-    "dev": "wxt",
-    "build": "wxt build",
-    "zip": "wxt zip",
-    "typecheck": "tsc --noEmit",
-    "postinstall": "wxt prepare"
-  },
-  "dependencies": {
-    "@base-ui-components/react": "1.0.0-rc.0",
-    "lucide-react": "1.72.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "@types/chrome": "0.3.7",
-    "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "@wxt-dev/module-react": "1.2.2",
-    "typescript": "7.0.2",
-    "wxt": "0.21.5"
+    "ext:dev": "pnpm --filter capx dev",
+    "ext:build": "pnpm --filter capx build",
+    "ext:zip": "pnpm --filter capx zip",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
   }
 }

@@ -1,4 +1,4 @@
-// 配方校验的安全边界测试。运行：node test/recipe-validate.test.mjs （Node ≥ 22.6 可直接加载 .ts）
+// 配方校验的安全边界测试。运行：pnpm --filter @capx/recipe-core test （Node ≥ 22.6 可直接加载 .ts）
 // 选择器是否合法由浏览器的 querySelector 决定，这里用桩：含 "!!" 视为非法。
 import assert from 'node:assert/strict';
 
@@ -8,7 +8,7 @@ globalThis.document = {
   }),
 };
 
-const { validateRecipe, BUILTIN_RECIPES, parseAuthorKey } = await import('../src/lib/recipe.ts');
+const { validateRecipe, BUILTIN_RECIPES, parseAuthorKey, looksLikeSelector } = await import('../src/index.ts');
 
 const base = { schema: 1, id: 'demo', name: 'Demo', hosts: ['example.com'], item: '.feed > li' };
 const ok = (r) => assert.equal(validateRecipe(r).ok, true, JSON.stringify(validateRecipe(r)));
@@ -44,5 +44,12 @@ t('parseAuthorKey', () => {
   assert.equal(parseAuthorKey('https://x.com/Bob?s=1'), 'bob');
   assert.equal(parseAuthorKey('a b'), null);
   assert.equal(parseAuthorKey('<script>'), null);
+});
+t('无 DOM 环境（Worker）用语法检查兜底', () => {
+  assert.equal(looksLikeSelector('.a > li[data-x="1"]:not(.b)'), true);
+  for (const bad of ['a{color:red}', 'a;b', '[a', 'a)', 'a\u0000b']) assert.equal(looksLikeSelector(bad), false, bad);
+  const noDom = (sel) => looksLikeSelector(sel);
+  assert.equal(validateRecipe({ ...base, item: 'a{x}' }, { checkSelector: noDom }).ok, false);
+  assert.equal(validateRecipe(base, { checkSelector: noDom }).ok, true);
 });
 console.log(`\n${n} 组全部通过`);

@@ -1,0 +1,5 @@
+packages:
+  - apps/extension
+  - packages/*
+# apps/market 是 Aster 起步工程，自带锁文件与工具链，不放进根工作区；
+# 它通过 link: 依赖 packages/recipe-core。

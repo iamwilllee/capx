@@ -6,7 +6,7 @@ import {
   RECIPES_KEY, MARKET_ORIGIN,
   loadStore, allRecipes, recipesForHost, stateOf, updateState,
   installRecipe, uninstallRecipe, validateRecipe, isBuiltin, hostOrigins, parseAuthorKey,
-  fetchMarketIndex, fetchMarketRecipe,
+  fetchMarketIndex, fetchMarketRecipe, reportInstall, submitUrl,
 } from '../lib/recipe';
 import { ensureRecipeInjected } from '../lib/hideInject';
 
@@ -115,7 +115,7 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
     try { ok = await browser.permissions.request({ origins: hostOrigins(entry.hosts) }); } catch { ok = false; }
     if (!ok) { setBusyId(''); flash('未授权站点，已取消', true); return; }
     try {
-      const raw = await fetchMarketRecipe(entry.file);
+      const raw = await fetchMarketRecipe(entry.id);
       const v = validateRecipe(raw);
       if (!v.ok) { flash('配方未通过校验：' + v.error, true); setBusyId(''); return; }
       // 配方正文的 hosts 必须被刚才授权的范围覆盖，防止索引与正文不一致
@@ -124,6 +124,7 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
       if (!res.ok) { flash(res.error, true); setBusyId(''); return; }
       try { await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' }); } catch { /* ignore */ }
       await injectIfHere(res.recipe);
+      void reportInstall(res.recipe.id);
       flash(`已安装「${res.recipe.name}」`);
     } catch (e: any) {
       flash(e?.message || '安装失败', true);
@@ -232,7 +233,7 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
         </div>
         {market === null ? (
           <>
-            <p className="site-desc">配方是只含选择器的数据文件，不含代码。浏览市场需要联网下载配方列表，仅在你点击后才会请求。</p>
+            <p className="site-desc">配方是只含选择器的数据文件，不含代码。浏览市场需要联网下载配方列表，仅在你点击后才会请求。你自己的配方也可以提交到市场，审核通过后其他人能一键安装。</p>
             <button className="grant-btn" type="button" onClick={openMarket} disabled={marketBusy}>
               <Store size={14} aria-hidden /> {marketBusy ? '加载中…' : '浏览配方市场'}
             </button>
@@ -280,6 +281,9 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
               </div>
               <span className="head-actions">
                 <button className="link" type="button" title="复制配方 JSON" onClick={() => onExport(r)}><Copy size={11} aria-hidden /> 导出</button>
+                {!isBuiltin(r.id) && (
+                  <button className="link" type="button" title="在市场网站提交这份配方（需要审核）" onClick={() => { void browser.tabs.create({ url: submitUrl(r) }); }}><Upload size={11} aria-hidden /> 提交</button>
+                )}
                 {!isBuiltin(r.id) && (
                   <button className="link" type="button" title="卸载" onClick={() => { void uninstallRecipe(r.id); flash('已卸载'); }}><Trash2 size={11} aria-hidden /></button>
                 )}
