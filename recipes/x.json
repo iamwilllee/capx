@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "id": "x",
+  "name": "X（Twitter）",
+  "description": "隐藏推广推文；右侧栏常看博主名单；首页专注模式。",
+  "author": "Capx",
+  "version": "1",
+  "hosts": [
+    "x.com",
+    "twitter.com"
+  ],
+  "item": "[data-testid=\"cellInnerDiv\"]",
+  "post": "article",
+  "authorRef": {
+    "selector": "[data-testid=\"User-Name\"] a[href^=\"/\"]",
+    "from": "href-path"
+  },
+  "nameSel": "[data-testid=\"User-Name\"] a[href^=\"/\"] span span",
+  "avatarSel": "[data-testid=\"Tweet-User-Avatar\"] img",
+  "adLabels": [
+    "Ad",
+    "Promoted",
+    "广告",
+    "推广",
+    "廣告",
+    "推廣",
+    "Anzeige",
+    "Annonce",
+    "Anuncio",
+    "Publicidad",
+    "プロモーション",
+    "広告",
+    "광고"
+  ],
+  "adSelectors": [
+    "[data-testid=\"placementTracking\"]"
+  ],
+  "nonPostHide": [
+    "[data-testid=\"UserCell\"]"
+  ],
+  "slot": "[data-testid=\"sidebarColumn\"]",
+  "focusPaths": [
+    "/home"
+  ],
+  "listTitle": "常看博主",
+  "profile": {
+    "path": "^/([A-Za-z0-9_]{1,15})/?$",
+    "reserved": [
+      "home",
+      "explore",
+      "notifications",
+      "messages",
+      "i",
+      "settings",
+      "search",
+      "compose",
+      "login",
+      "logout",
+      "signup",
+      "tos",
+      "privacy",
+      "about",
+      "jobs",
+      "hashtag",
+      "intent",
+      "share"
+    ],
+    "marker": "[data-testid=\"UserName\"]",
+    "name": "[data-testid=\"UserName\"] span span",
+    "avatar": "[data-testid^=\"UserAvatar-Container-\"] img"
+  }
+}

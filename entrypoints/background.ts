@@ -4,6 +4,7 @@
 import { defineBackground } from 'wxt/utils/define-background';
 import { ensureHideInjected } from '../src/lib/hideInject';
 import { callLlm, loadAiConfig } from '../src/lib/aiConfig';
+import { MARKET_ORIGIN } from '../src/lib/recipe';
 
 /** 动态注册脚本的稳定 id（origin 含特殊字符，做安全化） */
 function hideScriptId(originPattern: string): string {
@@ -22,19 +23,17 @@ async function syncHideScripts() {
   try { origins = (await chrome.permissions.getAll()).origins || []; } catch { return; }
 
   const registrations = origins
-    .filter((o) => /^https?:\/\//.test(o))
-    .map((o) => {
-      // 站点改造脚本只在 X 上追加
-      const isX = /^https?:\/\/([^/]*\.)?(x|twitter)\.com\//i.test(o);
-      return {
-        id: hideScriptId(o),
-        matches: [o],
-        // 路径必须相对扩展根目录（不要前导斜杠），否则注册会失败
-        js: isX ? ['content-scripts/hide.js', 'content-scripts/remix.js'] : ['content-scripts/hide.js'],
-        css: isX ? ['content-scripts/hide.css', 'content-scripts/remix.css'] : ['content-scripts/hide.css'],
-        runAt: 'document_idle' as const,
-      };
-    });
+    // 配方市场域名只用来下载配方，不需要注入脚本
+    .filter((o) => /^https?:\/\//.test(o) && o !== MARKET_ORIGIN)
+    .map((o) => ({
+      id: hideScriptId(o),
+      matches: [o],
+      // 路径必须相对扩展根目录（不要前导斜杠），否则注册会失败。
+      // 配方引擎每个授权站点都注册：当前站点没有启用的配方时它立即空闲。
+      js: ['content-scripts/hide.js', 'content-scripts/recipe.js'],
+      css: ['content-scripts/hide.css', 'content-scripts/recipe.css'],
+      runAt: 'document_idle' as const,
+    }));
 
   try {
     const existing = await chrome.scripting.getRegisteredContentScripts();
@@ -47,6 +46,9 @@ async function syncHideScripts() {
     const have = new Set(existing.map((s) => s.id));
     const fresh = registrations.filter((r) => !have.has(r.id));
     if (fresh.length) await chrome.scripting.registerContentScripts(fresh);
+    // 升级后已有注册的脚本列表可能是旧的（缺配方引擎），一并更新
+    const stay = registrations.filter((r) => have.has(r.id));
+    if (stay.length) await chrome.scripting.updateContentScripts(stay);
   } catch (e) {
     console.warn('[capx] syncHideScripts failed', e);
   }

@@ -1,10 +1,10 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>X 页面改造 · 模拟页</title>
+<title>站点配方引擎 · 模拟页（X 结构）</title>
 <!-- 模拟 X 的关键 DOM 结构，用于不登录 X 也能回归 remix-x.js。
      用法：先 pnpm build，再 在项目根目录 python3 -m http.server 8899，打开 /test/x-mock.html
      页面底部会输出自动断言结果（PASS/FAIL）。 -->
-<link rel="stylesheet" href="../.output/chrome-mv3/content-scripts/remix.css">
+<link rel="stylesheet" href="../.output/chrome-mv3/content-scripts/recipe.css">
 <style>body{font-family:sans-serif;background:#000;color:#eee;display:flex;gap:20px} #tl{width:500px} [data-testid=sidebarColumn]{width:300px}</style>
 <div id="tl" data-testid="primaryColumn"></div>
 <div data-testid="sidebarColumn"><div><div><div>
@@ -46,38 +46,51 @@ window.chrome = {
   },
   runtime: { onMessage: { addListener() {} } },
 };
-store.capxRemix = { x: { hideAds: true, widget: true, focus: false, follows: [{ handle: 'alice', addedAt: 1 }] } };
+// 测试配方 = 内置 X 配方换成本机域名（引擎信任存储，不重复校验）
+const xRecipe = {
+  schema: 1, id: 'x-test', name: 'X test', hosts: ['127.0.0.1'],
+  item: '[data-testid="cellInnerDiv"]', post: 'article',
+  authorRef: { selector: '[data-testid="User-Name"] a[href^="/"]', from: 'href-path' },
+  nameSel: '[data-testid="User-Name"] a[href^="/"] span span', avatarSel: '[data-testid="Tweet-User-Avatar"] img',
+  adLabels: ['Ad', '推广'], adSelectors: ['[data-testid="placementTracking"]'],
+  nonPostHide: ['[data-testid="UserCell"]'], slot: '[data-testid="sidebarColumn"]',
+  focusPaths: ['/home'], listTitle: '常看博主',
+  profile: { path: '^/([A-Za-z0-9_]{1,15})/?$', reserved: ['home', 'explore'], marker: '[data-testid="UserName"]' },
+};
+const baseState = { enabled: true, hideAds: true, widget: true, focus: false, follows: [{ key: 'alice', addedAt: 1 }] };
+store.capxRecipes = { installed: [xRecipe], state: { 'x-test': baseState } };
+const setState = (patch) => chrome.storage.local.set({ capxRecipes: { installed: [xRecipe], state: { 'x-test': { ...store.capxRecipes.state['x-test'], ...patch } } } });
 </script>
-<script src="../.output/chrome-mv3/content-scripts/remix.js"></script>
+<script src="../.output/chrome-mv3/content-scripts/recipe.js"></script>
 <script>
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const vis = () => [...document.querySelectorAll('[data-testid=cellInnerDiv]')].map((c) => !c.hasAttribute('data-capx-x-hide'));
+const vis = () => [...document.querySelectorAll('[data-testid=cellInnerDiv]')].map((c) => !c.hasAttribute('data-capx-r-hide'));
 const results = [];
 const check = (name, ok) => { results.push((ok ? 'PASS ' : 'FAIL ') + name); document.getElementById('out').textContent = results.join('\n'); };
 (async () => {
   history.replaceState({}, '', '/home'); // 脚本已加载，再改路径避免相对路径失效
   await wait(300);
   check('ad cell hidden, others visible (focus off)', JSON.stringify(vis()) === JSON.stringify([true, false, true, true, true, true]));
-  check('widget inserted after search box', document.getElementById('capx-x-widget')?.previousElementSibling?.id === 'search');
-  check('widget lists alice', document.querySelector('.capx-x-handle')?.textContent === '@alice');
-  check('name/avatar backfilled to storage', store.capxRemix.x.follows[0].name === 'Alice' && /alice\.jpg/.test(store.capxRemix.x.follows[0].avatar));
+  check('widget inserted after search box', document.querySelector('.capx-r-widget')?.previousElementSibling?.id === 'search');
+  check('widget lists alice', document.querySelector('.capx-r-handle')?.textContent === '@alice');
+  check('name/avatar backfilled to storage', store.capxRecipes.state['x-test'].follows[0].name === 'Alice' && /alice\.jpg/.test(store.capxRecipes.state['x-test'].follows[0].avatar));
 
-  await chrome.storage.local.set({ capxRemix: { x: { ...store.capxRemix.x, focus: true } } });
+  await setState({ focus: true });
   await wait(300);
   check('focus: only alice (+sentinel) visible', JSON.stringify(vis()) === JSON.stringify([true, false, false, false, false, true]));
 
   // React 重渲染把卡片冲掉 → 应自动补回
-  document.getElementById('capx-x-widget')?.remove();
+  document.querySelector('.capx-r-widget')?.remove();
   await wait(300);
-  check('widget re-inserted after removal', !!document.getElementById('capx-x-widget'));
+  check('widget re-inserted after removal', !!document.querySelector('.capx-r-widget'));
 
   history.replaceState({}, '', '/explore');
   await wait(2300);
   check('focus ignored outside /home', vis().slice(0, 4).join() === 'true,false,true,true');
 
-  await chrome.storage.local.set({ capxRemix: { x: { ...store.capxRemix.x, hideAds: false, focus: false, widget: false } } });
+  await setState({ hideAds: false, focus: false, widget: false });
   await wait(300);
-  check('all off: nothing hidden, widget removed', vis().every(Boolean) && !document.getElementById('capx-x-widget'));
+  check('all off: nothing hidden, widget removed', vis().every(Boolean) && !document.querySelector('.capx-r-widget'));
   document.getElementById('out').textContent = results.join('\n') + '\nDONE';
 })();
 </script>

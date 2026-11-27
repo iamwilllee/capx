@@ -1,0 +1,16 @@
+{
+  "recipes": [
+    {
+      "id": "x",
+      "name": "X（Twitter）",
+      "description": "隐藏推广推文；右侧栏常看博主名单；首页专注模式。",
+      "author": "Capx",
+      "version": "1",
+      "hosts": [
+        "x.com",
+        "twitter.com"
+      ],
+      "file": "x.json"
+    }
+  ]
+}

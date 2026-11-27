@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Dialog } from '@base-ui-components/react/dialog';
 import {
   Scan, Camera, X, FolderOpen, Copy, Trash2, EyeOff, Plus,
-  ShieldCheck, ShieldOff, MousePointer2, Globe2, Power, PowerOff, Sparkles, Wand2, Bot,
+  ShieldCheck, ShieldOff, MousePointer2, Globe2, Power, PowerOff, Sparkles, Wand2, Bot, Blocks,
 } from 'lucide-react';
 import { Row, Toggle, Segmented, Swatches } from './ui';
 import {
@@ -29,8 +29,8 @@ import {
   clearHideRules,
   setRuleEnabled,
 } from '../lib/hideRules';
-import { ensureHideInjected, ensureRemixInjected, startHidePicking, probeRule, type RuleProbe } from '../lib/hideInject';
-import { type XRemix, DEFAULT_X, REMIX_KEY, isXHost, parseHandle, loadX, saveX } from '../lib/remix';
+import { ensureHideInjected, ensureRecipeInjected, startHidePicking, probeRule, type RuleProbe } from '../lib/hideInject';
+import { Recipes } from './Recipes';
 import {
   type AiConfig, type Provider, DEFAULT_AI_CONFIG, PROVIDER_PRESETS,
   loadAiConfig, saveAiConfig, apiOrigin,
@@ -52,7 +52,7 @@ interface Site {
 }
 
 export function App() {
-  const [view, setView] = useState<'capture' | 'hide'>('capture');
+  const [view, setView] = useState<'capture' | 'hide' | 'recipes'>('capture');
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [toast, setToast] = useState<{ msg: string; warn?: boolean } | null>(null);
@@ -73,9 +73,6 @@ export function App() {
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
   const [showAiSettings, setShowAiSettings] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
-  // X 站点改造
-  const [xCfg, setXCfg] = useState<XRemix>(DEFAULT_X);
-  const [xInput, setXInput] = useState('');
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -147,10 +144,8 @@ export function App() {
     setVersion(browser.runtime.getManifest().version);
     void loadSite();
     void loadAiConfig().then(setAiConfig);
-    void loadX().then(setXCfg);
 
     const onChanged = (changes: any, area: string) => {
-      if (area === 'local' && changes[REMIX_KEY]) void loadX().then(setXCfg);
       if (area === 'local' && changes.capxHistory) refreshHistory();
       if (area === 'local' && changes.capxHideRules) {
         void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
@@ -211,7 +206,7 @@ export function App() {
       return;
     }
     const injected = await ensureHideInjected(site.tabId);
-    if (isXHost(site.host)) await ensureRemixInjected(site.tabId);
+    await ensureRecipeInjected(site.tabId);
     // 关键：注册未来导航自动注入（刷新后靠它生效），并让已打开的当前页立即注入
     try { await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' }); } catch { /* ignore */ }
     setBusy(false);
@@ -226,21 +221,6 @@ export function App() {
     try { ok = await browser.permissions.remove({ origins: [site.origin] }); } catch { ok = false; }
     setGranted(false);
     flash(ok ? '已停用本站自动隐藏' : '未能撤销授权，请在浏览器扩展设置里手动关闭', !ok);
-  };
-
-  // ---------- X 站点改造 ----------
-  const updateX = (patch: Partial<XRemix>) => {
-    const next = { ...xCfg, ...patch };
-    setXCfg(next);
-    void saveX(next);
-  };
-
-  const addXFollow = () => {
-    const handle = parseHandle(xInput);
-    if (!handle) { flash('用户名格式不对（字母、数字、下划线，最长 15 位）', true); return; }
-    if (xCfg.follows.some((f) => f.handle === handle)) { flash('已经在名单里了', true); return; }
-    updateX({ follows: [...xCfg.follows, { handle, addedAt: Date.now() }] });
-    setXInput('');
   };
 
   const onPick = async () => {
@@ -347,7 +327,7 @@ export function App() {
             <span className="badge-local" title="所有处理都在本地完成">纯本地</span>
           </div>
           <div className="tag">
-            {view === 'capture' ? '先消除 · 再选元素或圈选 · 自动恢复' : '按站授权 · 打开网页自动隐藏不想看的内容'}
+            {view === 'capture' ? '先消除 · 再选元素或圈选 · 自动恢复' : view === 'hide' ? '按站授权 · 打开网页自动隐藏不想看的内容' : '站点配方 · 一键改造常去的网站'}
           </div>
         </div>
       </header>
@@ -370,6 +350,15 @@ export function App() {
           onClick={() => setView('hide')}
         >
           <EyeOff size={14} aria-hidden /> 隐藏元素
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'recipes'}
+          className={'view-btn hide' + (view === 'recipes' ? ' active' : '')}
+          onClick={() => setView('recipes')}
+        >
+          <Blocks size={14} aria-hidden /> 配方
         </button>
       </div>
 
@@ -457,6 +446,8 @@ export function App() {
             )}
           </section>
         </>
+      ) : view === 'recipes' ? (
+        <Recipes site={site} flash={flash} />
       ) : (
         <>
           <section className="card">
@@ -485,47 +476,6 @@ export function App() {
               </>
             )}
           </section>
-
-          {site && granted && isXHost(site.host) && (
-            <section className="card">
-              <div className="card-head">
-                <h2 className="card-title">X 页面改造</h2>
-                <span className="site-host">{xCfg.follows.length} 位常看博主</span>
-              </div>
-              <Row label="隐藏推广推文" hint="识别「Ad / 推广」标记">
-                <Toggle checked={xCfg.hideAds} onChange={(v) => updateX({ hideAds: v })} label="隐藏推广推文" />
-              </Row>
-              <Row label="右侧栏常看博主" hint="在搜索框下方显示你的名单">
-                <Toggle checked={xCfg.widget} onChange={(v) => updateX({ widget: v })} label="右侧栏常看博主" />
-              </Row>
-              <Row label="专注模式" hint="首页只显示名单里的人">
-                <Toggle checked={xCfg.focus} onChange={(v) => updateX({ focus: v })} label="专注模式" />
-              </Row>
-              <div className="x-add">
-                <input
-                  className="text-input x-input"
-                  value={xInput}
-                  placeholder="@用户名 或主页链接"
-                  onChange={(e) => setXInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') addXFollow(); }}
-                />
-                <button className="ai-btn x-add-btn" type="button" onClick={addXFollow}>添加</button>
-              </div>
-              {xCfg.follows.length > 0 && (
-                <div className="x-follow-list">
-                  {xCfg.follows.map((f) => (
-                    <span className="x-follow" key={f.handle}>
-                      @{f.handle}
-                      <button type="button" aria-label={'移除 @' + f.handle} onClick={() => updateX({ follows: xCfg.follows.filter((x) => x.handle !== f.handle) })}>
-                        <X size={11} aria-hidden />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <p className="rule-hint">修改后 X 页面实时生效。打开博主主页，右侧栏会出现「加入常看」。</p>
-            </section>
-          )}
 
           <button className="cta cta-hide" type="button" onClick={onPick} disabled={!site || !granted || picking}>
             <span className="cta-ico"><MousePointer2 {...iconProps} /></span>

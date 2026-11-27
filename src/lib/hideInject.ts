@@ -117,23 +117,23 @@ export async function probeRule(
   }
 }
 
-async function pingRemix(tabId: number): Promise<boolean> {
+async function pingRecipe(tabId: number): Promise<boolean> {
   try {
-    const pong = await browser.tabs.sendMessage(tabId, { type: 'capx:remix-ping' });
+    const pong = await browser.tabs.sendMessage(tabId, { type: 'capx:recipe-ping' });
     return !!pong?.ok;
   } catch {
     return false;
   }
 }
 
-/** 确保 X 站点改造脚本已注入当前标签页（已注入则直接返回） */
-export async function ensureRemixInjected(tabId: number): Promise<HideInjectResult> {
-  if (await pingRemix(tabId)) return { ok: true };
+/** 确保站点配方引擎已注入当前标签页（已注入则直接返回） */
+export async function ensureRecipeInjected(tabId: number): Promise<HideInjectResult> {
+  if (await pingRecipe(tabId)) return { ok: true };
   try {
-    await browser.scripting.insertCSS({ target: { tabId }, files: ['/content-scripts/remix.css'] });
-    await browser.scripting.executeScript({ target: { tabId }, files: ['/content-scripts/remix.js'] });
+    await browser.scripting.insertCSS({ target: { tabId }, files: ['/content-scripts/recipe.css'] });
+    await browser.scripting.executeScript({ target: { tabId }, files: ['/content-scripts/recipe.js'] });
   } catch (e: any) {
-    return { ok: false, error: '无法注入站点改造脚本：' + (e?.message || '未知错误') };
+    return { ok: false, error: '无法注入配方引擎：' + (e?.message || '未知错误') };
   }
-  return (await pingRemix(tabId)) ? { ok: true } : { ok: false, error: '站点改造脚本注入后未响应' };
+  return (await pingRecipe(tabId)) ? { ok: true } : { ok: false, error: '配方引擎注入后未响应' };
 }
