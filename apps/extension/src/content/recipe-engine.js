@@ -325,6 +325,8 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
     const removed = active.filter((a) => !next.some((n) => n.recipe.id === a.recipe.id));
     if (removed.length || !next.length) clearAll();
     active = next;
+    if (active.length) document.documentElement.setAttribute('data-capx-recipes', active.map((a) => a.recipe.id).join(','));
+    else document.documentElement.removeAttribute('data-capx-recipes');
 
     if (!active.length) {
       if (observer) { observer.disconnect(); observer = null; }

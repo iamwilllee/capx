@@ -137,3 +137,49 @@ export async function ensureRecipeInjected(tabId: number): Promise<HideInjectRes
   }
   return (await pingRecipe(tabId)) ? { ok: true } : { ok: false, error: '配方引擎注入后未响应' };
 }
+
+export interface RecipeDiag {
+  /** 引擎在页面里留下的标记；没有说明引擎没在运行（页面是装扩展前打开的，或配方被禁用） */
+  engine: boolean;
+  items: number;
+  posts: number;
+  slot: boolean;
+  widget: boolean;
+  hidden: number;
+}
+
+/** 在当前页面实测一份配方的命中情况，让「没变化」不再是黑盒 */
+export async function probeRecipe(
+  tabId: number,
+  recipe: { id: string; item: string; post?: string; slot?: string },
+): Promise<RecipeDiag | null> {
+  try {
+    const [res] = await browser.scripting.executeScript({
+      target: { tabId },
+      func: (id: string, item: string, post: string, slot: string) => {
+        const count = (sel: string, root: ParentNode = document) => {
+          try { return root.querySelectorAll(sel).length; } catch { return 0; }
+        };
+        const marker = (document.documentElement.getAttribute('data-capx-recipes') || '').split(',');
+        let posts = 0;
+        if (post) {
+          try { document.querySelectorAll(item).forEach((i) => { if (i.querySelector(post)) posts++; }); } catch { /* ignore */ }
+        }
+        let slotEl: Element | null = null;
+        try { slotEl = slot ? document.querySelector(slot) : null; } catch { slotEl = null; }
+        return {
+          engine: marker.includes(id),
+          items: count(item),
+          posts,
+          slot: !!slotEl,
+          widget: !!document.querySelector('.capx-r-widget[data-capx-recipe="' + id + '"]'),
+          hidden: count('[data-capx-r-hide]'),
+        };
+      },
+      args: [recipe.id, recipe.item, recipe.post || '', recipe.slot || ''],
+    });
+    return (res?.result as RecipeDiag | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}

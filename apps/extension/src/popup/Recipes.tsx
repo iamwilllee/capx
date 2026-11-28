@@ -8,7 +8,7 @@ import {
   installRecipe, uninstallRecipe, validateRecipe, isBuiltin, hostOrigins, parseAuthorKey,
   fetchMarketIndex, fetchMarketRecipe, reportInstall, submitUrl,
 } from '../lib/recipe';
-import { ensureRecipeInjected } from '../lib/hideInject';
+import { ensureRecipeInjected, probeRecipe, type RecipeDiag } from '../lib/hideInject';
 
 interface Site { host: string; tabId: number }
 
@@ -151,6 +151,25 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.installed.length, site?.host]);
 
+  // 诊断：授权后探测引擎状态；引擎没在运行就自动注入一次（页面是装扩展前打开的常见情况）
+  const [diag, setDiag] = useState<Record<string, RecipeDiag | null>>({});
+  const runDiag = useCallback(async () => {
+    if (!site) return;
+    const out: Record<string, RecipeDiag | null> = {};
+    for (const r of recipesForHost(store, site.host)) {
+      if (!perm[r.id]) continue;
+      let d = await probeRecipe(site.tabId, r);
+      if (d && !d.engine && stateOf(store, r.id).enabled) {
+        await ensureRecipeInjected(site.tabId);
+        await new Promise((res) => setTimeout(res, 500));
+        d = await probeRecipe(site.tabId, r);
+      }
+      out[r.id] = d;
+    }
+    setDiag(out);
+  }, [site, store, perm]);
+  useEffect(() => { void runDiag(); }, [runDiag]);
+
   const installedIds = new Set(allRecipes(store).map((r) => r.id));
 
   return (
@@ -171,6 +190,17 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
             <div className="recipe-block" key={r.id}>
               <div className="recipe-name">{r.name}</div>
               {r.description && <p className="rule-hint">{r.description}</p>}
+              {authorized && diag[r.id] && (
+                <p className={'rule-hint' + (diag[r.id]!.engine ? '' : ' warn')}>
+                  {diag[r.id]!.engine ? '引擎运行中' : st.enabled ? '引擎未运行，请刷新页面' : '配方已停用'}
+                  {` · 条目 ${diag[r.id]!.items}`}
+                  {r.post ? ` · 内容 ${diag[r.id]!.posts}` : ''}
+                  {r.slot ? ` · 侧栏位置${diag[r.id]!.slot ? '已找到' : '未找到'}` : ''}
+                  {r.slot && st.widget ? ` · 名单卡片${diag[r.id]!.widget ? '已显示' : '未显示'}` : ''}
+                  {` · 已折叠 ${diag[r.id]!.hidden}`}
+                  {' '}<button className="link" type="button" onClick={() => void runDiag()}><RefreshCw size={10} aria-hidden /> 重新检测</button>
+                </p>
+              )}
               {!authorized ? (
                 <button className="grant-btn" type="button" disabled={busyId === r.id} onClick={() => enableHere(r)}>
                   <Power size={14} aria-hidden /> {busyId === r.id ? '授权中…' : '授权本站并启用'}
