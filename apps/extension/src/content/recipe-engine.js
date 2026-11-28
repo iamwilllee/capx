@@ -70,6 +70,7 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
   function isAd(inst, item, post) {
     const r = inst.recipe;
     for (const sel of r.adSelectors || []) if (q(item, sel)) return true;
+    if (r.adWhenMissing && !q(post, r.adWhenMissing)) return true;
     if (inst.adLower && inst.adLower.size) {
       for (const el of post.querySelectorAll('*')) {
         if (el.childElementCount !== 0) continue;
@@ -107,8 +108,10 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
       let reason = '';
 
       if (!post) {
-        // 非内容条目（加载哨兵、推荐模块…）：只在专注模式下折叠明确点名的模块，其余不动以保证能继续加载
-        if (focusOn && (r.nonPostHide || []).some((sel) => q(item, sel))) reason = 'focus';
+        // 非内容条目（加载哨兵、推荐模块、推广模块…）：推广按 adSelectors 折叠；
+        // 专注模式下再折叠明确点名的模块；其余不动，保证能继续加载
+        if (inst.st.hideAds && (r.adSelectors || []).some((sel) => q(item, sel))) reason = 'ad';
+        else if (focusOn && (r.nonPostHide || []).some((sel) => q(item, sel))) reason = 'focus';
       } else if (inst.st.hideAds && isAd(inst, item, post)) {
         reason = 'ad';
       } else {
@@ -134,6 +137,15 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
     if (metaChanged) void persist(inst);
   }
 
+  // ---------- 页面模块（侧栏推广卡等） ----------
+  function processBlocks(inst) {
+    const sels = inst.recipe.hideBlocks || [];
+    if (!sels.length) return;
+    for (const sel of sels) {
+      for (const el of qa(document, sel)) setHide(el, inst.st.hideAds ? 'block' : '');
+    }
+  }
+
   // ---------- 状态写回 ----------
   async function persist(inst) {
     const s = await loadStore();
@@ -153,6 +165,27 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
   }
 
   // ---------- 名单卡片 ----------
+  /** 有锚点时：返回 { parent, before }，卡片插在锚点所在并列区块（及其后的空白占位块）之后 */
+  function anchorSlot(inst) {
+    const anchor = q(document, inst.recipe.slotAnchor);
+    const scope = q(document, inst.recipe.slot);
+    if (!anchor || !scope || !scope.contains(anchor)) return null;
+    let block = anchor;
+    // 向上找到「有 3 个以上带文字的子区块」的那一层：那一层就是侧栏的并列区块。
+    // 只数带文字的，避免停在搜索框内部（图标 / 输入框 / 清除按钮这类无文字的小元素）
+    while (block.parentElement && block.parentElement !== scope) {
+      const p = block.parentElement;
+      const texted = [...p.children].filter((k) => !k.classList.contains('capx-r-widget') && (k.textContent || '').trim());
+      if (texted.length >= 3) break;
+      block = p;
+    }
+    const parent = block.parentElement;
+    if (!parent) return null;
+    let next = block.nextElementSibling;
+    while (next && (next.classList.contains('capx-r-widget') || !(next.textContent || '').trim())) next = next.nextElementSibling;
+    return { parent, before: next };
+  }
+
   function findSlot(inst) {
     if (!inst.recipe.slot) return null;
     const col = q(document, inst.recipe.slot);
@@ -254,7 +287,8 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
       if (inst.widget) { inst.widget.remove(); inst.widget = null; inst.sig = ''; }
       return;
     }
-    const slot = findSlot(inst);
+    const anchored = inst.recipe.slotAnchor ? anchorSlot(inst) : null;
+    const slot = anchored ? anchored.parent : findSlot(inst);
     if (!slot) return;
     const profile = profileOf(inst);
     const sig = JSON.stringify([
@@ -269,7 +303,11 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
       inst.widget = next;
       inst.sig = sig;
     }
-    if (!inst.widget.isConnected || !attached) {
+    if (anchored) {
+      // 位置不对（被页面重排挤走）才移动，避免反复触发 MutationObserver
+      const want = anchored.before;
+      if (!attached || inst.widget.nextElementSibling !== want) slot.insertBefore(inst.widget, want);
+    } else if (!inst.widget.isConnected || !attached) {
       // 放在第一个区块（通常是搜索框）之后
       slot.insertBefore(inst.widget, slot.children[1] || null);
     }
@@ -281,6 +319,7 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
     for (const inst of active) {
       try {
         processItems(inst);
+        processBlocks(inst);
         renderWidget(inst);
       } catch (e) {
         console.warn('[capx] recipe error', inst.recipe.id, e);

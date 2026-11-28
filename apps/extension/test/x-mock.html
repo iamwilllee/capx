@@ -24,8 +24,8 @@ const tl = document.getElementById('tl');
 for (const [h, n, t, ad] of tweets) {
   tl.insertAdjacentHTML('beforeend', `<div data-testid="cellInnerDiv"><article data-testid="tweet">
     <div data-testid="Tweet-User-Avatar"><img src="https://pbs.twimg.com/profile_images/${h}.jpg"></div>
-    <div data-testid="User-Name"><a href="/${h}"><span><span>${n}</span></span></a><a href="/${h}"><span>@${h}</span></a></div>
-    <div>${t}</div>${ad ? '<div><span>Ad</span></div>' : ''}</article></div>`);
+    <div data-testid="User-Name"><a href="/${h}"><span><span>${n}</span></span></a><a href="/${h}"><span>@${h}</span></a>${ad ? '' : '<time datetime="2026-11-27">1h</time>'}</div>
+    <div>${t}</div>${ad ? '<div><span>Ad</span></div>' : ''}${h === 'carol' ? '<div data-testid="placementTracking"><div data-testid="videoPlayer"></div></div>' : ''}</article></div>`);
 }
 tl.insertAdjacentHTML('beforeend', '<div data-testid="cellInnerDiv"><div data-testid="UserCell">who to follow</div></div>');
 tl.insertAdjacentHTML('beforeend', '<div data-testid="cellInnerDiv" id="sentinel"><div>loading…</div></div>');
@@ -52,7 +52,7 @@ const xRecipe = {
   item: '[data-testid="cellInnerDiv"]', post: 'article',
   authorRef: { selector: '[data-testid="User-Name"] a[href^="/"]', from: 'href-path' },
   nameSel: '[data-testid="User-Name"] a[href^="/"] span span', avatarSel: '[data-testid="Tweet-User-Avatar"] img',
-  adLabels: ['Ad', '推广'], adSelectors: ['[data-testid="placementTracking"]'],
+  adLabels: ['Ad', '推广'], adWhenMissing: 'time', adSelectors: ['a[href^="/i/chat/bots/"]'],
   nonPostHide: ['[data-testid="UserCell"]'], slot: '[data-testid="sidebarColumn"]',
   focusPaths: ['/home'], listTitle: '常看博主',
   profile: { path: '^/([A-Za-z0-9_]{1,15})/?$', reserved: ['home', 'explore'], marker: '[data-testid="UserName"]' },

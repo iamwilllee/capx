@@ -35,10 +35,16 @@ export interface Recipe {
   adLabels?: string[];
   /** 条目内匹配这些选择器，也当作推广 */
   adSelectors?: string[];
+  /** 内容里「缺少」这个元素就当作推广（X 的推广推文没有发布时间 <time>） */
+  adWhenMissing?: string;
   /** 非内容条目里匹配这些选择器时，在专注模式下折叠（如推荐关注） */
   nonPostHide?: string[];
   /** 名单卡片的插入位置：容器选择器（沿单子节点下探到并列区块，插在第 2 个位置） */
   slot?: string;
+  /** 更精确的插入位置：卡片插在包含它的那个并列区块之后（跳过紧随其后的空白占位块） */
+  slotAnchor?: string;
+  /** 「隐藏推广」开启时，整块隐藏这些页面模块（如侧栏推广卡）。匹配到的元素本身被隐藏 */
+  hideBlocks?: string[];
   /** 专注模式只在这些路径前缀下生效 */
   focusPaths?: string[];
   profile?: RecipeProfile;
@@ -72,7 +78,7 @@ export const BUILTIN_RECIPES: Recipe[] = [
     name: 'X（Twitter）',
     description: '隐藏推广推文；右侧栏常看博主名单；首页专注模式。',
     author: 'Capx',
-    version: '1',
+    version: '2',
     hosts: ['x.com', 'twitter.com'],
     item: '[data-testid="cellInnerDiv"]',
     post: 'article',
@@ -80,9 +86,21 @@ export const BUILTIN_RECIPES: Recipe[] = [
     nameSel: '[data-testid="User-Name"] a[href^="/"] span span',
     avatarSel: '[data-testid="Tweet-User-Avatar"] img',
     adLabels: ['Ad', 'Promoted', '广告', '推广', '廣告', '推廣', 'Anzeige', 'Annonce', 'Anuncio', 'Publicidad', 'プロモーション', '広告', '광고'],
-    adSelectors: ['[data-testid="placementTracking"]'],
+    // 2026-11 在真实页面核对：推广推文没有发布时间 <time>，普通推文都有。
+    // 注意 placementTracking 出现在所有视频推文里，不能当推广标记。
+    adWhenMissing: 'time',
+    // /i/chat/bots/ 是时间线里的 Grok Bot 购物推广模块（不是推文）
+    adSelectors: ['a[href^="/i/chat/bots/"]'],
     nonPostHide: ['[data-testid="UserCell"]'],
+    // 侧栏里的 Premium / Grok Bot 推广卡。grokBotMark 只是卡片里一个 0×0 的 <span>，
+    // 要隐藏的是包着它的 <aside>；指向 Premium 订阅页的侧栏卡片一并隐藏
+    hideBlocks: [
+      '[data-testid="sidebarColumn"] aside:has([data-testid="grokBotMark"])',
+      '[data-testid="sidebarColumn"] aside:has(a[href^="/i/premium_sign_up"])',
+    ],
     slot: '[data-testid="sidebarColumn"]',
+    // 侧栏顶部的搜索框是 position:fixed，后面跟一个空白占位块；卡片插在它们之后
+    slotAnchor: '[data-testid="SearchBox_Search_Input"]',
     focusPaths: ['/home'],
     listTitle: '常看博主',
     profile: {
@@ -194,6 +212,8 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
   if (r.nameSel != null) { const s = validSelector(r.nameSel); if (!s) return bad('nameSel 选择器不合法'); out.nameSel = s; }
   if (r.avatarSel != null) { const s = validSelector(r.avatarSel); if (!s) return bad('avatarSel 选择器不合法'); out.avatarSel = s; }
   if (r.slot != null) { const s = validSelector(r.slot); if (!s) return bad('slot 选择器不合法'); out.slot = s; }
+  if (r.adWhenMissing != null) { const s = validSelector(r.adWhenMissing); if (!s) return bad('adWhenMissing 选择器不合法'); out.adWhenMissing = s; }
+  if (r.slotAnchor != null) { const s = validSelector(r.slotAnchor); if (!s) return bad('slotAnchor 选择器不合法'); out.slotAnchor = s; }
 
   if (r.authorRef != null) {
     const sel = validSelector(r.authorRef?.selector);
@@ -206,6 +226,8 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
   if (adSelectors.length) out.adSelectors = adSelectors;
   const nonPostHide = selList(r.nonPostHide); if (!nonPostHide) return bad('nonPostHide 不合法');
   if (nonPostHide.length) out.nonPostHide = nonPostHide;
+  const hideBlocks = selList(r.hideBlocks); if (!hideBlocks) return bad('hideBlocks 不合法');
+  if (hideBlocks.length) out.hideBlocks = hideBlocks;
 
   if (r.adLabels != null) {
     if (!Array.isArray(r.adLabels) || r.adLabels.length > 30 || !r.adLabels.every((s: unknown) => typeof s === 'string' && s.length > 0 && s.length <= 20)) {
