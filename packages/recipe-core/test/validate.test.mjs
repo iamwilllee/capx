@@ -8,7 +8,7 @@ globalThis.document = {
   }),
 };
 
-const { validateRecipe, BUILTIN_RECIPES, parseAuthorKey, looksLikeSelector } = await import('../src/index.ts');
+const { validateRecipe, BUILTIN_RECIPES, parseAuthorKey, looksLikeSelector, localRecipeId } = await import('../src/index.ts');
 
 const base = { schema: 1, id: 'demo', name: 'Demo', hosts: ['example.com'], item: '.feed > li' };
 const ok = (r) => assert.equal(validateRecipe(r).ok, true, JSON.stringify(validateRecipe(r)));
@@ -51,5 +51,22 @@ t('无 DOM 环境（Worker）用语法检查兜底', () => {
   const noDom = (sel) => looksLikeSelector(sel);
   assert.equal(validateRecipe({ ...base, item: 'a{x}' }, { checkSelector: noDom }).ok, false);
   assert.equal(validateRecipe(base, { checkSelector: noDom }).ok, true);
+});
+t('hide 规则：合法的保留、非法的拒绝；只有 hide 也是合法配方', () => {
+  const h = { id: 'r_1', selector: 'a[href="/i/chat"]', scope: 'light', label: 'a 聊天', tag: 'A', anchor: '聊天', junk: 1 };
+  const v = validateRecipe({ schema: 1, id: 'only-hide', name: 'x', hosts: ['x.com'], hide: [h] });
+  assert.equal(v.ok, true, JSON.stringify(v));
+  assert.deepEqual(v.recipe.hide, [{ id: 'r_1', selector: 'a[href="/i/chat"]', scope: 'light', label: 'a 聊天', tag: 'a', anchor: '聊天' }]);
+  bad({ ...base, hide: [{ ...h, scope: 'page' }] });
+  bad({ ...base, hide: [{ ...h, selector: 'a!!b' }] });
+  bad({ ...base, hide: [h, h] });
+  bad({ ...base, hide: Array.from({ length: 201 }, (_, i) => ({ ...h, id: 'r' + i })) });
+  bad({ schema: 1, id: 'empty', name: 'x', hosts: ['x.com'] }, '没有任何能力');
+});
+t('my- 前缀保留给本机；localRecipeId', () => {
+  bad({ ...base, id: 'my-x-com' });
+  assert.equal(localRecipeId('www.Example.com'), 'my-www-example-com');
+  assert.equal(localRecipeId('127.0.0.1'), 'my-127-0-0-1');
+  assert.ok(localRecipeId('a'.repeat(80) + '.com').length <= 40);
 });
 console.log(`\n${n} 组全部通过`);

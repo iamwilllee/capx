@@ -1,8 +1,8 @@
 // 扩展侧：配方存储（chrome.storage）与配方市场客户端。
 // 类型、校验、内置配方来自 @capx/recipe-core（与市场站点共用同一份校验）。
 import {
-  type Recipe, type RecipeState, type MarketEntry,
-  BUILTIN_RECIPES, DEFAULT_STATE, isBuiltin, validateRecipe, hostMatches,
+  type Recipe, type RecipeState, type MarketEntry, type HideSpec,
+  BUILTIN_RECIPES, DEFAULT_STATE, isBuiltin, isLocal, localRecipeId, validateRecipe, hostMatches,
 } from '@capx/recipe-core';
 
 export * from '@capx/recipe-core';
@@ -67,6 +67,64 @@ export async function uninstallRecipe(id: string): Promise<void> {
   await saveStore(store);
 }
 
+// ---------- 本机自定义配方（原「隐藏元素」规则的新家） ----------
+/** 取出（必要时创建）某站点的本机配方。只改内存里的 store，调用方负责 saveStore */
+export function ensureLocal(store: RecipeStore, host: string): Recipe {
+  const id = localRecipeId(host);
+  let r = store.installed.find((x) => x.id === id);
+  if (!r) {
+    r = { schema: 1, id, name: `${host} · 我的改造`, hosts: [host.toLowerCase()], hide: [] };
+    store.installed.push(r);
+  }
+  if (!r.hide) r.hide = [];
+  return r;
+}
+
+const LEGACY_HIDE_KEY = 'capxHideRules';
+
+/** 把旧版 capxHideRules（按站点分组的隐藏规则）搬进各站点的本机配方，然后删除旧键。幂等。 */
+export async function migrateLegacyHideRules(): Promise<number> {
+  const res = await chrome.storage.local.get(LEGACY_HIDE_KEY);
+  const legacy = res[LEGACY_HIDE_KEY] as Record<string, any[]> | undefined;
+  if (!legacy || typeof legacy !== 'object') return 0;
+  const store = await loadStore();
+  let moved = 0;
+  for (const [host, rules] of Object.entries(legacy)) {
+    if (!Array.isArray(rules) || !rules.length) continue;
+    const local = ensureLocal(store, host);
+    for (const r of rules) {
+      if (!r || typeof r.selector !== 'string') continue;
+      if (local.hide!.some((h) => h.selector === r.selector && h.scope === r.scope)) continue;
+      local.hide!.push({
+        id: String(r.id || newHideId()), selector: r.selector, scope: r.scope === 'shadow' ? 'shadow' : 'light',
+        label: String(r.label || r.selector).slice(0, 80), tag: r.tag, anchor: r.anchor,
+        enabled: r.enabled !== false, createdAt: r.createdAt, matches: r.matches,
+      } as HideSpec);
+      moved++;
+    }
+  }
+  await saveStore(store);
+  await chrome.storage.local.remove(LEGACY_HIDE_KEY);
+  return moved;
+}
+
+export function newHideId(): string {
+  return `r_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** 导出 / 提交用：本机配方换一个可分享的 id（my- 前缀保留给每台机器自己），去掉本机统计字段 */
+export function shareable(recipe: Recipe): Recipe {
+  const out: Recipe = JSON.parse(JSON.stringify(recipe));
+  if (isLocal(out.id)) {
+    const slug = out.id.slice(3).slice(0, 30) || 'site';
+    out.id = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+    out.name = out.name.replace(' · 我的改造', ' · 自定义隐藏');
+  }
+  out.hide = out.hide?.map(({ createdAt: _c, matches: _m, ...rest }) => rest);
+  if (out.hide && !out.hide.length) delete out.hide;
+  return out;
+}
+
 export async function updateState(id: string, patch: Partial<RecipeState>): Promise<void> {
   const store = await loadStore();
   store.state[id] = { ...stateOf(store, id), ...patch };
@@ -107,6 +165,6 @@ export async function reportInstall(id: string): Promise<void> {
 
 /** 「提交到市场」页面地址：配方放在 # 片段里，片段不会发给服务器 */
 export function submitUrl(recipe: Recipe): string {
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(recipe))));
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(shareable(recipe)))));
   return `${MARKET_SITE}/submit#recipe=${b64}`;
 }

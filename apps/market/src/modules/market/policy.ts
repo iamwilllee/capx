@@ -22,10 +22,17 @@ export function assessRisk(recipe: Recipe): string | null {
   const reasons: string[] = []
   const hits = recipe.hosts.filter((h) => sensitiveHost.test(h))
   if (hits.length) reasons.push(`sensitive host: ${hits.join(', ')}`)
-  const selectors = [recipe.item, ...(recipe.adSelectors ?? []), ...(recipe.nonPostHide ?? [])]
+  const selectors = [
+    recipe.item,
+    ...(recipe.adSelectors ?? []),
+    ...(recipe.nonPostHide ?? []),
+    ...(recipe.hideBlocks ?? []),
+    ...(recipe.hide ?? []).map((h) => h.selector),
+  ].filter((s): s is string => !!s)
   const broad = selectors.filter((s) => broadSelector.test(s))
   if (broad.length) reasons.push(`overly broad selector: ${broad.join(', ')}`)
   if ((recipe.adLabels?.length ?? 0) > 20) reasons.push('many ad labels')
+  if ((recipe.hide?.length ?? 0) > 50) reasons.push(`many hide rules: ${recipe.hide!.length}`)
   return reasons.length ? reasons.join('; ') : null
 }
 

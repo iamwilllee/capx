@@ -4,7 +4,7 @@
 import { defineBackground } from 'wxt/utils/define-background';
 import { ensureHideInjected } from '../src/lib/hideInject';
 import { callLlm, loadAiConfig } from '../src/lib/aiConfig';
-import { MARKET_ORIGIN } from '../src/lib/recipe';
+import { MARKET_ORIGIN, migrateLegacyHideRules } from '../src/lib/recipe';
 
 /** 动态注册脚本的稳定 id（origin 含特殊字符，做安全化） */
 function hideScriptId(originPattern: string): string {
@@ -115,6 +115,8 @@ export default defineBackground(() => {
 
   // service worker 每次启动都校准一次（防止注册丢失）
   void syncHideScripts();
+  // 旧版「隐藏元素」规则搬进各站点的本机配方（幂等，没有旧数据时什么都不做）
+  void migrateLegacyHideRules().catch((e) => console.warn('[capx] migrate hide rules failed', e));
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || !msg.type) return;

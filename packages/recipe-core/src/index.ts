@@ -14,6 +14,28 @@ export interface RecipeProfile {
   avatar?: string;
 }
 
+/** 一条拾取出来的隐藏规则（原「隐藏元素」功能），属于某份配方 */
+export interface HideSpec {
+  id: string;
+  /** CSS 选择器；shadow 作用域时在各个 open shadowRoot 内查询 */
+  selector: string;
+  scope: 'light' | 'shadow';
+  /** 人类可读的简短描述 */
+  label: string;
+  /** 元素标签名，配合 anchor 做兜底匹配 */
+  tag?: string;
+  /** 文本锚点：选择器匹配 0 个时用它找回元素 */
+  anchor?: string;
+  /** 临时禁用（不删规则） */
+  enabled?: boolean;
+  createdAt?: number;
+  /** 创建时命中的元素数量 */
+  matches?: number;
+}
+
+/** 本机自定义配方的 id 前缀：每个站点一份，存放你拾取的隐藏规则；外部配方不能用这个前缀 */
+export const LOCAL_PREFIX = 'my-';
+
 export interface Recipe {
   schema: 1;
   id: string;
@@ -22,8 +44,8 @@ export interface Recipe {
   author?: string;
   version?: string;
   hosts: string[];
-  /** 信息流里的一条内容（要隐藏的最小单元，如 X 的 cellInnerDiv） */
-  item: string;
+  /** 信息流里的一条内容（要隐藏的最小单元，如 X 的 cellInnerDiv）。只做隐藏规则的配方可以没有 */
+  item?: string;
   /** 条目内必须包含它才算「内容」（X 的 article）；不含的条目只在专注模式下按 nonPostHide 处理 */
   post?: string;
   /** 从条目里取作者标识 */
@@ -50,6 +72,8 @@ export interface Recipe {
   profile?: RecipeProfile;
   /** 名单卡片标题，如「常看博主」 */
   listTitle?: string;
+  /** 拾取出来的隐藏规则 */
+  hide?: HideSpec[];
 }
 
 export interface Follow {
@@ -122,6 +146,7 @@ export type Validated = { ok: true; recipe: Recipe } | { ok: false; error: strin
 
 const HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
 const MAX_SEL = 300;
+const MAX_HIDE = 200;
 
 function str(v: unknown, max = 200): string | undefined {
   return typeof v === 'string' && v.length > 0 && v.length <= max ? v : undefined;
@@ -189,6 +214,7 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
 
   const id = typeof r.id === 'string' && /^[a-z0-9-]{1,40}$/.test(r.id) ? r.id : null;
   if (!id) return bad('id 只能包含小写字母、数字和连字符，最长 40 位');
+  if (id.startsWith(LOCAL_PREFIX)) return bad(`id 不能以 ${LOCAL_PREFIX} 开头（保留给本机自定义）`);
   const name = str(r.name, 60);
   if (!name) return bad('缺少 name');
 
@@ -199,10 +225,12 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
     hosts.push(h);
   }
 
-  const item = validSelector(r.item);
-  if (!item) return bad('item 选择器缺失或不合法');
-
-  const out: Recipe = { schema: 1, id, name, hosts, item };
+  const out: Recipe = { schema: 1, id, name, hosts };
+  if (r.item != null) {
+    const item = validSelector(r.item);
+    if (!item) return bad('item 选择器不合法');
+    out.item = item;
+  }
   const d = str(r.description, 200); if (d) out.description = d;
   const a = str(r.author, 60); if (a) out.author = a;
   const v = str(r.version, 20); if (v) out.version = v;
@@ -261,6 +289,30 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
     out.profile = prof;
   }
 
+  if (r.hide != null) {
+    if (!Array.isArray(r.hide) || r.hide.length > MAX_HIDE) return bad(`hide 最多 ${MAX_HIDE} 条`);
+    const seen = new Set<string>();
+    const list: HideSpec[] = [];
+    for (const h of r.hide as Record<string, unknown>[]) {
+      const hid = typeof h?.id === 'string' && /^[\w-]{1,40}$/.test(h.id) ? h.id : null;
+      const sel = validSelector(h?.selector);
+      const label = str(h?.label, 80);
+      if (!hid || !sel || !label || (h.scope !== 'light' && h.scope !== 'shadow')) return bad('hide 规则不合法');
+      if (seen.has(hid)) return bad('hide 规则 id 重复');
+      seen.add(hid);
+      const spec: HideSpec = { id: hid, selector: sel, scope: h.scope, label };
+      if (h.tag != null) {
+        if (typeof h.tag !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/i.test(h.tag)) return bad('hide 规则的 tag 不合法');
+        spec.tag = h.tag.toLowerCase();
+      }
+      if (h.anchor != null) { const a = str(h.anchor, 60); if (!a) return bad('hide 规则的 anchor 不合法'); spec.anchor = a; }
+      if (h.enabled === false) spec.enabled = false;
+      list.push(spec);
+    }
+    if (list.length) out.hide = list;
+  }
+
+  if (!out.item && !out.hide?.length && !out.hideBlocks?.length) return bad('配方至少要有 item、hide 或 hideBlocks 之一');
   return { ok: true, recipe: out };
 }
 
@@ -293,4 +345,13 @@ export interface MarketEntry {
   version?: string;
   hosts: string[];
   installs?: number;
+}
+
+/** 本机自定义配方的 id：my-<域名> */
+export function localRecipeId(host: string): string {
+  return LOCAL_PREFIX + host.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 37);
+}
+
+export function isLocal(id: string): boolean {
+  return id.startsWith(LOCAL_PREFIX);
 }

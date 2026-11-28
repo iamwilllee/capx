@@ -52,7 +52,7 @@ interface Site {
 }
 
 export function App() {
-  const [view, setView] = useState<'capture' | 'hide' | 'recipes'>('capture');
+  const [view, setView] = useState<'capture' | 'hide'>('capture');
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [toast, setToast] = useState<{ msg: string; warn?: boolean } | null>(null);
@@ -147,7 +147,7 @@ export function App() {
 
     const onChanged = (changes: any, area: string) => {
       if (area === 'local' && changes.capxHistory) refreshHistory();
-      if (area === 'local' && changes.capxHideRules) {
+      if (area === 'local' && changes.capxRecipes) {
         void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
           try {
             const h = tab?.url ? new URL(tab.url).hostname : '';
@@ -327,7 +327,7 @@ export function App() {
             <span className="badge-local" title="所有处理都在本地完成">纯本地</span>
           </div>
           <div className="tag">
-            {view === 'capture' ? '先消除 · 再选元素或圈选 · 自动恢复' : view === 'hide' ? '按站授权 · 打开网页自动隐藏不想看的内容' : '站点配方 · 一键改造常去的网站'}
+            {view === 'capture' ? '先消除 · 再选元素或圈选 · 自动恢复' : '按站授权 · 隐藏不想看的、用配方改造常去的网站'}
           </div>
         </div>
       </header>
@@ -349,16 +349,7 @@ export function App() {
           className={'view-btn hide' + (view === 'hide' ? ' active' : '')}
           onClick={() => setView('hide')}
         >
-          <EyeOff size={14} aria-hidden /> 隐藏元素
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === 'recipes'}
-          className={'view-btn hide' + (view === 'recipes' ? ' active' : '')}
-          onClick={() => setView('recipes')}
-        >
-          <Blocks size={14} aria-hidden /> 配方
+          <Blocks size={14} aria-hidden /> 本站改造
         </button>
       </div>
 
@@ -446,13 +437,11 @@ export function App() {
             )}
           </section>
         </>
-      ) : view === 'recipes' ? (
-        <Recipes site={site} flash={flash} />
       ) : (
         <>
           <section className="card">
             <div className="card-head">
-              <h2 className="card-title">本站自动隐藏</h2>
+              <h2 className="card-title">本站授权</h2>
               {site && <span className="site-host" title={site.url}>{site.host}</span>}
             </div>
             {!site ? (
@@ -469,13 +458,15 @@ export function App() {
               </>
             ) : (
               <>
-                <p className="site-desc">授权后，本站每次加载都会自动隐藏你标记过的元素。不授予「所有网站」权限，只授权当前站点。</p>
+                <p className="site-desc">授权后，本站每次加载都会自动隐藏你标记过的元素，并启用本站的配方。不授予「所有网站」权限，只授权当前站点。</p>
                 <button className="grant-btn" type="button" onClick={onEnableSite} disabled={busy}>
                   <Power size={14} aria-hidden /> {busy ? '启用中…' : '启用本站自动隐藏'}
                 </button>
               </>
             )}
           </section>
+
+          {site && granted && <Recipes part="site" site={site} flash={flash} />}
 
           <button className="cta cta-hide" type="button" onClick={onPick} disabled={!site || !granted || picking}>
             <span className="cta-ico"><MousePointer2 {...iconProps} /></span>
@@ -549,7 +540,7 @@ export function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2 className="card-title">本站规则</h2>
+              <h2 className="card-title">本站隐藏规则</h2>
               {rules.length > 0 && (
                 <span className="head-actions">
                   <button className="link" type="button" onClick={reapplyRules}>重新应用</button>
@@ -560,7 +551,7 @@ export function App() {
             {!site ? (
               <p className="empty">当前页面不支持。</p>
             ) : rules.length === 0 ? (
-              <p className="empty">还没有规则。点上面的「拾取元素隐藏」，选中页面上不想看的内容。</p>
+              <p className="empty">还没有规则。点上面的「拾取元素隐藏」，选中页面上不想看的内容。规则会存进本站的「我的改造」配方，可以导出分享。</p>
             ) : (
               <div className="rule-list">
                 {rules.map((rule) => {
@@ -587,6 +578,7 @@ export function App() {
                         <code className="rule-selector" title={rule.selector}>{rule.selector}</code>
                         <span className="rule-meta">
                           {rule.label}
+                          {rule.fromRecipe ? ` · 来自配方「${rule.fromRecipe}」` : ''}
                           {rule.scope === 'shadow' ? ' · Shadow DOM' : ''}
                           {rule.enabled === false ? ' · 已禁用' : ''}
                         </span>
@@ -635,6 +627,8 @@ export function App() {
               <p className="empty">点右上角展开，查看和管理所有站点的规则。</p>
             )}
           </section>
+
+          <Recipes part="library" site={site} flash={flash} />
         </>
       )}
 

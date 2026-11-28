@@ -4,6 +4,7 @@
 // 最后一次性保存为永久规则。未保存就退出则全部还原。
 
 import { addHideRule, getRulesForHost, newRuleId } from '../lib/hideRules';
+import { RECIPES_KEY } from '../lib/recipe';
 import { buildRuleSelector, queryAllScoped, makeAnchor, findByAnchor } from '../lib/selector';
 import { findSimilar, scanNoise, buildSkeleton, dedupeNested } from '../lib/aiLocal';
 
@@ -736,7 +737,8 @@ browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
 // 规则在弹窗里变化（删除 / 禁用）时实时同步
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.capxHideRules) void applyRules();
+  // 隐藏规则已并入站点配方：配方变化（规则增删、配方启停）时重新应用
+  if (area === 'local' && changes[RECIPES_KEY]) void applyRules();
 });
 
 // ---------- 启动：静默应用规则 ----------

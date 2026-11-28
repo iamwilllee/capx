@@ -151,18 +151,19 @@ export interface RecipeDiag {
 /** 在当前页面实测一份配方的命中情况，让「没变化」不再是黑盒 */
 export async function probeRecipe(
   tabId: number,
-  recipe: { id: string; item: string; post?: string; slot?: string },
+  recipe: { id: string; item?: string; post?: string; slot?: string },
 ): Promise<RecipeDiag | null> {
   try {
     const [res] = await browser.scripting.executeScript({
       target: { tabId },
       func: (id: string, item: string, post: string, slot: string) => {
         const count = (sel: string, root: ParentNode = document) => {
+          if (!sel) return 0;
           try { return root.querySelectorAll(sel).length; } catch { return 0; }
         };
         const marker = (document.documentElement.getAttribute('data-capx-recipes') || '').split(',');
         let posts = 0;
-        if (post) {
+        if (post && item) {
           try { document.querySelectorAll(item).forEach((i) => { if (i.querySelector(post)) posts++; }); } catch { /* ignore */ }
         }
         let slotEl: Element | null = null;
@@ -176,7 +177,7 @@ export async function probeRecipe(
           hidden: count('[data-capx-r-hide]'),
         };
       },
-      args: [recipe.id, recipe.item, recipe.post || '', recipe.slot || ''],
+      args: [recipe.id, recipe.item || '', recipe.post || '', recipe.slot || ''],
     });
     return (res?.result as RecipeDiag | undefined) ?? null;
   } catch {

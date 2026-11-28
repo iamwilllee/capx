@@ -46,8 +46,65 @@ function isStableClass(c: string): boolean {
   return true;
 }
 
+const ATTR_DIGITS = /\d{5,}/;
+
+function quote(v: string): string {
+  return '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+}
+
 /**
- * 生成选择器：优先唯一 id → 短 class 链 + nth-of-type；
+ * 元素自身的稳定属性，按可靠程度排序。React 站点（X、YouTube…）的 class 都是构建生成的，
+ * 但 data-testid / aria-label / 站内链接 / name 往往长期不变。
+ * 含长串数字的值（帖子 id、计数）会变，跳过。
+ */
+function stableAttrs(el: Element): string[] {
+  const out: string[] = [];
+  const add = (name: string, v: string | null, max: number) => {
+    if (v && v.length <= max && !ATTR_DIGITS.test(v)) out.push(`[${name}=${quote(v)}]`);
+  };
+  add('data-testid', el.getAttribute('data-testid'), 60);
+  add('data-test-id', el.getAttribute('data-test-id'), 60);
+  add('data-qa', el.getAttribute('data-qa'), 60);
+  const href = el.tagName === 'A' ? el.getAttribute('href') : null;
+  if (href && href.startsWith('/') && !href.startsWith('//')) add('href', href.split('#')[0]!, 80);
+  const aria = el.getAttribute('aria-label');
+  // 带数字的 aria-label 通常是计数（「27 回复」），会变
+  if (aria && !/\d/.test(aria)) add('aria-label', aria, 40);
+  add('name', el.getAttribute('name'), 40);
+  return out;
+}
+
+function matchesOnly(root: ParentNode, sel: string, el: Element): boolean {
+  try {
+    const found = root.querySelectorAll(sel);
+    return found.length === 1 && found[0] === el;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 没有自身稳定属性的区块（比如侧栏里的一张卡片），用「包含某个独有的 data-testid」来定位：
+ * 兄弟区块里都没有这个 testid，就不怕兄弟增删导致 nth-of-type 错位。
+ */
+function hasQualifier(el: Element): string | null {
+  const parent = el.parentElement;
+  if (!parent) return null;
+  const nodes = el.querySelectorAll('[data-testid]');
+  const limit = Math.min(nodes.length, 200);
+  for (let i = 0; i < limit; i++) {
+    const v = nodes[i]!.getAttribute('data-testid');
+    if (!v || v.length > 60 || ATTR_DIGITS.test(v)) continue;
+    const q = `[data-testid=${quote(v)}]`;
+    const elsewhere = Array.from(parent.children).some((sib) => sib !== el && (sib.matches(q) || sib.querySelector(q)));
+    if (!elsewhere) return `:has(${q})`;
+  }
+  return null;
+}
+
+/**
+ * 生成选择器：优先稳定属性（data-testid / aria-label / 站内链接）→ 唯一 id →
+ * 「包含独有 testid 的区块」→ 短 class 链 + nth-of-type；
  * 遇到 ShadowRoot 时以 shadow 内为作用域（host 不写进选择器）。
  */
 export function buildRuleSelector(el: Element): ElementSelector {
@@ -60,6 +117,20 @@ export function buildRuleSelector(el: Element): ElementSelector {
     const scopeRoot = root instanceof Document || root instanceof ShadowRoot ? root : null;
     if (root instanceof ShadowRoot) scope = 'shadow';
     const curTag = cur.tagName;
+    const tagLower = curTag.toLowerCase();
+
+    // 1) 自身稳定属性：加上已有的后代路径后能唯一命中，就到此为止
+    const attrs = scopeRoot ? stableAttrs(cur) : [];
+    let settled = false;
+    for (const a of attrs) {
+      const cand = tagLower + a;
+      if (matchesOnly(scopeRoot!, [cand, ...parts].join(' > '), el)) {
+        parts.unshift(cand);
+        settled = true;
+        break;
+      }
+    }
+    if (settled) break;
 
     const id = cur.id;
     if (id && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(id) && scopeRoot) {
@@ -72,14 +143,20 @@ export function buildRuleSelector(el: Element): ElementSelector {
       } catch (_) { /* 非法 id 走普通路径 */ }
     }
 
-    let part = curTag.toLowerCase();
+    let part = tagLower;
     const classes = Array.from(cur.classList || []).filter(isStableClass).slice(0, 3);
     if (classes.length) part += classes.map((c) => '.' + cssEscape(c)).join('');
+    // 稳定属性虽然不唯一，也比位置可靠，先写上
+    if (attrs.length) part += attrs[0];
 
     const parent = cur.parentElement;
     if (parent) {
-      const same = Array.from(parent.children).filter((c) => c.tagName === curTag);
-      if (same.length > 1) part += `:nth-of-type(${same.indexOf(cur) + 1})`;
+      const same = Array.from(parent.children).filter((c) => c.tagName === curTag && (!attrs.length || c.matches(part)));
+      if (same.length > 1) {
+        // 2) 兄弟里有同类：先试「包含独有 testid」，不行才用位置
+        const qual = attrs.length ? null : hasQualifier(cur);
+        part += qual ?? `:nth-of-type(${Array.from(parent.children).filter((c) => c.tagName === curTag).indexOf(cur) + 1})`;
+      }
     }
     parts.unshift(part);
 

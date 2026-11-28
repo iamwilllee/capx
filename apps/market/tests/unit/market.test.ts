@@ -115,6 +115,7 @@ it('提交会校验并洗掉未知字段，非法配方被拒绝', async () => {
     recipe({ item: 'a{color:red}' }),
     recipe({ profile: { path: '^(a+)+$' } }),
     recipe({ id: 'x' }), // 内置配方 id
+    recipe({ id: 'my-x-com' }), // 本机配方前缀
     { schema: 1 },
   ]
   for (const r of bad) {
@@ -244,6 +245,9 @@ it('配置接口返回站点键；assessRisk / safeEqual', async () => {
   expect(assessRisk(base)).toBeNull()
   expect(assessRisk({ ...base, hosts: ['login.example.com'] })).toMatch(/sensitive/)
   expect(assessRisk({ ...base, item: 'div' })).toMatch(/broad/)
+  expect(
+    assessRisk({ ...base, hide: [{ id: 'h1', selector: 'body', scope: 'light', label: 'body' }] }),
+  ).toMatch(/broad/)
   expect(await safeEqual('abc', 'abc')).toBe(true)
   expect(await safeEqual('abc', 'abd')).toBe(false)
   expect(await safeEqual('abc', 'abcd')).toBe(false)

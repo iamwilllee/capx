@@ -5,14 +5,19 @@ import {
   type Recipe, type RecipeStore, type MarketEntry,
   RECIPES_KEY, MARKET_ORIGIN,
   loadStore, allRecipes, recipesForHost, stateOf, updateState,
-  installRecipe, uninstallRecipe, validateRecipe, isBuiltin, hostOrigins, parseAuthorKey,
+  installRecipe, uninstallRecipe, validateRecipe, isBuiltin, isLocal, hostOrigins, parseAuthorKey, shareable,
   fetchMarketIndex, fetchMarketRecipe, reportInstall, submitUrl,
 } from '../lib/recipe';
 import { ensureRecipeInjected, probeRecipe, type RecipeDiag } from '../lib/hideInject';
 
 interface Site { host: string; tabId: number }
 
-export function Recipes({ site, flash }: { site: Site | null; flash: (msg: string, warn?: boolean) => void }) {
+/**
+ * 站点配方的两块界面，嵌在「本站改造」页签里：
+ * - part="site"：本站配方提供的开关（隐藏推广 / 名单卡片 / 专注模式）
+ * - part="library"：配方市场与「我的配方」（导入、导出、提交、卸载）
+ */
+export function Recipes({ part, site, flash }: { part: 'site' | 'library'; site: Site | null; flash: (msg: string, warn?: boolean) => void }) {
   const [store, setStore] = useState<RecipeStore>({ installed: [], state: {} });
   const [paste, setPaste] = useState('');
   const [market, setMarket] = useState<MarketEntry[] | null>(null);
@@ -32,7 +37,10 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
     return () => browser.storage.onChanged.removeListener(onChanged);
   }, [refresh]);
 
-  const hereRecipes = site ? recipesForHost(store, site.host) : [];
+  // 本站有「功能」的配方（本机拾取规则另有列表展示，不在这里重复）
+  const hereRecipes = site
+    ? recipesForHost(store, site.host).filter((r) => !isLocal(r.id) && (r.item || r.hideBlocks?.length || r.slot))
+    : [];
 
   /** 授权配方涉及的站点 → 注册脚本 → 让当前标签页立即生效。必须在点击事件里最先调用（用户手势）。 */
   const authorize = async (recipe: Recipe): Promise<boolean> => {
@@ -93,7 +101,7 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
 
   const onExport = async (r: Recipe) => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(r, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify(shareable(r), null, 2));
       flash('配方 JSON 已复制，可粘贴分享');
     } catch { flash('复制失败', true); }
   };
@@ -157,7 +165,7 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
     if (!site) return;
     const out: Record<string, RecipeDiag | null> = {};
     for (const r of recipesForHost(store, site.host)) {
-      if (!perm[r.id]) continue;
+      if (!perm[r.id] || !hereRecipes.some((x) => x.id === r.id)) continue;
       let d = await probeRecipe(site.tabId, r);
       if (d && !d.engine && stateOf(store, r.id).enabled) {
         await ensureRecipeInjected(site.tabId);
@@ -172,18 +180,15 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
 
   const installedIds = new Set(allRecipes(store).map((r) => r.id));
 
-  return (
-    <>
+  if (part === 'site') {
+    if (!site || hereRecipes.length === 0) return null;
+    return (
       <section className="card">
         <div className="card-head">
           <h2 className="card-title">本站配方</h2>
-          {site && <span className="site-host">{site.host}</span>}
+          <span className="site-host">{site.host}</span>
         </div>
-        {!site ? (
-          <p className="empty">当前页面不支持（仅 http/https 网页可用）。</p>
-        ) : hereRecipes.length === 0 ? (
-          <p className="empty">本站还没有配方。可以到下面的「配方市场」找，或导入别人分享的配方。</p>
-        ) : hereRecipes.map((r) => {
+        {hereRecipes.map((r) => {
           const st = stateOf(store, r.id);
           const authorized = perm[r.id];
           return (
@@ -253,7 +258,11 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
           );
         })}
       </section>
+    );
+  }
 
+  return (
+    <>
       <section className="card">
         <div className="card-head">
           <h2 className="card-title">配方市场</h2>
@@ -303,11 +312,11 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
           </label>
         </div>
         <div className="market-list">
-          {allRecipes(store).map((r) => (
+          {allRecipes(store).filter((r) => !isLocal(r.id) || r.hide?.length).map((r) => (
             <div className="market-item" key={r.id}>
               <div className="market-text">
-                <span className="recipe-name">{r.name}{isBuiltin(r.id) && <span className="tag-done">内置</span>}</span>
-                <span className="rule-hint">{r.hosts.join('、')}</span>
+                <span className="recipe-name">{r.name}{isBuiltin(r.id) && <span className="tag-done">内置</span>}{isLocal(r.id) && <span className="tag-done">本机</span>}</span>
+                <span className="rule-hint">{r.hosts.join('、')}{r.hide?.length ? ` · ${r.hide.length} 条隐藏规则` : ''}</span>
               </div>
               <span className="head-actions">
                 <button className="link" type="button" title="复制配方 JSON" onClick={() => onExport(r)}><Copy size={11} aria-hidden /> 导出</button>
@@ -315,7 +324,10 @@ export function Recipes({ site, flash }: { site: Site | null; flash: (msg: strin
                   <button className="link" type="button" title="在市场网站提交这份配方（需要审核）" onClick={() => { void browser.tabs.create({ url: submitUrl(r) }); }}><Upload size={11} aria-hidden /> 提交</button>
                 )}
                 {!isBuiltin(r.id) && (
-                  <button className="link" type="button" title="卸载" onClick={() => { void uninstallRecipe(r.id); flash('已卸载'); }}><Trash2 size={11} aria-hidden /></button>
+                  <button className="link" type="button" title="卸载" onClick={() => {
+                    if (isLocal(r.id) && !window.confirm(`删除「${r.name}」？其中 ${r.hide?.length ?? 0} 条隐藏规则会一起删除。`)) return;
+                    void uninstallRecipe(r.id); flash(isLocal(r.id) ? '已删除' : '已卸载');
+                  }}><Trash2 size={11} aria-hidden /></button>
                 )}
               </span>
             </div>

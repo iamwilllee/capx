@@ -98,6 +98,7 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
   // ---------- 条目处理 ----------
   function processItems(inst) {
     const r = inst.recipe;
+    if (!r.item) return;
     const follows = new Set(inst.st.follows.map((f) => f.key));
     const focusOn = focusActive(inst);
     let focusHidden = 0;
@@ -356,6 +357,8 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
     for (const recipe of recipesForHost(store, location.hostname)) {
       const st = stateOf(store, recipe.id);
       if (!st.enabled) continue;
+      // 只含隐藏规则的配方由 hide.js 应用，引擎不用为它监听 DOM
+      if (!recipe.item && !recipe.hideBlocks?.length && !recipe.slot) continue;
       const old = prev.get(recipe.id);
       const inst = makeInstance(recipe, st);
       if (old && JSON.stringify(old.recipe) === JSON.stringify(recipe)) { inst.widget = old.widget; inst.sig = ''; }
