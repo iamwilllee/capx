@@ -21,6 +21,7 @@
   <button id="btn" class="btn">发帖</button>
 </div>
 <div id="card" class="bg">sidebar card</div>
+<header role="banner"><div><div id="leftnav">导航文字（自己没有背景）</div></div></header>
 <div role="dialog"><div id="dlg" class="bg">menu</div></div>
 <pre id="out"></pre>
 <script>
@@ -38,7 +39,7 @@ const skinRecipe = { schema: 1, id: 'skin-test', name: 'skin', hosts: ['127.0.0.
     muted: [{ selector: 'article [data-testid="User-Name"] time', prop: 'color' }],
     border: [{ selector: '[data-testid="primaryColumn"]', prop: 'border-left-color' }],
     accent: [{ selector: '[data-testid="tweetText"] a', prop: 'color' }] },
-  solid: ['[role="dialog"]'], content: '[data-testid="primaryColumn"]' } };
+  solid: ['[role="dialog"]'], surfaces: ['header[role="banner"] > div > div'], content: '[data-testid="primaryColumn"]' } };
 const theme = { enabled: true, bg: '#0b1220', surface: '#121b2f', surfaceAlpha: 0.7, blur: 10, text: '#e6edf7', muted: '#8a9ab5', border: '#22304d', accent: '#ff6600', width: 800, font: 'Georgia, serif' };
 const local = (t, css = '') => ({ schema: 1, id: 'my-127-0-0-1', name: 'local', hosts: ['127.0.0.1'], theme: t, css });
 store.capxRecipes = { installed: [skinRecipe, local(theme, '#col { outline: 3px solid rgb(1, 2, 3); }')], state: {} };
@@ -57,13 +58,14 @@ const check = (name, ok, got) => { results.push((ok ? 'PASS ' : 'FAIL ') + name 
   check('卡片带毛玻璃', /blur\(10px\)/.test(cs('col', 'backdrop-filter')), cs('col', 'backdrop-filter'));
   check('嵌套的同色背景变透明', cs('nested', 'background-color') === 'rgba(0, 0, 0, 0)', cs('nested', 'background-color'));
   check('侧栏独立卡片也是卡片', cs('card', 'background-color') === 'rgba(18, 27, 47, 0.7)', cs('card', 'background-color'));
+  check('配方声明的无背景区域也成为卡片', cs('leftnav', 'background-color') === 'rgba(18, 27, 47, 0.7)', cs('leftnav', 'background-color'));
   check('弹层里的卡片保持不透明', cs('dlg', 'background-color') === 'rgb(18, 27, 47)', cs('dlg', 'background-color'));
   check('半透明的置顶栏保留透明度', cs('sticky', 'background-color') === 'rgba(18, 27, 47, 0.85)', cs('sticky', 'background-color'));
   check('正文色（继承自 body）', cs('nested', 'color') === 'rgb(230, 237, 247)', cs('nested', 'color'));
   check('次要文字（行内样式）', cs('time', 'color') === 'rgb(138, 154, 181)', cs('time', 'color'));
   check('边框色', cs('col', 'border-left-color') === 'rgb(34, 48, 77)', cs('col', 'border-left-color'));
   check('主题色（链接）', cs('link', 'color') === 'rgb(255, 102, 0)', cs('link', 'color'));
-  check('反色按钮：底色=正文色、字=背景色', cs('btn', 'background-color') === 'rgb(230, 237, 247)' && cs('btn', 'color') === 'rgb(11, 18, 32)', cs('btn', 'background-color') + ' / ' + cs('btn', 'color'));
+  check('反色按钮：底色=正文色、字=卡片色', cs('btn', 'background-color') === 'rgb(230, 237, 247)' && cs('btn', 'color') === 'rgb(18, 27, 47)', cs('btn', 'background-color') + ' / ' + cs('btn', 'color'));
   check('字体', /Georgia/.test(cs('time', 'font-family')), cs('time', 'font-family'));
   check('自定义 CSS 生效', cs('col', 'outline-color') === 'rgb(1, 2, 3)', cs('col', 'outline-color'));
 

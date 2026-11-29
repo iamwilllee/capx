@@ -42,6 +42,8 @@ export interface SkinSpec {
   accent?: string[];
   /** 这些弹层（菜单、对话框、悬浮卡）里的卡片永远不透明，保证可读 */
   solid?: string[];
+  /** 自己没有背景色、但上面有文字的区域（如 X 的左侧导航），也当卡片处理，避免文字直接压在背景图上 */
+  surfaces?: string[];
   /** 内容栏（调宽度用） */
   content?: string;
   /** 内容栏的外层容器：调宽时解除它们的宽度限制 */
@@ -151,7 +153,7 @@ export const BUILTIN_RECIPES: Recipe[] = [
     name: 'X（Twitter）',
     description: '隐藏推广推文；右侧栏常看博主名单；首页专注模式。',
     author: 'Capx',
-    version: '3',
+    version: '4',
     hosts: ['x.com', 'twitter.com'],
     item: '[data-testid="cellInnerDiv"]',
     post: 'article',
@@ -189,6 +191,8 @@ export const BUILTIN_RECIPES: Recipe[] = [
         accent: [{ selector: '[data-testid="tweetText"] a', prop: 'color' }],
       },
       accent: ['29,155,240'],
+      // 左栏（导航 + 账号按钮）和右下页脚自己没有背景，换背景图后文字会直接压在图上
+      surfaces: ['header[role="banner"] > div > div', '[data-testid="sidebarColumn"] nav'],
       solid: ['[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-testid="HoverCard"]', '[data-testid="Dropdown"]', '[data-testid="sheetDialog"]'],
       content: '[data-testid="primaryColumn"]',
       nativeMode: { cookie: 'night_mode', options: { light: '0', dim: '1', dark: '2' } },
@@ -457,6 +461,8 @@ function validateSkin(raw: any): SkinSpec | string {
   }
   const solid = selList(raw.solid, 12); if (!solid) return 'skin.solid 不合法';
   if (solid.length) out.solid = solid;
+  const surfaces = selList(raw.surfaces, 12); if (!surfaces) return 'skin.surfaces 不合法';
+  if (surfaces.length) out.surfaces = surfaces;
   if (raw.content != null) { const c = validSelector(raw.content); if (!c) return 'skin.content 不合法'; out.content = c; }
   const parents = selList(raw.contentParents, 6); if (!parents) return 'skin.contentParents 不合法';
   if (parents.length) out.contentParents = parents;

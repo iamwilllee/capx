@@ -69,7 +69,7 @@ function paletteSignature(p) {
 /**
  * 根据「属性 + 原色角色」决定替换成什么。返回 null 表示不改。
  * 背景色里的「正文色」通常是反色按钮（浅色主题的黑色「发帖」按钮），换成你的正文色；
- * 文字里的「背景色」是反色按钮上的字，换成你的背景色。这样对比关系保持不变。
+ * 文字里的「背景色」是反色按钮上的字，换成你的卡片色（缺省用背景色）。这样对比关系保持不变。
  */
 function targetFor(prop, role, alpha, t) {
   const pick = (hex) => { const rgb = hexRgb(hex); return rgb ? rgba(rgb, alpha) : null; };
@@ -83,7 +83,8 @@ function targetFor(prop, role, alpha, t) {
     if (role === 'text') return pick(t.text);
     if (role === 'muted') return pick(t.muted || t.text);
     if (role === 'accent') return pick(t.accent);
-    if (role === 'bg') return pick(t.bg);
+    // 反色按钮上的字：原本是页面底色。卡片铺在内容下面，所以跟卡片色走（没设卡片色才用背景色）
+    if (role === 'bg') return pick(t.surface || t.bg);
     return null;
   }
   // 边框
@@ -240,9 +241,11 @@ export function createSkin() {
   /** 标记最外层的不透明背景块；嵌套的同色背景已经被规则改成透明 */
   function markSurfaces(skin) {
     const prev = document.querySelectorAll(`[${SURFACE}]`);
-    if (!surfaceSelector) { prev.forEach((n) => n.removeAttribute(SURFACE)); return; }
+    // 站点背景块 + 配方声明的「没有背景但有文字」的区域
+    const sel = [surfaceSelector, ...(skin.surfaces || [])].filter(Boolean).join(', ');
+    if (!sel) { prev.forEach((n) => n.removeAttribute(SURFACE)); return; }
     let found = [];
-    try { found = Array.from(document.querySelectorAll(surfaceSelector)); } catch { found = []; }
+    try { found = Array.from(document.querySelectorAll(sel)); } catch { found = []; }
     const set = new Set(found.filter((n) => n !== document.body && n !== document.documentElement));
     const solidSel = (skin.solid || []).join(', ');
     const keep = new Set();
