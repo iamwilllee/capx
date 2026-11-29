@@ -92,14 +92,26 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 把被盖住的站点页面往下滚一段，并补发一次滚动事件（页面被覆盖层挡住时，浏览器不一定及时派发） */
+function stepDown(screens) {
+  window.scrollBy(0, Math.round(window.innerHeight * screens));
+  window.dispatchEvent(new Event('scroll'));
+}
+
 export function createMasonry() {
   let on = false;
   let root = null;
   let scroller = null;
-  let cols = [];
   let colCount = 0;
-  const cards = new Map(); // id -> { data, el }
+  const cards = new Map(); // id -> { data, el, seen }
   const order = [];
+  /** 分块：新推文插在最上面单独一块，下面原有的卡片不重新排列。最后一块接收往下加载的内容 */
+  let sections = [];
+  let divider = null;      // 「以上是新推文 · 快速跳过已浏览」分隔线，只保留最新一条
+  let collecting = false;  // 正在后台采集新推文时，暂停常规采集（否则新推文会被追加到底部）
+  let seenObs = null;
   let loadingUntil = 0;
   let countEl = null;
   let hiddenForNav = false;
@@ -127,18 +139,49 @@ export function createMasonry() {
     if (n !== colCount) rebuildColumns(n);
   }
 
+  function makeSection(ids = []) {
+    const el = h('div', { class: 'capx-m-section' });
+    const sec = { ids, el, cols: [] };
+    fillSection(sec);
+    return sec;
+  }
+
+  function fillSection(sec) {
+    sec.el.textContent = '';
+    sec.cols = Array.from({ length: colCount || 2 }, () => sec.el.appendChild(h('div', { class: 'capx-m-col' })));
+    for (const id of sec.ids) { const c = cards.get(id); if (c) placeIn(sec, c.el); }
+  }
+
   function rebuildColumns(n) {
     colCount = n;
     const grid = root.querySelector('.capx-m-grid');
-    grid.textContent = '';
-    cols = Array.from({ length: n }, () => grid.appendChild(h('div', { class: 'capx-m-col' })));
-    for (const id of order) place(cards.get(id).el);
+    if (!sections.length) { sections = [makeSection()]; grid.appendChild(sections[0].el); return; }
+    for (const sec of sections) fillSection(sec);
   }
 
-  function place(el) {
-    let best = cols[0];
-    for (const c of cols) if (c.offsetHeight < best.offsetHeight) best = c;
+  function placeIn(sec, el) {
+    let best = sec.cols[0];
+    for (const c of sec.cols) if (c.offsetHeight < best.offsetHeight) best = c;
     best.appendChild(el);
+  }
+
+  function place(el) { placeIn(sections[sections.length - 1], el); }
+
+  /** 卡片在屏幕上露出一大半就算看过（只记在当前页面里） */
+  function watchSeen(el, id) {
+    if (!seenObs) {
+      seenObs = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const c = cards.get(e.target.dataset.id);
+          if (c) c.seen = true;
+          e.target.dataset.seen = '1';
+          seenObs.unobserve(e.target);
+        }
+      }, { root: scroller, threshold: 0.6 });
+    }
+    el.dataset.id = id;
+    seenObs.observe(el);
   }
 
   function openPost(href) {
@@ -160,9 +203,12 @@ export function createMasonry() {
   }
   /** X 浮在顶部的「查看新帖子」提示 */
   function newPostsPill() {
-    return document.querySelector('[data-testid="primaryColumn"] [data-testid="pillLabel"]')?.closest('button')
-      || [...document.querySelectorAll('[data-testid="primaryColumn"] button[aria-label]')].find((b) => /新的帖子|new post/i.test(b.getAttribute('aria-label') || ''))
-      || null;
+    // 只认显示着的：X 有时会把隐藏的提示留在页面里
+    const shown = (b) => b && !b.hidden && b.getClientRects().length > 0;
+    const p = document.querySelector('[data-testid="primaryColumn"] [data-testid="pillLabel"]')?.closest('button');
+    if (shown(p)) return p;
+    return [...document.querySelectorAll('[data-testid="primaryColumn"] button[aria-label]')]
+      .find((b) => shown(b) && /新的帖子|new post/i.test(b.getAttribute('aria-label') || '')) || null;
   }
 
   function onFollowing() {
@@ -171,41 +217,118 @@ export function createMasonry() {
     return !!sel && all.indexOf(sel) === 1;
   }
 
-  // 「正在关注」是按时间排的：X 有新推文时在顶部浮出提示，点了插到最前面（已有卡片保留）
+  // 和 X 一样：有新推文时顶部浮出提示，不点不打扰
   let pillEl = null;
   function updateNewPill() {
     if (!pillEl) return;
-    const btn = onFollowing() ? (newPostsCell() || newPostsPill()) : null;
+    const btn = collecting ? null : (newPostsCell() || newPostsPill());
     if (!btn) { pillEl.hidden = true; return; }
     const n = (text(btn).match(/\d+/) || [''])[0];
     pillEl.textContent = n ? `↑ ${n} 条新推文` : '↑ 有新推文';
     pillEl.hidden = false;
   }
 
-  function showNewOnTop() {
-    const btn = newPostsCell() || newPostsPill();
-    pillEl.hidden = true;
-    window.scrollTo(0, 0);
-    if (btn) btn.click();
-    scroller.scrollTo({ top: 0, behavior: 'smooth' });
-    // X 把新推文插在时间线顶部，稍等它渲染后再采集，插到最前面
-    setTimeout(() => harvest(true), 1200);
-    setTimeout(() => harvest(true), 2500);
+  function idOfCell(cell) {
+    const a = cell.querySelector('article a[href*="/status/"] time')?.closest('a');
+    return (a?.getAttribute('href') || '').match(/\/status\/(\d+)/)?.[1] || null;
   }
 
-  /** 「为你推荐」是推荐流：点主页图标 = 回到顶部并换一批 */
-  function refresh() {
-    window.scrollTo(0, 0);
-    const btn = newPostsCell() || newPostsPill();
-    if (btn) btn.click();
-    else document.querySelector('a[data-testid="AppTabBar_Home_Link"]')?.click();
-    reset();
+  /**
+   * 点 X 的「显示 N 帖子」，然后在后台把被盖住的 X 页面一屏一屏往下滚，
+   * 把新推文全部采回来，直到碰到已经采过的推文为止（X 只渲染视口附近的十几条）。
+   */
+  async function showNewOnTop() {
+    if (collecting || !(newPostsCell() || newPostsPill())) return;
+    collecting = true;
+    // 等正在进行的加载停下，避免它同时滚动底层页面
+    for (let i = 0; i < 20 && pumping; i++) await sleep(50);
+    pillEl.hidden = true;
+    setStatus('');
+    const knownBefore = new Set(cards.keys());
+    const fresh = [];
+    // 记下底层 X 页面原来的位置：采集完要回到那里，否则接下来的加载要先滚过所有看过的内容
+    const savedY = window.scrollY;
+    const savedH = document.documentElement.scrollHeight;
+    try {
+      // 先回到顶部：顶部的「显示 N 帖子」一格最可靠；没有它才点浮动提示
+      window.scrollTo(0, 0);
+      await sleep(400);
+      const btn = newPostsCell() || newPostsPill();
+      if (btn) btn.click();
+      await sleep(900);
+      for (let step = 0; step < 15; step++) {
+        let hitOld = false;
+        for (const cell of document.querySelectorAll(X_CONFIG.item)) {
+          if (cell.hasAttribute(HIDE_ATTR)) continue;
+          const id = idOfCell(cell);
+          if (!id) continue;
+          if (knownBefore.has(id)) { hitOld = true; continue; }
+          if (cards.has(id) || fresh.includes(id)) continue;
+          const d = extract(cell.querySelector(X_CONFIG.post));
+          if (!d || (!d.media && !d.text)) continue;
+          const el = card(d);
+          cards.set(d.id, { data: d, el, seen: false });
+          watchSeen(el, d.id);
+          fresh.push(d.id);
+        }
+        if (hitOld) break;
+        stepDown(0.8);
+        await sleep(450);
+      }
+    } finally {
+      // 新推文插在 X 时间线顶部，把原内容往下推了一段：按页面变高的量补偿
+      window.scrollTo(0, savedY + Math.max(0, document.documentElement.scrollHeight - savedH));
+      window.dispatchEvent(new Event('scroll'));
+      collecting = false;
+    }
+    if (fresh.length) insertNewSection(fresh);
+  }
+
+  function insertNewSection(fresh) {
+    const grid = root.querySelector('.capx-m-grid');
+    // 只保留最新一条分隔线
+    if (divider) { divider.remove(); divider = null; }
+    const sec = makeSection(fresh);
+    sections.unshift(sec);
+    order.unshift(...fresh);
+    grid.prepend(sec.el);
+    const seenBelow = order.filter((id) => !fresh.includes(id) && cards.get(id)?.seen).length;
+    if (seenBelow) {
+      divider = h('div', { class: 'capx-m-divider' },
+        h('span', {}, `以上 ${fresh.length} 条是新的 · 下面有 ${seenBelow} 条你看过`),
+        h('button', { type: 'button', class: 'capx-m-skip', onclick: skipSeen }, '快速跳过已浏览 ↓'));
+      sec.el.after(divider);
+    }
+    if (countEl) countEl.textContent = `${cards.size} 条`;
+    // 和 X 一样直接回到顶部（平滑滚动会和紧接着的「快速跳过」抢位置）
+    scroller.scrollTo({ top: 0 });
+  }
+
+  /**
+   * 快速跳过已浏览：跳到分隔线下面「最后一张看过的卡片」的底部。
+   * 多列时各列错落，只跳到第一张没看过的卡片的话，旁边几列还会露出看过的内容。
+   */
+  function skipSeen() {
+    if (!divider) return;
+    const top = divider.getBoundingClientRect().bottom;
+    let seenBottom = top;
+    for (const c of cards.values()) {
+      if (!c.seen) continue;
+      const r = c.el.getBoundingClientRect();
+      if (r.top >= top && r.bottom > seenBottom) seenBottom = r.bottom;
+    }
+    const barH = root.querySelector('.capx-m-bar')?.offsetHeight || 0;
+    // 「快速」跳过：直接跳，不做平滑滚动
+    scroller.scrollTo({ top: scroller.scrollTop + seenBottom - barH - 8 });
   }
 
   /** 切换时间线（推荐 / 关注）后清空重来 */
   function reset() {
     cards.clear();
     order.length = 0;
+    if (divider) { divider.remove(); divider = null; }
+    sections.forEach((sec) => sec.el.remove());
+    sections = [];
     loadingUntil = Date.now() + 2500;
     if (scroller) scroller.scrollTop = 0;
     window.scrollTo(0, 0);
@@ -227,11 +350,10 @@ export function createMasonry() {
         class: 'capx-m-rail-item' + (href === '/home' ? ' on' : ''), href, title: label, 'aria-label': label,
         onclick: (e) => {
           e.preventDefault();
-          // 点「主页」：不在顶部先回顶部；已在顶部时，推荐流 = 换一批，关注流 = 显示新推文
+          // 点「主页」：不在顶部先回顶部；已在顶部且有新推文 = 显示新推文（和 X 一致，不清空）
           if (href === '/home') {
             if (scroller.scrollTop > 10) scroller.scrollTo({ top: 0, behavior: 'smooth' });
-            else if (onFollowing()) showNewOnTop();
-            else refresh();
+            else void showNewOnTop();
             return;
           }
           openPost(href);
@@ -277,6 +399,7 @@ export function createMasonry() {
 
   /** 采集：X 当前渲染出来、且没有被 Capx 折叠（推广 / 专注模式）的推文。prepend=true 时新卡片插到最前面 */
   function harvest(prepend = false) {
+    if (collecting && !prepend) return 0;
     const fresh = [];
     for (const cell of document.querySelectorAll(X_CONFIG.item)) {
       if (cell.hasAttribute(HIDE_ATTR) || cell.closest('#capx-masonry')) continue;
@@ -285,17 +408,23 @@ export function createMasonry() {
       const d = extract(art);
       if (!d || cards.has(d.id)) continue;
       if (!d.media && !d.text) continue;
-      cards.set(d.id, { data: d, el: card(d) });
+      const el = card(d);
+      cards.set(d.id, { data: d, el, seen: false });
+      watchSeen(el, d.id);
       fresh.push(d.id);
     }
     if (!fresh.length) return 0;
     if (prepend) {
       order.unshift(...fresh);
-      rebuildColumns(colCount || 2);
     } else {
-      for (const id of fresh) { order.push(id); place(cards.get(id).el); }
+      const last = sections[sections.length - 1];
+      for (const id of fresh) { order.push(id); last.ids.push(id); place(cards.get(id).el); }
     }
-    while (order.length > MAX_CARDS) { const id = order.pop(); cards.get(id)?.el.remove(); cards.delete(id); }
+    while (order.length > MAX_CARDS) {
+      const id = order.pop();
+      cards.get(id)?.el.remove(); cards.delete(id);
+      for (const sec of sections) { const i = sec.ids.indexOf(id); if (i >= 0) sec.ids.splice(i, 1); }
+    }
     if (countEl) countEl.textContent = `${cards.size} 条`;
     return fresh.length;
   }
@@ -320,8 +449,14 @@ export function createMasonry() {
       .find((b) => /^(重试|Retry)$/.test(text(b)));
   }
 
-  function pumpOnce(force = false) {
-    if (!on || !scroller || !routeOk() || hiddenForNav) return;
+  let pumping = false;
+
+  /**
+   * 让 X 继续往下加载。逐屏往下滚（每屏之后采集一次），不直接跳到底：
+   * X 是虚拟列表，只渲染视口附近的推文，跳过去的那段从来不会被渲染，也就采不到。
+   */
+  async function pumpOnce(force = false) {
+    if (!on || !scroller || !routeOk() || hiddenForNav || collecting || pumping) return;
     const remaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
     const need = remaining < scroller.clientHeight * 2.5;
     if (cards.size !== lastCount) { lastCount = cards.size; idlePumps = 0; }
@@ -339,15 +474,24 @@ export function createMasonry() {
     }
     setStatus('loading');
     idlePumps++;
+    pumping = true;
+    try {
+      for (let i = 0; i < 4; i++) {
+        if (collecting) break;  // 用户点了「新推文」：让出底层页面的滚动
+        const before = window.scrollY;
+        stepDown(0.9);
+        await sleep(160);
+        harvest();
+        if (window.scrollY === before) break;  // 已经到底：等 X 加载下一批
+      }
+    } finally {
+      pumping = false;
+    }
     // 两次加载至少间隔 1.2 秒，和人快速下滑的频率相当，避免给 X 太大压力
     loadingUntil = Date.now() + 1200;
-    // 把被盖住的 X 页面滚到底；先往回一点再到底，保证 X 收到滚动事件
-    const bottom = document.documentElement.scrollHeight;
-    window.scrollTo(0, Math.max(0, bottom - window.innerHeight * 2));
-    requestAnimationFrame(() => window.scrollTo(0, bottom));
   }
 
-  function maybeLoadMore() { pumpOnce(false); }
+  function maybeLoadMore() { void pumpOnce(false); }
 
   function mount() {
     if (root) return;
@@ -362,9 +506,9 @@ export function createMasonry() {
           } }, h('input', { type: 'search', placeholder: '搜索 X', 'aria-label': '搜索 X' })),
           countEl,
           h('button', { type: 'button', class: 'capx-m-exit', title: '本次关闭瀑布流；在弹窗里关掉开关可彻底停用', onclick: () => stop(true) }, '回到原样')),
-        (pillEl = h('button', { type: 'button', class: 'capx-m-pill', hidden: '', onclick: () => showNewOnTop() })),
+        (pillEl = h('button', { type: 'button', class: 'capx-m-pill', hidden: '', onclick: () => void showNewOnTop() })),
         h('div', { class: 'capx-m-grid' }),
-        (statusEl = h('button', { type: 'button', class: 'capx-m-status', onclick: () => { idlePumps = 0; loadingUntil = 0; pumpOnce(true); } }))));
+        (statusEl = h('button', { type: 'button', class: 'capx-m-status', onclick: () => { idlePumps = 0; loadingUntil = 0; void pumpOnce(true); } }))));
     root.prepend(buildRail());
     // 搜索框里打字时，不让 X 的快捷键（j/k/n…）吃掉按键
     root.querySelector('.capx-m-search input').addEventListener('keydown', (e) => e.stopPropagation());
@@ -425,7 +569,8 @@ export function createMasonry() {
     statusEl = null; pillEl = null;
     if (root) { root.remove(); root = null; scroller = null; tabsEl = null; }
     if (varsEl) { varsEl.remove(); varsEl = null; varsText = ''; }
-    cols = []; colCount = 0; cards.clear(); order.length = 0;
+    colCount = 0; cards.clear(); order.length = 0; sections = []; divider = null; collecting = false;
+    if (seenObs) { seenObs.disconnect(); seenObs = null; }
     if (userExit) window.scrollTo(0, 0);
     stopped = userExit;
   }
