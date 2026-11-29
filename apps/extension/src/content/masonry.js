@@ -165,15 +165,35 @@ export function createMasonry() {
       || null;
   }
 
-  let refreshEl = null;
-  function updateRefreshHint() {
-    if (!refreshEl) return;
-    const has = !!(newPostsCell() || newPostsPill());
-    refreshEl.classList.toggle('has-new', has);
-    refreshEl.title = has ? '有新推文，点击加载' : '刷新时间线';
+  function onFollowing() {
+    const sel = document.querySelector(X_CONFIG.tabs + '[aria-selected="true"]');
+    const all = [...document.querySelectorAll(X_CONFIG.tabs)];
+    return !!sel && all.indexOf(sel) === 1;
   }
 
-  /** 刷新：有「显示 N 帖子」就点它，否则点 X 的主页按钮（X 自己的刷新方式），然后从头采集 */
+  // 「正在关注」是按时间排的：X 有新推文时在顶部浮出提示，点了插到最前面（已有卡片保留）
+  let pillEl = null;
+  function updateNewPill() {
+    if (!pillEl) return;
+    const btn = onFollowing() ? (newPostsCell() || newPostsPill()) : null;
+    if (!btn) { pillEl.hidden = true; return; }
+    const n = (text(btn).match(/\d+/) || [''])[0];
+    pillEl.textContent = n ? `↑ ${n} 条新推文` : '↑ 有新推文';
+    pillEl.hidden = false;
+  }
+
+  function showNewOnTop() {
+    const btn = newPostsCell() || newPostsPill();
+    pillEl.hidden = true;
+    window.scrollTo(0, 0);
+    if (btn) btn.click();
+    scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    // X 把新推文插在时间线顶部，稍等它渲染后再采集，插到最前面
+    setTimeout(() => harvest(true), 1200);
+    setTimeout(() => harvest(true), 2500);
+  }
+
+  /** 「为你推荐」是推荐流：点主页图标 = 回到顶部并换一批 */
   function refresh() {
     window.scrollTo(0, 0);
     const btn = newPostsCell() || newPostsPill();
@@ -207,8 +227,13 @@ export function createMasonry() {
         class: 'capx-m-rail-item' + (href === '/home' ? ' on' : ''), href, title: label, 'aria-label': label,
         onclick: (e) => {
           e.preventDefault();
-          // 已在顶部再点「主页」= 刷新，和 X 的习惯一致
-          if (href === '/home') { if (scroller.scrollTop < 10) refresh(); else scroller.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          // 点「主页」：不在顶部先回顶部；已在顶部时，推荐流 = 换一批，关注流 = 显示新推文
+          if (href === '/home') {
+            if (scroller.scrollTop > 10) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+            else if (onFollowing()) showNewOnTop();
+            else refresh();
+            return;
+          }
           openPost(href);
         },
       }, svg.cloneNode(true)));
@@ -250,9 +275,9 @@ export function createMasonry() {
     }, ...body);
   }
 
-  /** 采集：X 当前渲染出来、且没有被 Capx 折叠（推广 / 专注模式）的推文 */
-  function harvest() {
-    let added = 0;
+  /** 采集：X 当前渲染出来、且没有被 Capx 折叠（推广 / 专注模式）的推文。prepend=true 时新卡片插到最前面 */
+  function harvest(prepend = false) {
+    const fresh = [];
     for (const cell of document.querySelectorAll(X_CONFIG.item)) {
       if (cell.hasAttribute(HIDE_ATTR) || cell.closest('#capx-masonry')) continue;
       const art = cell.querySelector(X_CONFIG.post);
@@ -260,25 +285,69 @@ export function createMasonry() {
       const d = extract(art);
       if (!d || cards.has(d.id)) continue;
       if (!d.media && !d.text) continue;
-      const el = card(d);
-      cards.set(d.id, { data: d, el });
-      order.push(d.id);
-      place(el);
-      added++;
+      cards.set(d.id, { data: d, el: card(d) });
+      fresh.push(d.id);
     }
-    while (order.length > MAX_CARDS) { const id = order.shift(); cards.get(id)?.el.remove(); cards.delete(id); }
+    if (!fresh.length) return 0;
+    if (prepend) {
+      order.unshift(...fresh);
+      rebuildColumns(colCount || 2);
+    } else {
+      for (const id of fresh) { order.push(id); place(cards.get(id).el); }
+    }
+    while (order.length > MAX_CARDS) { const id = order.pop(); cards.get(id)?.el.remove(); cards.delete(id); }
     if (countEl) countEl.textContent = `${cards.size} 条`;
-    return added;
+    return fresh.length;
   }
 
-  function maybeLoadMore() {
-    // 还没有卡片（刚切换时间线、X 还在加载）时不要去滚底层页面，否则会滚到 X 尚未渲染的位置
-    if (!scroller || !cards.size || Date.now() < loadingUntil) return;
-    if (scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1400) return;
-    // 把被盖住的 X 页面滚到底：等同于你自己往下滚，X 会照常加载下一批
-    loadingUntil = Date.now() + 1500;
-    window.scrollTo(0, document.documentElement.scrollHeight);
+  // ---------- 加载更多：保持下方有 2.5 屏的余量，不够就让 X 继续加载 ----------
+  // X 一批约 10 条，摊到多列里只够填不到一屏，所以不能等用户滚到底才加载；
+  // 而且滚到底后再滚也不会触发滚动事件，所以用一个独立的定时泵，不依赖滚动事件。
+  let pump = null;
+  let idlePumps = 0;      // 连续多少次加载没有带来新卡片
+  let lastCount = 0;
+  let statusEl = null;
+
+  function setStatus(kind) {
+    if (!statusEl) return;
+    statusEl.dataset.kind = kind;
+    statusEl.textContent = kind === 'loading' ? '加载中…' : kind === 'end' ? '暂时没有更多了 · 稍后会自动再试' : kind === 'error' ? 'X 加载失败，点此重试' : '';
   }
+
+  /** X 时间线底部的「重试」按钮（网络错误、限流时出现） */
+  function retryButton() {
+    return [...document.querySelectorAll('[data-testid="primaryColumn"] button, [data-testid="primaryColumn"] [role="button"]')]
+      .find((b) => /^(重试|Retry)$/.test(text(b)));
+  }
+
+  function pumpOnce(force = false) {
+    if (!on || !scroller || !routeOk() || hiddenForNav) return;
+    const remaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    const need = remaining < scroller.clientHeight * 2.5;
+    if (cards.size !== lastCount) { lastCount = cards.size; idlePumps = 0; }
+    const retry = retryButton();
+    if (retry) { setStatus('error'); if (force) retry.click(); return; }
+    if (!need && !force) { setStatus(''); return; }
+    if (!cards.size && !force) { setStatus('loading'); return; }  // 刚切换时间线，等 X 先出第一批
+    if (Date.now() < loadingUntil && !force) return;
+    // 连续 8 次没有新内容：认为暂时到头了，放慢到每 10 秒试一次
+    if (idlePumps >= 8 && !force) {
+      setStatus('end');
+      loadingUntil = Date.now() + 10_000;
+      idlePumps = 6;
+      return;
+    }
+    setStatus('loading');
+    idlePumps++;
+    // 两次加载至少间隔 1.2 秒，和人快速下滑的频率相当，避免给 X 太大压力
+    loadingUntil = Date.now() + 1200;
+    // 把被盖住的 X 页面滚到底；先往回一点再到底，保证 X 收到滚动事件
+    const bottom = document.documentElement.scrollHeight;
+    window.scrollTo(0, Math.max(0, bottom - window.innerHeight * 2));
+    requestAnimationFrame(() => window.scrollTo(0, bottom));
+  }
+
+  function maybeLoadMore() { pumpOnce(false); }
 
   function mount() {
     if (root) return;
@@ -291,10 +360,11 @@ export function createMasonry() {
             const q = e.target.querySelector('input').value.trim();
             if (q) openPost(X_CONFIG.searchPath(q));
           } }, h('input', { type: 'search', placeholder: '搜索 X', 'aria-label': '搜索 X' })),
-          (refreshEl = h('button', { type: 'button', class: 'capx-m-refresh', title: '刷新时间线', 'aria-label': '刷新', onclick: refresh }, '↻ 刷新')),
           countEl,
           h('button', { type: 'button', class: 'capx-m-exit', title: '本次关闭瀑布流；在弹窗里关掉开关可彻底停用', onclick: () => stop(true) }, '回到原样')),
-        h('div', { class: 'capx-m-grid' })));
+        (pillEl = h('button', { type: 'button', class: 'capx-m-pill', hidden: '', onclick: () => showNewOnTop() })),
+        h('div', { class: 'capx-m-grid' }),
+        (statusEl = h('button', { type: 'button', class: 'capx-m-status', onclick: () => { idlePumps = 0; loadingUntil = 0; pumpOnce(true); } }))));
     root.prepend(buildRail());
     // 搜索框里打字时，不让 X 的快捷键（j/k/n…）吃掉按键
     root.querySelector('.capx-m-search input').addEventListener('keydown', (e) => e.stopPropagation());
@@ -336,7 +406,7 @@ export function createMasonry() {
     show();
     syncColors();
     if (harvest() && tabsEl && !tabsEl.childElementCount) renderTabs();
-    updateRefreshHint();
+    updateNewPill();
     maybeLoadMore();
   }
 
@@ -351,7 +421,9 @@ export function createMasonry() {
     on = false;
     document.documentElement.removeAttribute('data-capx-masonry');
     if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
-    if (root) { root.remove(); root = null; scroller = null; tabsEl = null; refreshEl = null; }
+    if (pump) { clearInterval(pump); pump = null; }
+    statusEl = null; pillEl = null;
+    if (root) { root.remove(); root = null; scroller = null; tabsEl = null; }
     if (varsEl) { varsEl.remove(); varsEl = null; varsText = ''; }
     cols = []; colCount = 0; cards.clear(); order.length = 0;
     if (userExit) window.scrollTo(0, 0);
