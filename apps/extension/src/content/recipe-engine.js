@@ -5,6 +5,7 @@
 
 import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, localRecipeId, skinImageKey } from '../lib/recipe';
 import { createSkin } from './skin.js';
+import { createMasonry } from './masonry.js';
 
 (() => {
   if (window.__capxRecipeEngine) return;
@@ -20,6 +21,8 @@ import { createSkin } from './skin.js';
   let scheduled = false;
   let store = null;
   const skinApi = createSkin();
+  // 瀑布流（实验）：目前只给内置 X 配方用
+  const masonry = createMasonry();
   /** 换肤上下文：{ skin（站点知识，可能为空对象）, theme（含 css / image） }；没有启用换肤时为 null */
   let skinCtx = null;
   let lastSkinAt = 0;
@@ -332,6 +335,11 @@ import { createSkin } from './skin.js';
         console.warn('[capx] recipe error', inst.recipe.id, e);
       }
     }
+    const xInst = active.find((a) => a.recipe.id === 'x');
+    try {
+      if (xInst && xInst.st.masonry && !masonry.userStopped) { if (masonry.on) masonry.tick(); else masonry.start(); }
+      else if (masonry.on) masonry.stop();
+    } catch (e) { console.warn('[capx] masonry error', e); }
     // 换肤：站点会不断插入新的样式规则和节点，节流后重新校准（内部有签名比较，没变化时很便宜）
     if (skinCtx && Date.now() - lastSkinAt > 250) {
       lastSkinAt = Date.now();
@@ -410,6 +418,7 @@ import { createSkin } from './skin.js';
     off = true;
     skinCtx = null;
     skinApi.remove();
+    masonry.stop();
     clearAll();
     active = [];
     document.documentElement.removeAttribute('data-capx-recipes');

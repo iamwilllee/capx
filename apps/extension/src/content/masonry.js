@@ -1,0 +1,248 @@
+// Capx 瀑布流（实验原型，目前只给 X 首页用）
+// X 的时间线是虚拟列表（每条绝对定位、滚出屏幕即移除），不能直接用 CSS 改成多列。
+// 做法是「镜像视图」：X 原来的时间线照常在下面工作，我们读出它渲染出来的推文缓存起来，
+// 在上面盖一层自己的瀑布流。滚到瀑布流底部时，把被盖住的 X 页面滚到底，让 X 照常加载更多。
+// 只读页面上已渲染的内容，不调用 X 的任何接口。
+
+const X_CONFIG = {
+  paths: ['/home'],
+  item: '[data-testid="cellInnerDiv"]',
+  post: 'article',
+  // 卡片从这条线的右边开始铺（左侧导航保持可用）
+  leftEdge: 'header[role="banner"]',
+};
+
+const MAX_CARDS = 400;
+const HIDE_ATTR = 'data-capx-r-hide';
+
+function text(el) {
+  return el ? (el.textContent || '').trim() : '';
+}
+
+function bigImage(src) {
+  // pbs.twimg.com/media/xxx?format=jpg&name=small → 换中图，瀑布流里更清楚
+  try {
+    const u = new URL(src);
+    if (u.hostname === 'pbs.twimg.com' && u.searchParams.has('name')) u.searchParams.set('name', 'medium');
+    return u.toString();
+  } catch { return src; }
+}
+
+/** 从一条推文里读出卡片需要的字段；读不到链接的（广告、模块）跳过 */
+function extract(article) {
+  const timeLink = article.querySelector('a[href*="/status/"] time')?.closest('a');
+  const href = timeLink?.getAttribute('href') || '';
+  const m = href.match(/^\/([A-Za-z0-9_]{1,15})\/status\/(\d+)/);
+  if (!m) return null;
+  const nameEl = article.querySelector('[data-testid="User-Name"] a[href^="/"] span span') || article.querySelector('[data-testid="User-Name"] a[href^="/"] span');
+  const avatar = article.querySelector('[data-testid="Tweet-User-Avatar"] img')?.src || '';
+  const photos = [...article.querySelectorAll('[data-testid="tweetPhoto"] img')].filter((img) => /^https:\/\//.test(img.src));
+  const video = article.querySelector('[data-testid="videoPlayer"] video, [data-testid="videoPlayer"] img');
+  let media = '';
+  let ratio = 0;
+  let isVideo = false;
+  const box = (photos[0] || video)?.closest('[data-testid="tweetPhoto"], [data-testid="videoPlayer"]') || photos[0] || video;
+  if (photos[0]) media = bigImage(photos[0].src);
+  else if (video) { media = video.getAttribute('poster') || video.src || ''; isVideo = true; }
+  if (media && box) {
+    const r = box.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) ratio = r.height / r.width;
+  }
+  const likeLabel = article.querySelector('[data-testid="like"], [data-testid="unlike"]')?.getAttribute('aria-label') || '';
+  return {
+    id: m[2],
+    href: href.split('/analytics')[0],
+    handle: m[1],
+    name: text(nameEl) || m[1],
+    avatar: /^https:\/\//.test(avatar) ? avatar : '',
+    // 合并空行：推文里常见一行一段，卡片上会显得很松
+    text: text(article.querySelector('[data-testid="tweetText"]')).replace(/\n\s*\n+/g, '\n').slice(0, 600),
+    media: /^https:\/\//.test(media) ? media : '',
+    mediaCount: photos.length,
+    isVideo,
+    ratio: ratio ? Math.max(0.5, Math.min(1.8, ratio)) : 0,
+    likes: (likeLabel.match(/[\d,.万千kKmM]+/) || [''])[0],
+    time: article.querySelector('time')?.getAttribute('datetime') || '',
+  };
+}
+
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') el.className = v;
+    else if (k === 'style') Object.assign(el.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v != null) el.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+
+export function createMasonry() {
+  let on = false;
+  let root = null;
+  let scroller = null;
+  let cols = [];
+  let colCount = 0;
+  const cards = new Map(); // id -> { data, el }
+  const order = [];
+  let loadingUntil = 0;
+  let countEl = null;
+  let hiddenForNav = false;
+  let resizeObs = null;
+
+  // 不用 display:none 隐藏：Chrome 会把隐藏的滚动容器的位置清零，返回时就回不到原处
+  function hide() {
+    if (!root) return;
+    root.style.visibility = 'hidden';
+    root.style.pointerEvents = 'none';
+  }
+  function show() {
+    if (!root) return;
+    root.style.visibility = '';
+    root.style.pointerEvents = '';
+  }
+
+  function routeOk() {
+    return X_CONFIG.paths.includes(location.pathname);
+  }
+
+  function layoutBox() {
+    const left = document.querySelector(X_CONFIG.leftEdge);
+    const x = left ? Math.round(left.getBoundingClientRect().right) : 0;
+    root.style.left = x + 'px';
+    const width = window.innerWidth - x;
+    const n = Math.max(2, Math.min(5, Math.floor((width - 32) / 250)));
+    if (n !== colCount) rebuildColumns(n);
+  }
+
+  function rebuildColumns(n) {
+    colCount = n;
+    const grid = root.querySelector('.capx-m-grid');
+    grid.textContent = '';
+    cols = Array.from({ length: n }, () => grid.appendChild(h('div', { class: 'capx-m-col' })));
+    for (const id of order) place(cards.get(id).el);
+  }
+
+  function place(el) {
+    let best = cols[0];
+    for (const c of cols) if (c.offsetHeight < best.offsetHeight) best = c;
+    best.appendChild(el);
+  }
+
+  function openPost(href) {
+    // 在 X 内部跳转（不整页刷新），返回首页时瀑布流和滚动位置都还在
+    hiddenForNav = true;
+    hide();
+    history.pushState({}, '', href);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  function card(d) {
+    const body = [];
+    if (d.media) {
+      const img = h('img', { class: 'capx-m-img', src: d.media, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+      const wrap = h('div', { class: 'capx-m-media', style: d.ratio ? { aspectRatio: `1 / ${d.ratio}` } : {} }, img,
+        d.isVideo ? h('span', { class: 'capx-m-badge' }, '▶') : null,
+        d.mediaCount > 1 ? h('span', { class: 'capx-m-badge capx-m-count' }, `1/${d.mediaCount}`) : null);
+      body.push(wrap);
+    }
+    if (d.text) body.push(h('div', { class: 'capx-m-text' + (d.media ? '' : ' capx-m-text-only') }, d.text));
+    const avatar = d.avatar ? h('img', { class: 'capx-m-avatar', src: d.avatar, alt: '', referrerpolicy: 'no-referrer' }) : h('span', { class: 'capx-m-avatar' });
+    body.push(h('div', { class: 'capx-m-foot' }, avatar, h('span', { class: 'capx-m-name' }, d.name), d.likes ? h('span', { class: 'capx-m-likes' }, '♡ ' + d.likes) : null));
+    return h('a', {
+      class: 'capx-m-card', href: d.href, title: d.text.slice(0, 80),
+      onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openPost(d.href); },
+    }, ...body);
+  }
+
+  /** 采集：X 当前渲染出来、且没有被 Capx 折叠（推广 / 专注模式）的推文 */
+  function harvest() {
+    let added = 0;
+    for (const cell of document.querySelectorAll(X_CONFIG.item)) {
+      if (cell.hasAttribute(HIDE_ATTR) || cell.closest('#capx-masonry')) continue;
+      const art = cell.querySelector(X_CONFIG.post);
+      if (!art) continue;
+      const d = extract(art);
+      if (!d || cards.has(d.id)) continue;
+      if (!d.media && !d.text) continue;
+      const el = card(d);
+      cards.set(d.id, { data: d, el });
+      order.push(d.id);
+      place(el);
+      added++;
+    }
+    while (order.length > MAX_CARDS) { const id = order.shift(); cards.get(id)?.el.remove(); cards.delete(id); }
+    if (countEl) countEl.textContent = `${cards.size} 条`;
+    return added;
+  }
+
+  function maybeLoadMore() {
+    if (!scroller || Date.now() < loadingUntil) return;
+    if (scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1400) return;
+    // 把被盖住的 X 页面滚到底：等同于你自己往下滚，X 会照常加载下一批
+    loadingUntil = Date.now() + 1500;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  }
+
+  function mount() {
+    if (root) return;
+    const bodyCs = getComputedStyle(document.body);
+    const col = document.querySelector('[data-testid="primaryColumn"]');
+    const colBg = col ? getComputedStyle(col).backgroundColor : '';
+    const cardBg = colBg && colBg !== 'rgba(0, 0, 0, 0)' ? colBg : bodyCs.backgroundColor;
+    countEl = h('span', { class: 'capx-m-count-label' }, '0 条');
+    // 覆盖层的底：沿用页面背景（换肤的背景图也一起带上）
+    root = h('div', { id: 'capx-masonry', style: {
+      '--capx-m-card': cardBg, '--capx-m-fg': bodyCs.color,
+      backgroundColor: bodyCs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#fff' : bodyCs.backgroundColor,
+      backgroundImage: bodyCs.backgroundImage, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed',
+    } },
+      h('div', { class: 'capx-m-bar' },
+        h('strong', {}, '瀑布流'), countEl,
+        h('span', { class: 'capx-m-hint' }, '点卡片看详情 · 只读取页面已显示的内容'),
+        h('button', { type: 'button', class: 'capx-m-exit', onclick: () => stop(true) }, '回到原样')),
+      h('div', { class: 'capx-m-grid' }));
+    document.documentElement.appendChild(root);
+    scroller = root;
+    scroller.addEventListener('scroll', maybeLoadMore, { passive: true });
+    resizeObs = new ResizeObserver(() => layoutBox());
+    resizeObs.observe(document.documentElement);
+    layoutBox();
+  }
+
+  /** 每次引擎校准时调用：处理路由（进出首页）、采集新推文、按需加载 */
+  function tick() {
+    if (!on) return;
+    if (!routeOk()) { hide(); return; }
+    mount();
+    if (hiddenForNav) { hiddenForNav = false; }
+    show();
+    harvest();
+    maybeLoadMore();
+  }
+
+  function start() {
+    on = true;
+    document.documentElement.setAttribute('data-capx-masonry', '');
+    tick();
+  }
+
+  /** userExit=true：用户点了「回到原样」，只在本次页面会话里关掉 */
+  function stop(userExit = false) {
+    on = false;
+    document.documentElement.removeAttribute('data-capx-masonry');
+    if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
+    if (root) { root.remove(); root = null; scroller = null; }
+    cols = []; colCount = 0; cards.clear(); order.length = 0;
+    if (userExit) window.scrollTo(0, 0);
+    stopped = userExit;
+  }
+  let stopped = false;
+
+  return {
+    start, stop, tick,
+    get on() { return on; },
+    get userStopped() { return stopped; },
+  };
+}

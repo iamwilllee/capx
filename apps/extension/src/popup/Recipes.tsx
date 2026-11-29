@@ -223,6 +223,11 @@ export function Recipes({ part, site, flash }: { part: 'site' | 'library'; site:
                       <Toggle checked={st.widget} onChange={(v) => updateState(r.id, { widget: v })} label="页面内名单卡片" />
                     </Row>
                   )}
+                  {r.id === 'x' && (
+                    <Row label="瀑布流（实验）" hint="首页改成多列卡片，点卡片看详情">
+                      <Toggle checked={!!st.masonry} onChange={(v) => updateState(r.id, { masonry: v })} label="瀑布流" />
+                    </Row>
+                  )}
                   {r.authorRef && (
                     <>
                       <Row label="专注模式" hint="信息流只显示名单里的人">

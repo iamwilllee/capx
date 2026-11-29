@@ -136,6 +136,8 @@ export interface Follow {
 }
 
 export interface RecipeState {
+  /** 瀑布流（实验，目前只有内置 X 配方支持） */
+  masonry?: boolean;
   enabled: boolean;
   hideAds: boolean;
   widget: boolean;
