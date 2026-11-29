@@ -8,9 +8,16 @@ const X_CONFIG = {
   paths: ['/home'],
   item: '[data-testid="cellInnerDiv"]',
   post: 'article',
-  // 卡片从这条线的右边开始铺（左侧导航保持可用）
-  leftEdge: 'header[role="banner"]',
+  // 左侧图标栏：复用 X 原生导航的链接与图标
+  navLinks: 'header[role="banner"] nav a[href^="/"]',
+  // 顶栏的「为你推荐 / 正在关注」：直接点 X 自己的标签
+  tabs: '[data-testid="primaryColumn"] [role="tablist"] [role="tab"]',
+  searchPath: (q) => `/search?q=${encodeURIComponent(q)}&src=typed_query`,
 };
+
+const COL_WIDTH = 260;
+const MAX_COLS = 7;
+const RAIL = 72;
 
 const MAX_CARDS = 400;
 const HIDE_ATTR = 'data-capx-r-hide';
@@ -108,11 +115,8 @@ export function createMasonry() {
   }
 
   function layoutBox() {
-    const left = document.querySelector(X_CONFIG.leftEdge);
-    const x = left ? Math.round(left.getBoundingClientRect().right) : 0;
-    root.style.left = x + 'px';
-    const width = window.innerWidth - x;
-    const n = Math.max(2, Math.min(5, Math.floor((width - 32) / 250)));
+    const width = window.innerWidth - RAIL;
+    const n = Math.max(2, Math.min(MAX_COLS, Math.floor((width - 40) / COL_WIDTH)));
     if (n !== colCount) rebuildColumns(n);
   }
 
@@ -136,6 +140,55 @@ export function createMasonry() {
     hide();
     history.pushState({}, '', href);
     window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+
+  /** 切换时间线（推荐 / 关注）后清空重来 */
+  function reset() {
+    cards.clear();
+    order.length = 0;
+    loadingUntil = Date.now() + 2500;
+    if (scroller) scroller.scrollTop = 0;
+    window.scrollTo(0, 0);
+    rebuildColumns(colCount || 2);
+    setTimeout(() => { harvest(); renderTabs(); }, 1200);
+  }
+
+  /** 左侧图标栏：克隆 X 导航里的图标（X 自己的标记），点了在 X 内部跳转 */
+  function buildRail() {
+    const rail = h('nav', { class: 'capx-m-rail', 'aria-label': 'X 导航' });
+    const seen = new Set();
+    for (const a of document.querySelectorAll(X_CONFIG.navLinks)) {
+      const href = a.getAttribute('href') || '';
+      const svg = a.querySelector('svg');
+      if (!svg || seen.has(href) || seen.size >= 10) continue;
+      seen.add(href);
+      const label = a.getAttribute('aria-label') || text(a);
+      rail.append(h('a', {
+        class: 'capx-m-rail-item' + (href === '/home' ? ' on' : ''), href, title: label, 'aria-label': label,
+        onclick: (e) => {
+          e.preventDefault();
+          if (href === '/home') { scroller.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          openPost(href);
+        },
+      }, svg.cloneNode(true)));
+    }
+    rail.append(h('a', { class: 'capx-m-rail-item capx-m-rail-post', href: '/compose/post', title: '发帖', 'aria-label': '发帖',
+      onclick: (e) => { e.preventDefault(); openPost('/compose/post'); } }, '✎'));
+    return rail;
+  }
+
+  let tabsEl = null;
+  function renderTabs() {
+    if (!tabsEl) return;
+    tabsEl.textContent = '';
+    document.querySelectorAll(X_CONFIG.tabs).forEach((tab) => {
+      const label = text(tab);
+      if (!label) return;
+      tabsEl.append(h('button', {
+        type: 'button', class: 'capx-m-tab' + (tab.getAttribute('aria-selected') === 'true' ? ' on' : ''),
+        onclick: () => { if (tab.getAttribute('aria-selected') === 'true') return; tab.click(); reset(); },
+      }, label));
+    });
   }
 
   function card(d) {
@@ -178,7 +231,8 @@ export function createMasonry() {
   }
 
   function maybeLoadMore() {
-    if (!scroller || Date.now() < loadingUntil) return;
+    // 还没有卡片（刚切换时间线、X 还在加载）时不要去滚底层页面，否则会滚到 X 尚未渲染的位置
+    if (!scroller || !cards.size || Date.now() < loadingUntil) return;
     if (scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1400) return;
     // 把被盖住的 X 页面滚到底：等同于你自己往下滚，X 会照常加载下一批
     loadingUntil = Date.now() + 1500;
@@ -198,14 +252,24 @@ export function createMasonry() {
       backgroundColor: bodyCs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#fff' : bodyCs.backgroundColor,
       backgroundImage: bodyCs.backgroundImage, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed',
     } },
-      h('div', { class: 'capx-m-bar' },
-        h('strong', {}, '瀑布流'), countEl,
-        h('span', { class: 'capx-m-hint' }, '点卡片看详情 · 只读取页面已显示的内容'),
-        h('button', { type: 'button', class: 'capx-m-exit', onclick: () => stop(true) }, '回到原样')),
-      h('div', { class: 'capx-m-grid' }));
+      h('div', { class: 'capx-m-main' },
+        h('div', { class: 'capx-m-bar' },
+          (tabsEl = h('div', { class: 'capx-m-tabs' })),
+          h('form', { class: 'capx-m-search', onsubmit: (e) => {
+            e.preventDefault();
+            const q = e.target.querySelector('input').value.trim();
+            if (q) openPost(X_CONFIG.searchPath(q));
+          } }, h('input', { type: 'search', placeholder: '搜索 X', 'aria-label': '搜索 X' })),
+          countEl,
+          h('button', { type: 'button', class: 'capx-m-exit', title: '本次关闭瀑布流；在弹窗里关掉开关可彻底停用', onclick: () => stop(true) }, '回到原样')),
+        h('div', { class: 'capx-m-grid' })));
+    root.prepend(buildRail());
+    // 搜索框里打字时，不让 X 的快捷键（j/k/n…）吃掉按键
+    root.querySelector('.capx-m-search input').addEventListener('keydown', (e) => e.stopPropagation());
     document.documentElement.appendChild(root);
-    scroller = root;
+    scroller = root.querySelector('.capx-m-main');
     scroller.addEventListener('scroll', maybeLoadMore, { passive: true });
+    renderTabs();
     resizeObs = new ResizeObserver(() => layoutBox());
     resizeObs.observe(document.documentElement);
     layoutBox();
@@ -218,7 +282,7 @@ export function createMasonry() {
     mount();
     if (hiddenForNav) { hiddenForNav = false; }
     show();
-    harvest();
+    if (harvest() && tabsEl && !tabsEl.childElementCount) renderTabs();
     maybeLoadMore();
   }
 
@@ -233,7 +297,7 @@ export function createMasonry() {
     on = false;
     document.documentElement.removeAttribute('data-capx-masonry');
     if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
-    if (root) { root.remove(); root = null; scroller = null; }
+    if (root) { root.remove(); root = null; scroller = null; tabsEl = null; }
     cols = []; colCount = 0; cards.clear(); order.length = 0;
     if (userExit) window.scrollTo(0, 0);
     stopped = userExit;
