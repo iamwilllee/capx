@@ -44,7 +44,7 @@ window.chrome = {
     },
     onChanged: { addListener: (f) => listeners.push(f) },
   },
-  runtime: { onMessage: { addListener() {} } },
+  runtime: { onMessage: { addListener(f) { (window.__capxMsg = window.__capxMsg || []).push(f); } } },
 };
 // 测试配方 = 内置 X 配方换成本机域名（引擎信任存储，不重复校验）
 const xRecipe = {
@@ -91,6 +91,15 @@ const check = (name, ok) => { results.push((ok ? 'PASS ' : 'FAIL ') + name); doc
   await setState({ hideAds: false, focus: false, widget: false });
   await wait(300);
   check('all off: nothing hidden, widget removed', vis().every(Boolean) && !document.querySelector('.capx-r-widget'));
+  // 停用本站：折叠与卡片立即还原
+  await setState({ hideAds: true, widget: true, focus: false });
+  await wait(300);
+  const before = !!document.querySelector('[data-capx-r-hide]') && !!document.querySelector('.capx-r-widget');
+  window.__capxMsg.forEach((f) => f({ type: 'capx:site-off' }, {}, () => {}));
+  await wait(300);
+  await setState({ hideAds: true, widget: true, focus: true });
+  await wait(300);
+  check('site-off: everything restored and stays off', before && vis().every(Boolean) && !document.querySelector('.capx-r-widget'));
   document.getElementById('out').textContent = results.join('\n') + '\nDONE';
 })();
 </script>

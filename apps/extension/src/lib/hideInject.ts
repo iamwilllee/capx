@@ -184,3 +184,30 @@ export async function probeRecipe(
     return null;
   }
 }
+
+/** 授权匹配模式（https://*.x.com/*、https://x.com/*）是否覆盖某个主机名 */
+export function originCovers(pattern: string, host: string): boolean {
+  const m = /^(\*|https?):\/\/([^/]+)\//.exec(pattern);
+  if (!m) return false;
+  const h = host.toLowerCase();
+  const p = m[2]!.toLowerCase();
+  if (p === '*') return true;
+  if (p.startsWith('*.')) { const base = p.slice(2); return h === base || h.endsWith('.' + base); }
+  return h === p;
+}
+
+/**
+ * 停用本站：先让页面里的脚本立即拆除（恢复被隐藏的元素、移除换肤），
+ * 再撤销所有覆盖这个站点的授权（启用配方时可能申请过 *.域名 和关联域名）。
+ * 返回撤销了哪些授权；ok=false 表示浏览器拒绝了撤销。
+ */
+export async function disableSite(tabId: number, host: string, keep: string[] = []): Promise<{ ok: boolean; removed: string[] }> {
+  try { await browser.tabs.sendMessage(tabId, { type: 'capx:site-off' }); } catch { /* 页面里没有脚本 */ }
+  let origins: string[] = [];
+  try { origins = (await browser.permissions.getAll()).origins || []; } catch { origins = []; }
+  const removed = origins.filter((o) => !keep.includes(o) && originCovers(o, host));
+  if (!removed.length) return { ok: true, removed };
+  let ok = false;
+  try { ok = await browser.permissions.remove({ origins: removed }); } catch { ok = false; }
+  return { ok, removed };
+}

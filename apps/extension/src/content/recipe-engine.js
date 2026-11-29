@@ -403,7 +403,22 @@ import { createSkin } from './skin.js';
   }
 
   /** 读取存储，重建当前站点的启用配方；没有则完全空闲 */
+  let off = false;
+
+  /** 本站被停用：移除换肤与卡片、恢复折叠的条目、停止监听（直到页面重新加载） */
+  function teardown() {
+    off = true;
+    skinCtx = null;
+    skinApi.remove();
+    clearAll();
+    active = [];
+    document.documentElement.removeAttribute('data-capx-recipes');
+    if (observer) { observer.disconnect(); observer = null; }
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
   async function reload() {
+    if (off) return;
     store = await loadStore();
     const prev = new Map(active.map((a) => [a.recipe.id, a]));
     const next = [];
@@ -449,7 +464,8 @@ import { createSkin } from './skin.js';
   });
 
   chrome.runtime.onMessage.addListener((msg, _s, sendResponse) => {
-    if (msg && msg.type === 'capx:recipe-ping') { sendResponse({ ok: true }); return false; }
+    if (msg && msg.type === 'capx:recipe-ping') { sendResponse({ ok: !off }); return false; }
+    if (msg && msg.type === 'capx:site-off') { teardown(); sendResponse({ ok: true }); return false; }
     return false;
   });
 

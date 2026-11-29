@@ -32,7 +32,7 @@ window.chrome = {
     async get(d) { if (typeof d === 'string') return d in store ? { [d]: store[d] } : {}; return { ...d, ...JSON.parse(JSON.stringify(store)) }; },
     async set(o) { const ch = {}; for (const k in o) { store[k] = JSON.parse(JSON.stringify(o[k])); ch[k] = { newValue: o[k] }; } listeners.forEach((f) => f(ch, 'local')); },
   }, onChanged: { addListener: (f) => listeners.push(f) } },
-  runtime: { onMessage: { addListener() {} } },
+  runtime: { onMessage: { addListener(f) { (window.__capxMsg = window.__capxMsg || []).push(f); } } },
 };
 const skinRecipe = { schema: 1, id: 'skin-test', name: 'skin', hosts: ['127.0.0.1'], skin: {
   probes: { bg: [{ selector: 'body', prop: 'background-color' }], text: [{ selector: 'body', prop: 'color' }],
@@ -78,6 +78,15 @@ const check = (name, ok, got) => { results.push((ok ? 'PASS ' : 'FAIL ') + name 
   await chrome.storage.local.set({ capxRecipes: { installed: [skinRecipe, local({ ...theme, enabled: false })], state: {} } });
   await wait(600);
   check('关闭换肤：完全还原', !document.getElementById('capx-skin-style') && !document.querySelector('[data-capx-surface]') && cs('col', 'width') === '600px' && cs('time', 'color') === 'rgb(83, 100, 113)', cs('col', 'width'));
+  // 停用本站：立即还原
+  await chrome.storage.local.set({ capxRecipes: { installed: [skinRecipe, local(theme)], state: {} } });
+  await wait(600);
+  const before = !!document.getElementById('capx-skin-style');
+  window.__capxMsg.forEach((f) => f({ type: 'capx:site-off' }, {}, () => {}));
+  await wait(300);
+  await chrome.storage.local.set({ capxRecipes: { installed: [skinRecipe, local({ ...theme, width: 900 })], state: {} } });
+  await wait(600);
+  check('停用本站：换肤立即移除，之后的设置变化也不再生效', before && !document.getElementById('capx-skin-style') && !document.querySelector('[data-capx-surface]') && cs('col', 'width') === '600px', before + ' ' + cs('col', 'width'));
   document.getElementById('out').textContent += '\nDONE';
 })();
 </script>

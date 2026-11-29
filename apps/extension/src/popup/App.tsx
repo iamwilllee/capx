@@ -29,8 +29,9 @@ import {
   clearHideRules,
   setRuleEnabled,
 } from '../lib/hideRules';
-import { ensureHideInjected, ensureRecipeInjected, startHidePicking, probeRule, type RuleProbe } from '../lib/hideInject';
+import { disableSite, originCovers, ensureHideInjected, ensureRecipeInjected, startHidePicking, probeRule, type RuleProbe } from '../lib/hideInject';
 import { Recipes } from './Recipes';
+import { MARKET_ORIGIN } from '../lib/recipe';
 import { Skin } from './Skin';
 import {
   type AiConfig, type Provider, DEFAULT_AI_CONFIG, PROVIDER_PRESETS,
@@ -128,7 +129,11 @@ export function App() {
       const s: Site = { host: u.hostname, origin: u.origin + '/*', url: tab.url, tabId: tab.id };
       setSite(s);
       let ok = false;
-      try { ok = await browser.permissions.contains({ origins: [s.origin] }); } catch { /* ignore */ }
+      // 任何一条覆盖本站的授权都算（启用配方时申请的可能是 https://*.x.com/*）
+      try {
+        const all = (await browser.permissions.getAll()).origins || [];
+        ok = all.some((o) => o !== MARKET_ORIGIN && originCovers(o, s.host));
+      } catch { /* ignore */ }
       setGranted(ok);
       const list = await refreshRules(s.host);
       // 打开弹窗时校准一次动态注册（防止 service worker 未启动导致注册缺失）
@@ -218,10 +223,13 @@ export function App() {
 
   const onDisableSite = async () => {
     if (!site) return;
-    let ok = false;
-    try { ok = await browser.permissions.remove({ origins: [site.origin] }); } catch { ok = false; }
+    // 配方市场的授权不跟着撤销
+    const { ok, removed } = await disableSite(site.tabId, site.host, [MARKET_ORIGIN]);
+    try { await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' }); } catch { /* ignore */ }
     setGranted(false);
-    flash(ok ? '已停用本站自动隐藏' : '未能撤销授权，请在浏览器扩展设置里手动关闭', !ok);
+    flash(ok
+      ? `已停用本站：页面已还原，撤销了 ${removed.length} 项站点授权`
+      : '页面已还原，但未能撤销授权，请在浏览器扩展设置里手动关闭', !ok);
   };
 
   const onPick = async () => {
@@ -453,7 +461,7 @@ export function App() {
                   <ShieldCheck size={16} aria-hidden />
                   <span>已启用 · 打开本站会自动隐藏规则中的元素</span>
                 </div>
-                <button className="link site-off" type="button" onClick={onDisableSite}>
+                <button className="link site-off" type="button" onClick={onDisableSite} title="立即还原页面，并撤销本站的全部授权（隐藏规则、配方、换肤设置都保留，重新启用即可恢复）">
                   <PowerOff size={12} aria-hidden /> 停用本站
                 </button>
               </>

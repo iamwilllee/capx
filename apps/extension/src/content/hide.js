@@ -415,6 +415,7 @@ function hideElement(el, owner) {
 }
 
 async function applyRules() {
+  if (state.off) return;
   let rules;
   try { rules = await getRulesForHost(state.host); } catch (_) { return; }
   const active = rules.filter((r) => r.enabled !== false);
@@ -695,9 +696,23 @@ function exitPick() {
   document.removeEventListener('keydown', onKey, true);
 }
 
+/** 本站被停用：恢复所有被隐藏的元素，停止监听，之后不再应用规则（直到页面重新加载） */
+function teardown() {
+  if (state.picking) exitPick();
+  state.off = true;
+  for (const recs of state.hidden.values()) recs.forEach(releaseRec);
+  state.hidden.clear();
+  stopWatchDom();
+}
+
 // ---------- 消息 ----------
 browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || !msg.type) return false;
+  if (msg.type === 'capx:site-off') {
+    teardown();
+    sendResponse({ ok: true });
+    return false;
+  }
   if (msg.type === 'capx:hide-ping') {
     sendResponse({ ok: true, picking: state.picking, host: state.host });
     return false;
