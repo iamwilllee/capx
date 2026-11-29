@@ -50,8 +50,15 @@ function render() {
     if (BUTTON_ROW() && r === 0) {
       cell.innerHTML = `<button id="showNew">显示 ${pendingNew} 帖子</button>`;
       cell.querySelector('button').onclick = () => {
-        const fresh = []; for (let i = 0; i < pendingNew; i++) fresh.unshift(nextNew++);
-        posts = fresh.concat(posts); pendingNew = 0; render();
+        // 和 X 一样：点了之后联网取新推文，1.5 秒后才到
+        const n = pendingNew; const mix = window.mixOld || 0; pendingNew = 0; window.mixOld = 0; render();
+        setTimeout(() => {
+          const fresh = []; for (let i = 0; i < n - mix; i++) fresh.unshift(nextNew++);
+          // 推荐流：把几条看过的旧推文挪到这一批里，和新推文交错（X 不会让同一条出现两次）
+          const olds = posts.slice(2, 2 + mix); posts = posts.filter((p) => !olds.includes(p));
+          olds.forEach((o, i) => fresh.splice(i * 3, 0, o));
+          posts = fresh.concat(posts); render();
+        }, 1500);
       };
     } else {
       cell.innerHTML = cellHtml(posts[r - BUTTON_ROW()]);
@@ -107,7 +114,7 @@ const cardIds = (root = document) => [...root.querySelectorAll('.capx-m-card')].
   const oldCount = cardIds().length;
 
   // X 有 25 条新推文（多于虚拟列表一次渲染的数量）
-  pendingNew = 25; render();
+  pendingNew = 25; window.mixOld = 5; render();   // 25 条里 5 条是看过的，排在最前面并与新推文交错
   await wait(1200);
   const pill = document.querySelector('.capx-m-pill');
   check('顶部浮出新推文提示（往下滚时 X 只给浮动提示，没有条数）', pill && !pill.hidden && /新推文/.test(pill.textContent), pill && pill.textContent);
@@ -116,10 +123,12 @@ const cardIds = (root = document) => [...root.querySelectorAll('.capx-m-card')].
   await wait(9000);
   const sections = document.querySelectorAll('.capx-m-section');
   const newIds = cardIds(sections[0]).sort((a, b) => b - a);
-  check('新推文单独插在最上面一块，25 条全部采到', sections.length === 2 && newIds.length === 25 && newIds[0] === 5024 && newIds[24] === 5000, { sections: sections.length, n: newIds.length, first: newIds[0], last: newIds[24] });
+  check('新推文单独插在最上面一块：20 条新的全部采到，5 条看过的不重复', sections.length === 2 && newIds.length === 20 && newIds[0] === 5019 && newIds[19] === 5000, { sections: sections.length, n: newIds.length, first: newIds[0], last: newIds[19] });
+  const usedCols = [...sections[0].querySelectorAll('.capx-m-col')].filter((c) => c.childElementCount).length;
+  check('新的一块分布在多列（不是全挤在第一列）', usedCols >= Math.min(3, sections[0].querySelectorAll('.capx-m-col').length), usedCols);
   check('原有卡片保留在下面一块，没有丢失', cardIds(sections[1]).includes(oldFirst) && cardIds(sections[1]).length >= oldCount, cardIds(sections[1]).length);
   const div = document.querySelector('.capx-m-divider');
-  check('分隔线提示新旧数量并带快速跳过', div && /25 条是新的/.test(div.textContent) && /你看过/.test(div.textContent) && div.querySelector('.capx-m-skip'), div && div.textContent);
+  check('分隔线说明新的数量、去重数量，并带快速跳过', div && /20 条是新的/.test(div.textContent) && /另外 5 条你已经刷到过/.test(div.textContent) && /你看过/.test(div.textContent) && div.querySelector('.capx-m-skip'), div && div.textContent);
   check('插入后回到顶部', main().scrollTop < 50, main().scrollTop);
 
   // 快速跳过：跳到分隔线下第一张没看过的卡片
@@ -142,7 +151,7 @@ const cardIds = (root = document) => [...root.querySelectorAll('.capx-m-card')].
   pendingNew = 3; render(); await wait(1200);
   document.querySelector('.capx-m-pill').click();
   await wait(5000);
-  check('再次刷新：新的一块在最上面，只保留一条分隔线', document.querySelectorAll('.capx-m-section').length === 3 && cardIds(document.querySelector('.capx-m-section')).length === 3 && document.querySelectorAll('.capx-m-divider').length <= 1, { sections: document.querySelectorAll('.capx-m-section').length, dividers: document.querySelectorAll('.capx-m-divider').length, first: cardIds(document.querySelector('.capx-m-section')) });
+  check('再次刷新（没有条数的浮动提示也能采全）：新的一块在最上面，只保留一条分隔线', document.querySelectorAll('.capx-m-section').length === 3 && cardIds(document.querySelector('.capx-m-section')).length === 3 && document.querySelectorAll('.capx-m-divider').length <= 1, { sections: document.querySelectorAll('.capx-m-section').length, dividers: document.querySelectorAll('.capx-m-divider').length, first: cardIds(document.querySelector('.capx-m-section')) });
 
   // 继续往下：新加载的内容接在最后一块
   const lastBefore = cardIds(document.querySelectorAll('.capx-m-section')[2]).length;

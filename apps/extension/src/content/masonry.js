@@ -219,8 +219,12 @@ export function createMasonry() {
 
   // 和 X 一样：有新推文时顶部浮出提示，不点不打扰
   let pillEl = null;
+  let flashUntil = 0;
+  // 「为你推荐」里 X 的浮动提示几乎一直在：刷新之后先安静一段时间，免得一直提示却拿不到新的
+  let quietUntil = 0;
   function updateNewPill() {
-    if (!pillEl) return;
+    if (!pillEl || Date.now() < flashUntil) return;
+    if (Date.now() < quietUntil && !newPostsCell()) { pillEl.hidden = true; return; }
     const btn = collecting ? null : (newPostsCell() || newPostsPill());
     if (!btn) { pillEl.hidden = true; return; }
     const n = (text(btn).match(/\d+/) || [''])[0];
@@ -242,27 +246,54 @@ export function createMasonry() {
     collecting = true;
     // 等正在进行的加载停下，避免它同时滚动底层页面
     for (let i = 0; i < 20 && pumping; i++) await sleep(50);
-    pillEl.hidden = true;
+    pillEl.textContent = '正在加载新推文…';
+    pillEl.disabled = true;
     setStatus('');
     const knownBefore = new Set(cards.keys());
     const fresh = [];
+    let expected = 0;
+    let dupes = 0;
+    let btn = null;
     // 记下底层 X 页面原来的位置：采集完要回到那里，否则接下来的加载要先滚过所有看过的内容
     const savedY = window.scrollY;
     const savedH = document.documentElement.scrollHeight;
     try {
       // 先回到顶部：顶部的「显示 N 帖子」一格最可靠；没有它才点浮动提示
       window.scrollTo(0, 0);
-      await sleep(400);
-      const btn = newPostsCell() || newPostsPill();
+      window.dispatchEvent(new Event('scroll'));
+      // 回到顶部后 X 才会渲染那一格「显示 N 帖子」，多等一会儿：有条数才能扫得准
+      for (let i = 0; i < 6 && !newPostsCell(); i++) await sleep(250);
+      btn = newPostsCell() || newPostsPill();
+      // X 的条数（「显示 36 帖子」）：用来决定往下扫多少条
+      expected = +((btn && text(btn).match(/\d+/)) || [0])[0];
       if (btn) btn.click();
-      await sleep(900);
-      for (let step = 0; step < 15; step++) {
-        let hitOld = false;
+      // X 点了之后要联网取新推文，通常要一两秒。等到顶部出现没见过的推文、且数量稳定下来再采，
+      // 否则会在新推文到达之前就碰到看过的内容，以为已经采完（之前每次只采到一条就是这个原因）
+      const unseenOnScreen = () => [...document.querySelectorAll(X_CONFIG.item)]
+        .map(idOfCell).filter((id) => id && !knownBefore.has(id)).length;
+      let last = -1;
+      let stableSince = 0;
+      for (let waited = 0; waited < 6000; waited += 250) {
+        await sleep(250);
+        // 浮动提示点完，X 有时会在顶部再给一格「显示 N 帖子」，也要点
+        const cell = newPostsCell();
+        if (cell) { expected = expected || +((text(cell).match(/\d+/)) || [0])[0]; cell.click(); last = -1; continue; }
+        const n = unseenOnScreen();
+        if (n !== last) { last = n; stableSince = waited; continue; }
+        if (n > 0 && waited - stableSince >= 750) break;
+      }
+      // 逐屏往下扫。「为你推荐」里 X 推送的「新」推文常常混着你已经刷到过的（推荐会重复），
+      // 而且和旧推文交错排列，所以不能碰到第一条看过的就停：按 X 给的条数扫完；没有条数时，连续 12 条都看过才停。
+      const scanned = [];
+      let knownRun = 0;
+      for (let step = 0; step < 20; step++) {
         for (const cell of document.querySelectorAll(X_CONFIG.item)) {
           if (cell.hasAttribute(HIDE_ATTR)) continue;
           const id = idOfCell(cell);
-          if (!id) continue;
-          if (knownBefore.has(id)) { hitOld = true; continue; }
+          if (!id || scanned.includes(id)) continue;
+          scanned.push(id);
+          if (knownBefore.has(id)) { knownRun++; dupes++; continue; }
+          knownRun = 0;
           if (cards.has(id) || fresh.includes(id)) continue;
           const d = extract(cell.querySelector(X_CONFIG.post));
           if (!d || (!d.media && !d.text)) continue;
@@ -271,32 +302,56 @@ export function createMasonry() {
           watchSeen(el, d.id);
           fresh.push(d.id);
         }
-        if (hitOld) break;
+        // 没有条数时：至少扫 30 条，且连续 25 条都看过才停（推荐流里新推文常排在十几条旧推文之后）
+        if (expected ? scanned.length >= expected : (scanned.length >= 30 && knownRun >= 25)) break;
         stepDown(0.8);
-        await sleep(450);
+        await sleep(300);
       }
+      // 只统计 X 那一批里的重复（扫过头的部分不算）
+      if (expected) dupes = Math.max(0, Math.min(dupes, expected - fresh.length));
+      // 诊断信息：最近一次刷新扫了多少、拿到多少（不含任何推文内容）
+      root.dataset.lastRefresh = JSON.stringify({ expected, scanned: scanned.length, fresh: fresh.length, dupes, clicked: !!btn });
     } finally {
+      pillEl.disabled = false;
+      pillEl.hidden = true;
       // 新推文插在 X 时间线顶部，把原内容往下推了一段：按页面变高的量补偿
       window.scrollTo(0, savedY + Math.max(0, document.documentElement.scrollHeight - savedH));
       window.dispatchEvent(new Event('scroll'));
       collecting = false;
     }
-    if (fresh.length) insertNewSection(fresh);
+    quietUntil = Date.now() + (fresh.length ? 30_000 : 120_000);
+    if (fresh.length) insertNewSection(fresh, dupes);
+    else flashPill(dupes ? `X 推送的 ${dupes} 条你都已经刷到过了` : '没有拿到新推文');
   }
 
-  function insertNewSection(fresh) {
+  /** 在提示的位置短暂显示一句话 */
+  function flashPill(msg) {
+    if (!pillEl) return;
+    pillEl.textContent = msg;
+    pillEl.hidden = false;
+    pillEl.disabled = true;
+    flashUntil = Date.now() + 3500;
+    setTimeout(() => { if (pillEl) { pillEl.hidden = true; pillEl.disabled = false; } }, 3500);
+  }
+
+  function insertNewSection(fresh, dupes = 0) {
     const grid = root.querySelector('.capx-m-grid');
     // 只保留最新一条分隔线
     if (divider) { divider.remove(); divider = null; }
-    const sec = makeSection(fresh);
+    // 先挂到页面上再分列：没挂上时各列高度都是 0，卡片会全部挤进第一列
+    const sec = { ids: fresh, el: h('div', { class: 'capx-m-section' }), cols: [] };
+    grid.prepend(sec.el);
+    fillSection(sec);
     sections.unshift(sec);
     order.unshift(...fresh);
-    grid.prepend(sec.el);
     const seenBelow = order.filter((id) => !fresh.includes(id) && cards.get(id)?.seen).length;
     if (seenBelow) {
       divider = h('div', { class: 'capx-m-divider' },
-        h('span', {}, `以上 ${fresh.length} 条是新的 · 下面有 ${seenBelow} 条你看过`),
+        h('span', {}, `以上 ${fresh.length} 条是新的${dupes ? ` · X 推送的另外 ${dupes} 条你已经刷到过，已去重` : ''} · 下面有 ${seenBelow} 条你看过`),
         h('button', { type: 'button', class: 'capx-m-skip', onclick: skipSeen }, '快速跳过已浏览 ↓'));
+      sec.el.after(divider);
+    } else if (dupes) {
+      divider = h('div', { class: 'capx-m-divider' }, h('span', {}, `以上 ${fresh.length} 条是新的 · X 推送的另外 ${dupes} 条你已经刷到过，已去重`));
       sec.el.after(divider);
     }
     if (countEl) countEl.textContent = `${cards.size} 条`;
