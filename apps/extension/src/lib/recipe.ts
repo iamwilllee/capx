@@ -80,6 +80,20 @@ export function ensureLocal(store: RecipeStore, host: string): Recipe {
   return r;
 }
 
+/** 换肤背景图单独存放（体积大，不放进配方存储，避免每次改配方都整块重写） */
+export function skinImageKey(recipeId: string): string {
+  return 'capxSkinImage:' + recipeId;
+}
+
+/** 更新本站本机配方的换肤取值与自定义 CSS */
+export async function updateLocalSkin(host: string, patch: { theme?: Partial<NonNullable<Recipe['theme']>>; css?: string }): Promise<void> {
+  const store = await loadStore();
+  const local = ensureLocal(store, host);
+  if (patch.theme) local.theme = { enabled: false, ...(local.theme || {}), ...patch.theme };
+  if (patch.css !== undefined) local.css = patch.css.slice(0, 20_000);
+  await saveStore(store);
+}
+
 const LEGACY_HIDE_KEY = 'capxHideRules';
 
 /** 把旧版 capxHideRules（按站点分组的隐藏规则）搬进各站点的本机配方，然后删除旧键。幂等。 */
@@ -122,6 +136,9 @@ export function shareable(recipe: Recipe): Recipe {
   }
   out.hide = out.hide?.map(({ createdAt: _c, matches: _m, ...rest }) => rest);
   if (out.hide && !out.hide.length) delete out.hide;
+  // 自定义 CSS 与本机背景图不随配方分享
+  delete out.css;
+  if (out.theme) delete out.theme.image;
   return out;
 }
 

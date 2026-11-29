@@ -69,4 +69,20 @@ t('my- 前缀保留给本机；localRecipeId', () => {
   assert.equal(localRecipeId('127.0.0.1'), 'my-127-0-0-1');
   assert.ok(localRecipeId('a'.repeat(80) + '.com').length <= 40);
 });
+t('换肤：skin / theme 校验；css 与 image 一律丢弃', () => {
+  const v = validateRecipe({ ...base, css: 'body{background:url(https://evil/?x)}',
+    theme: { enabled: true, bg: '#0B1220', surfaceAlpha: 0.7, blur: 12, font: '"PingFang SC", sans-serif', width: 800, mode: 'dark', image: 'data:x' },
+    skin: { probes: { bg: [{ selector: 'body', prop: 'background-color' }] }, accent: ['29, 155, 240'], solid: ['[role="menu"]'], nativeMode: { cookie: 'night_mode', options: { dark: '2' } } } });
+  assert.equal(v.ok, true, JSON.stringify(v));
+  assert.equal(v.recipe.css, undefined);
+  assert.equal(v.recipe.theme.image, undefined);
+  assert.equal(v.recipe.theme.bg, '#0b1220');
+  assert.deepEqual(v.recipe.skin.accent, ['29,155,240']);
+  for (const theme of [{ enabled: true, bg: 'red' }, { enabled: true, blur: 99 }, { enabled: true, width: 100 }, { enabled: true, font: 'x;}body{' }, { enabled: true, mode: 'night' }])
+    bad({ ...base, theme }, JSON.stringify(theme));
+  bad({ ...base, skin: { probes: { bg: [{ selector: 'body', prop: 'background-image' }] } } });
+  bad({ ...base, skin: { nativeMode: { cookie: 'a=b; path', options: {} } } });
+  // 只有 theme 也是合法配方（可分享的「配色方案」）
+  assert.equal(validateRecipe({ schema: 1, id: 'deep-sea', name: '深海', hosts: ['x.com'], theme: { enabled: true, bg: '#000000' } }).ok, true);
+});
 console.log(`\n${n} 组全部通过`);

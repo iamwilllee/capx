@@ -31,6 +31,7 @@ import {
 } from '../lib/hideRules';
 import { ensureHideInjected, ensureRecipeInjected, startHidePicking, probeRule, type RuleProbe } from '../lib/hideInject';
 import { Recipes } from './Recipes';
+import { Skin } from './Skin';
 import {
   type AiConfig, type Provider, DEFAULT_AI_CONFIG, PROVIDER_PRESETS,
   loadAiConfig, saveAiConfig, apiOrigin,
@@ -466,14 +467,15 @@ export function App() {
             )}
           </section>
 
-          {site && granted && <Recipes part="site" site={site} flash={flash} />}
-
           <button className="cta cta-hide" type="button" onClick={onPick} disabled={!site || !granted || picking}>
             <span className="cta-ico"><MousePointer2 {...iconProps} /></span>
             <span className="cta-label">{picking ? '准备中…' : '拾取元素隐藏'}</span>
             <Plus size={15} aria-hidden />
           </button>
           {!granted && site && <p className="hint-line">先启用本站自动隐藏，才能拾取元素。</p>}
+
+          {site && granted && <Recipes part="site" site={site} flash={flash} />}
+          {site && granted && <Skin site={site} flash={flash} />}
 
           <section className="card">
             <div className="card-head">

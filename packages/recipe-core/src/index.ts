@@ -33,6 +33,49 @@ export interface HideSpec {
   matches?: number;
 }
 
+/** 换肤的站点知识：去哪里取色、哪些弹层保持不透明、内容栏是谁、站点原生明暗怎么切 */
+export interface SkinProbe { selector: string; prop: string }
+export interface SkinSpec {
+  /** 各角色的取色点：运行时读出站点当前主题的实际颜色 */
+  probes?: Partial<Record<'bg' | 'text' | 'muted' | 'border' | 'accent', SkinProbe[]>>;
+  /** 固定算作主题色的颜色（'r,g,b'），如 X 的默认蓝 */
+  accent?: string[];
+  /** 这些弹层（菜单、对话框、悬浮卡）里的卡片永远不透明，保证可读 */
+  solid?: string[];
+  /** 内容栏（调宽度用） */
+  content?: string;
+  /** 内容栏的外层容器：调宽时解除它们的宽度限制 */
+  contentParents?: string[];
+  /** 站点原生明暗：通过站点自己的 cookie 切换 */
+  nativeMode?: { cookie: string; options: Partial<Record<'light' | 'dim' | 'dark', string>> };
+}
+
+/** 换肤的取值（你的选择）。颜色都是 #rrggbb；没填的项保持站点原样 */
+export interface Theme {
+  enabled: boolean;
+  /** 是否替换站点颜色（关掉时只改字体、宽度、背景图等） */
+  recolor?: boolean;
+  bg?: string;
+  surface?: string;
+  /** 卡片不透明度 0.2–1 */
+  surfaceAlpha?: number;
+  /** 卡片毛玻璃 0–40px（不透明度 < 1 时才生效） */
+  blur?: number;
+  text?: string;
+  muted?: string;
+  border?: string;
+  accent?: string;
+  font?: string;
+  /** 内容栏宽度 480–1200px */
+  width?: number;
+  /** 站点原生明暗 */
+  mode?: 'light' | 'dim' | 'dark';
+  /** 是否使用本机上传的背景图（图片本身只存在本机，不随配方导出） */
+  image?: boolean;
+  /** 选中的预设名，仅用于界面回显 */
+  preset?: string;
+}
+
 /** 本机自定义配方的 id 前缀：每个站点一份，存放你拾取的隐藏规则；外部配方不能用这个前缀 */
 export const LOCAL_PREFIX = 'my-';
 
@@ -74,6 +117,12 @@ export interface Recipe {
   listTitle?: string;
   /** 拾取出来的隐藏规则 */
   hide?: HideSpec[];
+  /** 换肤：站点知识 */
+  skin?: SkinSpec;
+  /** 换肤：取值 */
+  theme?: Theme;
+  /** 自定义 CSS：只存在本机配方里，导入 / 导出 / 提交都会去掉（CSS 可借 url() 外泄页面内容） */
+  css?: string;
 }
 
 export interface Follow {
@@ -102,7 +151,7 @@ export const BUILTIN_RECIPES: Recipe[] = [
     name: 'X（Twitter）',
     description: '隐藏推广推文；右侧栏常看博主名单；首页专注模式。',
     author: 'Capx',
-    version: '2',
+    version: '3',
     hosts: ['x.com', 'twitter.com'],
     item: '[data-testid="cellInnerDiv"]',
     post: 'article',
@@ -127,6 +176,23 @@ export const BUILTIN_RECIPES: Recipe[] = [
     slotAnchor: '[data-testid="SearchBox_Search_Input"]',
     focusPaths: ['/home'],
     listTitle: '常看博主',
+    skin: {
+      // 运行时取色：浅色 / 暗色 / 纯黑三种主题都能自适应
+      probes: {
+        bg: [{ selector: 'body', prop: 'background-color' }],
+        text: [{ selector: 'body', prop: 'color' }],
+        muted: [{ selector: 'article [data-testid="User-Name"] time', prop: 'color' }],
+        border: [
+          { selector: '[data-testid="primaryColumn"]', prop: 'border-left-color' },
+          { selector: '[data-testid="sidebarColumn"] form[role="search"] [data-testid="SearchBox_Search_Input_label"]', prop: 'border-bottom-color' },
+        ],
+        accent: [{ selector: '[data-testid="tweetText"] a', prop: 'color' }],
+      },
+      accent: ['29,155,240'],
+      solid: ['[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-testid="HoverCard"]', '[data-testid="Dropdown"]', '[data-testid="sheetDialog"]'],
+      content: '[data-testid="primaryColumn"]',
+      nativeMode: { cookie: 'night_mode', options: { light: '0', dim: '1', dark: '2' } },
+    },
     profile: {
       path: '^/([A-Za-z0-9_]{1,15})/?$',
       reserved: ['home', 'explore', 'notifications', 'messages', 'i', 'settings', 'search', 'compose', 'login', 'logout', 'signup', 'tos', 'privacy', 'about', 'jobs', 'hashtag', 'intent', 'share'],
@@ -312,7 +378,20 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
     if (list.length) out.hide = list;
   }
 
-  if (!out.item && !out.hide?.length && !out.hideBlocks?.length) return bad('配方至少要有 item、hide 或 hideBlocks 之一');
+  if (r.skin != null) {
+    const sk = validateSkin(r.skin);
+    if (typeof sk === 'string') return bad(sk);
+    out.skin = sk;
+  }
+  if (r.theme != null) {
+    const th = validateTheme(r.theme);
+    if (typeof th === 'string') return bad(th);
+    out.theme = th;
+  }
+  // 注意：css 字段故意不在白名单里，外部配方带的 CSS 一律丢弃
+
+  if (!out.item && !out.hide?.length && !out.hideBlocks?.length && !out.skin && !out.theme)
+    return bad('配方至少要有 item、hide、hideBlocks、skin 或 theme 之一');
   return { ok: true, recipe: out };
 }
 
@@ -345,6 +424,85 @@ export interface MarketEntry {
   version?: string;
   hosts: string[];
   installs?: number;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const RGB_KEY = /^\d{1,3},\d{1,3},\d{1,3}$/;
+const COLOR_PROPS = ['background-color', 'color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'fill'];
+export const SAFE_FONT = /^[\w\s,'"\-\u3040-\u30ff\u3400-\u9fff]{1,120}$/;
+
+function validateSkin(raw: any): SkinSpec | string {
+  if (!raw || typeof raw !== 'object') return 'skin 不合法';
+  const out: SkinSpec = {};
+  if (raw.probes != null) {
+    if (typeof raw.probes !== 'object') return 'skin.probes 不合法';
+    out.probes = {};
+    for (const role of ['bg', 'text', 'muted', 'border', 'accent'] as const) {
+      const list = raw.probes[role];
+      if (list == null) continue;
+      if (!Array.isArray(list) || list.length > 6) return `skin.probes.${role} 最多 6 个`;
+      const probes: SkinProbe[] = [];
+      for (const p of list) {
+        const sel = validSelector(p?.selector);
+        if (!sel || !COLOR_PROPS.includes(p?.prop)) return `skin.probes.${role} 不合法`;
+        probes.push({ selector: sel, prop: p.prop });
+      }
+      out.probes[role] = probes;
+    }
+  }
+  if (raw.accent != null) {
+    if (!Array.isArray(raw.accent) || raw.accent.length > 6 || !raw.accent.every((k: unknown) => typeof k === 'string' && RGB_KEY.test(k.replace(/\s/g, ''))))
+      return 'skin.accent 需为 r,g,b 列表';
+    out.accent = raw.accent.map((k: string) => k.replace(/\s/g, ''));
+  }
+  const solid = selList(raw.solid, 12); if (!solid) return 'skin.solid 不合法';
+  if (solid.length) out.solid = solid;
+  if (raw.content != null) { const c = validSelector(raw.content); if (!c) return 'skin.content 不合法'; out.content = c; }
+  const parents = selList(raw.contentParents, 6); if (!parents) return 'skin.contentParents 不合法';
+  if (parents.length) out.contentParents = parents;
+  if (raw.nativeMode != null) {
+    const nm = raw.nativeMode;
+    if (typeof nm?.cookie !== 'string' || !/^[\w-]{1,40}$/.test(nm.cookie) || !nm.options || typeof nm.options !== 'object') return 'skin.nativeMode 不合法';
+    const options: Partial<Record<'light' | 'dim' | 'dark', string>> = {};
+    for (const k of ['light', 'dim', 'dark'] as const) {
+      const v = nm.options[k];
+      if (v == null) continue;
+      if (typeof v !== 'string' || !/^[\w-]{1,20}$/.test(v)) return 'skin.nativeMode.options 不合法';
+      options[k] = v;
+    }
+    out.nativeMode = { cookie: nm.cookie, options };
+  }
+  return out;
+}
+
+function validateTheme(raw: any): Theme | string {
+  if (!raw || typeof raw !== 'object') return 'theme 不合法';
+  const out: Theme = { enabled: raw.enabled === true };
+  for (const k of ['bg', 'surface', 'text', 'muted', 'border', 'accent'] as const) {
+    if (raw[k] == null || raw[k] === '') continue;
+    if (typeof raw[k] !== 'string' || !HEX.test(raw[k])) return `theme.${k} 需为 #rrggbb`;
+    out[k] = raw[k].toLowerCase();
+  }
+  const num = (k: 'surfaceAlpha' | 'blur' | 'width', min: number, max: number) => {
+    if (raw[k] == null) return null;
+    if (typeof raw[k] !== 'number' || !Number.isFinite(raw[k]) || raw[k] < min || raw[k] > max) return `theme.${k} 需在 ${min}–${max} 之间`;
+    out[k] = raw[k];
+    return null;
+  };
+  const e = num('surfaceAlpha', 0.2, 1) || num('blur', 0, 40) || num('width', 480, 1200);
+  if (e) return e;
+  if (raw.font != null && raw.font !== '') {
+    if (typeof raw.font !== 'string' || !SAFE_FONT.test(raw.font)) return 'theme.font 含不允许的字符';
+    out.font = raw.font;
+  }
+  if (raw.mode != null) {
+    if (!['light', 'dim', 'dark'].includes(raw.mode)) return 'theme.mode 不合法';
+    out.mode = raw.mode;
+  }
+  if (raw.recolor === false) out.recolor = false;
+  const preset = str(raw.preset, 30); if (preset) out.preset = preset;
+  // image 不接受外部值：背景图只能是你本机上传的
+  return out;
 }
 
 /** 本机自定义配方的 id：my-<域名> */

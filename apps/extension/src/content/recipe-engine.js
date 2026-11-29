@@ -3,7 +3,8 @@
 // 原则：只读已渲染的 DOM，不请求页面的任何接口；隐藏只加一个属性，可随时还原；
 // 页面是 SPA 时用 MutationObserver 反复校准，每次校准都幂等。
 
-import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../lib/recipe';
+import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, localRecipeId, skinImageKey } from '../lib/recipe';
+import { createSkin } from './skin.js';
 
 (() => {
   if (window.__capxRecipeEngine) return;
@@ -18,6 +19,11 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
   let timer = null;
   let scheduled = false;
   let store = null;
+  const skinApi = createSkin();
+  /** 换肤上下文：{ skin（站点知识，可能为空对象）, theme（含 css / image） }；没有启用换肤时为 null */
+  let skinCtx = null;
+  let lastSkinAt = 0;
+  let imageCache = { key: '', url: '' };
 
   // ---------- DOM 小工具 ----------
   function h(tag, props = {}, ...children) {
@@ -326,6 +332,53 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
         console.warn('[capx] recipe error', inst.recipe.id, e);
       }
     }
+    // 换肤：站点会不断插入新的样式规则和节点，节流后重新校准（内部有签名比较，没变化时很便宜）
+    if (skinCtx && Date.now() - lastSkinAt > 250) {
+      lastSkinAt = Date.now();
+      try { skinApi.apply(skinCtx.skin, skinCtx.theme); } catch (e) { console.warn('[capx] skin error', e); }
+    }
+  }
+
+  // ---------- 站点原生明暗（站点自己的 cookie，如 X 的 night_mode） ----------
+  function applyNativeMode(recipe, theme) {
+    const nm = recipe && recipe.skin && recipe.skin.nativeMode;
+    if (!nm || !theme || !theme.enabled || !theme.mode) return;
+    const want = nm.options[theme.mode];
+    if (!want) return;
+    const cur = (document.cookie.match(new RegExp('(?:^|; )' + nm.cookie + '=([^;]*)')) || [])[1];
+    if (cur === want) return;
+    // 防止站点把 cookie 改回去导致无限刷新：同一个值 30 秒内只尝试一次
+    const guardKey = 'capx-native-mode';
+    try {
+      const last = JSON.parse(sessionStorage.getItem(guardKey) || 'null');
+      if (last && last.want === want && Date.now() - last.at < 30_000) return;
+      sessionStorage.setItem(guardKey, JSON.stringify({ want, at: Date.now() }));
+    } catch { /* sessionStorage 不可用时只设置，不刷新 */ return; }
+    const host = location.hostname.toLowerCase();
+    const base = recipe.hosts.find((h) => host === h || host.endsWith('.' + h)) || host;
+    document.cookie = `${nm.cookie}=${want}; domain=.${base}; path=/; max-age=31536000; secure; samesite=lax`;
+    location.reload();
+  }
+
+  async function loadImage(recipeId) {
+    const key = skinImageKey(recipeId);
+    if (imageCache.key === key && imageCache.url) return imageCache.url;
+    const r = await chrome.storage.local.get(key);
+    const url = typeof r[key] === 'string' && r[key].startsWith('data:image/') ? r[key] : '';
+    imageCache = { key, url };
+    return url;
+  }
+
+  /** 读取本站的换肤设置：取值在本机配方里，站点知识来自带 skin 的配方 */
+  async function buildSkinCtx(recipes) {
+    const localId = localRecipeId(location.hostname);
+    const local = recipes.find((r) => r.id === localId);
+    const theme = local && local.theme;
+    if (!theme || !theme.enabled) return null;
+    const skinRecipe = recipes.find((r) => r.skin && stateOf(store, r.id).enabled);
+    applyNativeMode(skinRecipe, theme);
+    const image = theme.image ? await loadImage(localId) : '';
+    return { skin: (skinRecipe && skinRecipe.skin) || {}, theme: { ...theme, image, css: local.css || '' } };
   }
 
   function schedule() {
@@ -354,7 +407,11 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
     store = await loadStore();
     const prev = new Map(active.map((a) => [a.recipe.id, a]));
     const next = [];
-    for (const recipe of recipesForHost(store, location.hostname)) {
+    const hereRecipes = recipesForHost(store, location.hostname);
+    skinCtx = await buildSkinCtx(hereRecipes);
+    lastSkinAt = 0;
+    if (!skinCtx) skinApi.remove();
+    for (const recipe of hereRecipes) {
       const st = stateOf(store, recipe.id);
       if (!st.enabled) continue;
       // 只含隐藏规则的配方由 hide.js 应用，引擎不用为它监听 DOM
@@ -370,7 +427,7 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
     if (active.length) document.documentElement.setAttribute('data-capx-recipes', active.map((a) => a.recipe.id).join(','));
     else document.documentElement.removeAttribute('data-capx-recipes');
 
-    if (!active.length) {
+    if (!active.length && !skinCtx) {
       if (observer) { observer.disconnect(); observer = null; }
       if (timer) { clearInterval(timer); timer = null; }
       return;
@@ -385,7 +442,10 @@ import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf } from '../l
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[RECIPES_KEY]) void reload();
+    if (area !== 'local') return;
+    const imgKey = skinImageKey(localRecipeId(location.hostname));
+    if (changes[imgKey]) imageCache = { key: '', url: '' };
+    if (changes[RECIPES_KEY] || changes[imgKey]) void reload();
   });
 
   chrome.runtime.onMessage.addListener((msg, _s, sendResponse) => {

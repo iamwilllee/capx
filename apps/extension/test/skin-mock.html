@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>换肤 · 模拟页</title>
+<!-- 模拟 X 的颜色写法：原子化 class + 行内样式。用法：pnpm build 后在 apps/extension 目录起服务，打开 /test/skin-mock.html，底部应全部 PASS -->
+<style>
+  .bg { background-color: rgb(255, 255, 255); }
+  .bd { border-left: 1px solid rgb(239, 243, 244); }
+  .btn { background-color: rgb(15, 20, 25); color: rgb(255, 255, 255); }
+  .blue { color: rgb(29, 155, 240); }
+  .sticky { background-color: rgba(255, 255, 255, 0.85); }
+  .inner600 { max-width: 600px; }
+  #col { max-width: 600px; }
+</style>
+<body style="background-color: rgb(255, 255, 255); color: rgb(15, 20, 25);">
+<div id="col" class="bg bd" data-testid="primaryColumn" style="width:600px">
+  <div id="sticky" class="sticky">tabs</div>
+  <div id="nested" class="bg inner600">
+    <article><span data-testid="User-Name"><time id="time" style="color: rgb(83, 100, 113);">1h</time></span>
+      <div data-testid="tweetText">hello <a id="link" class="blue" href="#">link</a></div></article>
+  </div>
+  <button id="btn" class="btn">发帖</button>
+</div>
+<div id="card" class="bg">sidebar card</div>
+<div role="dialog"><div id="dlg" class="bg">menu</div></div>
+<pre id="out"></pre>
+<script>
+const store = {};
+const listeners = [];
+window.chrome = {
+  storage: { local: {
+    async get(d) { if (typeof d === 'string') return d in store ? { [d]: store[d] } : {}; return { ...d, ...JSON.parse(JSON.stringify(store)) }; },
+    async set(o) { const ch = {}; for (const k in o) { store[k] = JSON.parse(JSON.stringify(o[k])); ch[k] = { newValue: o[k] }; } listeners.forEach((f) => f(ch, 'local')); },
+  }, onChanged: { addListener: (f) => listeners.push(f) } },
+  runtime: { onMessage: { addListener() {} } },
+};
+const skinRecipe = { schema: 1, id: 'skin-test', name: 'skin', hosts: ['127.0.0.1'], skin: {
+  probes: { bg: [{ selector: 'body', prop: 'background-color' }], text: [{ selector: 'body', prop: 'color' }],
+    muted: [{ selector: 'article [data-testid="User-Name"] time', prop: 'color' }],
+    border: [{ selector: '[data-testid="primaryColumn"]', prop: 'border-left-color' }],
+    accent: [{ selector: '[data-testid="tweetText"] a', prop: 'color' }] },
+  solid: ['[role="dialog"]'], content: '[data-testid="primaryColumn"]' } };
+const theme = { enabled: true, bg: '#0b1220', surface: '#121b2f', surfaceAlpha: 0.7, blur: 10, text: '#e6edf7', muted: '#8a9ab5', border: '#22304d', accent: '#ff6600', width: 800, font: 'Georgia, serif' };
+const local = (t, css = '') => ({ schema: 1, id: 'my-127-0-0-1', name: 'local', hosts: ['127.0.0.1'], theme: t, css });
+store.capxRecipes = { installed: [skinRecipe, local(theme, '#col { outline: 3px solid rgb(1, 2, 3); }')], state: {} };
+</script>
+<script src="../.output/chrome-mv3/content-scripts/recipe.js"></script>
+<script>
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const cs = (id, p) => getComputedStyle(document.getElementById(id)).getPropertyValue(p);
+const results = [];
+const check = (name, ok, got) => { results.push((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  got=' + got)); document.getElementById('out').textContent = results.join('\n'); };
+(async () => {
+  await wait(600);
+  check('内容栏里写死原宽的内层也跟着放开', Math.round(document.getElementById('nested').getBoundingClientRect().width) === 800, document.getElementById('nested').getBoundingClientRect().width);
+  check('body 背景换成主题背景', cs('col', 'width') === '800px' && getComputedStyle(document.body).backgroundColor === 'rgb(11, 18, 32)', getComputedStyle(document.body).backgroundColor);
+  check('最外层背景块成为半透明卡片', cs('col', 'background-color') === 'rgba(18, 27, 47, 0.7)', cs('col', 'background-color'));
+  check('卡片带毛玻璃', /blur\(10px\)/.test(cs('col', 'backdrop-filter')), cs('col', 'backdrop-filter'));
+  check('嵌套的同色背景变透明', cs('nested', 'background-color') === 'rgba(0, 0, 0, 0)', cs('nested', 'background-color'));
+  check('侧栏独立卡片也是卡片', cs('card', 'background-color') === 'rgba(18, 27, 47, 0.7)', cs('card', 'background-color'));
+  check('弹层里的卡片保持不透明', cs('dlg', 'background-color') === 'rgb(18, 27, 47)', cs('dlg', 'background-color'));
+  check('半透明的置顶栏保留透明度', cs('sticky', 'background-color') === 'rgba(18, 27, 47, 0.85)', cs('sticky', 'background-color'));
+  check('正文色（继承自 body）', cs('nested', 'color') === 'rgb(230, 237, 247)', cs('nested', 'color'));
+  check('次要文字（行内样式）', cs('time', 'color') === 'rgb(138, 154, 181)', cs('time', 'color'));
+  check('边框色', cs('col', 'border-left-color') === 'rgb(34, 48, 77)', cs('col', 'border-left-color'));
+  check('主题色（链接）', cs('link', 'color') === 'rgb(255, 102, 0)', cs('link', 'color'));
+  check('反色按钮：底色=正文色、字=背景色', cs('btn', 'background-color') === 'rgb(230, 237, 247)' && cs('btn', 'color') === 'rgb(11, 18, 32)', cs('btn', 'background-color') + ' / ' + cs('btn', 'color'));
+  check('字体', /Georgia/.test(cs('time', 'font-family')), cs('time', 'font-family'));
+  check('自定义 CSS 生效', cs('col', 'outline-color') === 'rgb(1, 2, 3)', cs('col', 'outline-color'));
+
+  // 只换字体与宽度、不换色
+  await chrome.storage.local.set({ capxRecipes: { installed: [skinRecipe, local({ enabled: true, recolor: false, width: 700 })], state: {} } });
+  await wait(600);
+  check('关闭换色：颜色还原、宽度仍生效', cs('nested', 'background-color') === 'rgb(255, 255, 255)' && cs('col', 'width') === '700px', cs('nested', 'background-color') + ' ' + cs('col', 'width'));
+
+  // 关闭换肤：完全还原
+  await chrome.storage.local.set({ capxRecipes: { installed: [skinRecipe, local({ ...theme, enabled: false })], state: {} } });
+  await wait(600);
+  check('关闭换肤：完全还原', !document.getElementById('capx-skin-style') && !document.querySelector('[data-capx-surface]') && cs('col', 'width') === '600px' && cs('time', 'color') === 'rgb(83, 100, 113)', cs('col', 'width'));
+  document.getElementById('out').textContent += '\nDONE';
+})();
+</script>
