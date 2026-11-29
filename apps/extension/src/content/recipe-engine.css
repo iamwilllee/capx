@@ -69,7 +69,7 @@
 #capx-masonry * { box-sizing: border-box; }
 .capx-m-rail {
   flex: 0 0 72px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0;
-  background: var(--capx-m-card); border-right: 1px solid rgba(128,128,128,.2); overflow-y: auto;
+  background: var(--capx-m-solid, #fff); border-right: 1px solid rgba(128,128,128,.2); overflow-y: auto;
 }
 .capx-m-rail-item {
   width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
@@ -80,13 +80,22 @@
 .capx-m-rail-item.on svg { filter: drop-shadow(0 0 0 currentColor); }
 .capx-m-rail-post {
   margin-top: 8px; font-size: 20px; font-weight: 700;
-  background: var(--capx-m-fg, #0f1419); color: var(--capx-m-card, #fff);
+  background: var(--capx-m-fg, #0f1419); color: var(--capx-m-solid, #fff);
 }
 .capx-m-rail-post:hover { background: var(--capx-m-fg, #0f1419); opacity: .85; }
 .capx-m-main { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
 .capx-m-bar {
   position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 14px;
-  padding: 10px 20px; background: var(--capx-m-card); border-bottom: 1px solid rgba(128,128,128,.2);
+  padding: 10px 20px; background: var(--capx-m-solid, #fff); border-bottom: 1px solid rgba(128,128,128,.2);
+}
+.capx-m-refresh {
+  position: relative; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: inherit; white-space: nowrap;
+  background: rgba(128,128,128,.12); border: 0; border-radius: 999px; padding: 6px 14px;
+}
+.capx-m-refresh:hover { background: rgba(128,128,128,.2); }
+.capx-m-refresh.has-new { background: rgb(29,155,240); color: #fff; }
+.capx-m-refresh.has-new::after {
+  content: ''; position: absolute; top: 4px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #fff;
 }
 .capx-m-tabs { display: flex; gap: 6px; }
 .capx-m-tab {

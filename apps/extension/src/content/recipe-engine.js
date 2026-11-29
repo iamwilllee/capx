@@ -335,16 +335,16 @@ import { createMasonry } from './masonry.js';
         console.warn('[capx] recipe error', inst.recipe.id, e);
       }
     }
-    const xInst = active.find((a) => a.recipe.id === 'x');
-    try {
-      if (xInst && xInst.st.masonry && !masonry.userStopped) { if (masonry.on) masonry.tick(); else masonry.start(); }
-      else if (masonry.on) masonry.stop();
-    } catch (e) { console.warn('[capx] masonry error', e); }
     // 换肤：站点会不断插入新的样式规则和节点，节流后重新校准（内部有签名比较，没变化时很便宜）
     if (skinCtx && Date.now() - lastSkinAt > 250) {
       lastSkinAt = Date.now();
       try { skinApi.apply(skinCtx.skin, skinCtx.theme); } catch (e) { console.warn('[capx] skin error', e); }
     }
+    const xInst = active.find((a) => a.recipe.id === 'x');
+    try {
+      if (xInst && xInst.st.masonry && !masonry.userStopped) { if (masonry.on) masonry.tick(); else masonry.start(); }
+      else if (masonry.on) masonry.stop();
+    } catch (e) { console.warn('[capx] masonry error', e); }
   }
 
   // ---------- 站点原生明暗（站点自己的 cookie，如 X 的 night_mode） ----------

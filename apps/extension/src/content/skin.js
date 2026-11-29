@@ -250,6 +250,8 @@ export function createSkin() {
     const solidSel = (skin.solid || []).join(', ');
     const keep = new Set();
     for (const n of set) {
+      // Capx 自己的界面（瀑布流、名单卡片）不参与站点的卡片标记
+      if (n.closest('#capx-masonry, .capx-r-widget')) continue;
       let p = n.parentElement;
       let nested = false;
       while (p && p !== document.body) { if (set.has(p)) { nested = true; break; } p = p.parentElement; }

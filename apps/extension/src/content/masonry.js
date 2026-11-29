@@ -22,6 +22,13 @@ const RAIL = 72;
 const MAX_CARDS = 400;
 const HIDE_ATTR = 'data-capx-r-hide';
 
+/** 去掉透明度：顶栏和图标栏必须不透明，否则滚动的卡片会透出来 */
+function opaque(color, fallback) {
+  const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+))?\)/.exec(color || '');
+  if (!m || m[4] === '0') return fallback;
+  return `rgb(${m[1]}, ${m[2]}, ${m[3]})`;
+}
+
 function text(el) {
   return el ? (el.textContent || '').trim() : '';
 }
@@ -142,6 +149,39 @@ export function createMasonry() {
     window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
+  /** X 时间线顶部的「显示 N 帖子」那一格（没有推文、只有一个按钮） */
+  function newPostsCell() {
+    for (const cell of document.querySelectorAll(X_CONFIG.item)) {
+      if (cell.querySelector('article')) break;
+      const btn = cell.querySelector('button');
+      if (btn && /\d/.test(text(btn))) return btn;
+    }
+    return null;
+  }
+  /** X 浮在顶部的「查看新帖子」提示 */
+  function newPostsPill() {
+    return document.querySelector('[data-testid="primaryColumn"] [data-testid="pillLabel"]')?.closest('button')
+      || [...document.querySelectorAll('[data-testid="primaryColumn"] button[aria-label]')].find((b) => /新的帖子|new post/i.test(b.getAttribute('aria-label') || ''))
+      || null;
+  }
+
+  let refreshEl = null;
+  function updateRefreshHint() {
+    if (!refreshEl) return;
+    const has = !!(newPostsCell() || newPostsPill());
+    refreshEl.classList.toggle('has-new', has);
+    refreshEl.title = has ? '有新推文，点击加载' : '刷新时间线';
+  }
+
+  /** 刷新：有「显示 N 帖子」就点它，否则点 X 的主页按钮（X 自己的刷新方式），然后从头采集 */
+  function refresh() {
+    window.scrollTo(0, 0);
+    const btn = newPostsCell() || newPostsPill();
+    if (btn) btn.click();
+    else document.querySelector('a[data-testid="AppTabBar_Home_Link"]')?.click();
+    reset();
+  }
+
   /** 切换时间线（推荐 / 关注）后清空重来 */
   function reset() {
     cards.clear();
@@ -167,7 +207,8 @@ export function createMasonry() {
         class: 'capx-m-rail-item' + (href === '/home' ? ' on' : ''), href, title: label, 'aria-label': label,
         onclick: (e) => {
           e.preventDefault();
-          if (href === '/home') { scroller.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          // 已在顶部再点「主页」= 刷新，和 X 的习惯一致
+          if (href === '/home') { if (scroller.scrollTop < 10) refresh(); else scroller.scrollTo({ top: 0, behavior: 'smooth' }); return; }
           openPost(href);
         },
       }, svg.cloneNode(true)));
@@ -241,17 +282,7 @@ export function createMasonry() {
 
   function mount() {
     if (root) return;
-    const bodyCs = getComputedStyle(document.body);
-    const col = document.querySelector('[data-testid="primaryColumn"]');
-    const colBg = col ? getComputedStyle(col).backgroundColor : '';
-    const cardBg = colBg && colBg !== 'rgba(0, 0, 0, 0)' ? colBg : bodyCs.backgroundColor;
-    countEl = h('span', { class: 'capx-m-count-label' }, '0 条');
-    // 覆盖层的底：沿用页面背景（换肤的背景图也一起带上）
-    root = h('div', { id: 'capx-masonry', style: {
-      '--capx-m-card': cardBg, '--capx-m-fg': bodyCs.color,
-      backgroundColor: bodyCs.backgroundColor === 'rgba(0, 0, 0, 0)' ? '#fff' : bodyCs.backgroundColor,
-      backgroundImage: bodyCs.backgroundImage, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed',
-    } },
+    root = h('div', { id: 'capx-masonry' },
       h('div', { class: 'capx-m-main' },
         h('div', { class: 'capx-m-bar' },
           (tabsEl = h('div', { class: 'capx-m-tabs' })),
@@ -260,6 +291,7 @@ export function createMasonry() {
             const q = e.target.querySelector('input').value.trim();
             if (q) openPost(X_CONFIG.searchPath(q));
           } }, h('input', { type: 'search', placeholder: '搜索 X', 'aria-label': '搜索 X' })),
+          (refreshEl = h('button', { type: 'button', class: 'capx-m-refresh', title: '刷新时间线', 'aria-label': '刷新', onclick: refresh }, '↻ 刷新')),
           countEl,
           h('button', { type: 'button', class: 'capx-m-exit', title: '本次关闭瀑布流；在弹窗里关掉开关可彻底停用', onclick: () => stop(true) }, '回到原样')),
         h('div', { class: 'capx-m-grid' })));
@@ -267,12 +299,32 @@ export function createMasonry() {
     // 搜索框里打字时，不让 X 的快捷键（j/k/n…）吃掉按键
     root.querySelector('.capx-m-search input').addEventListener('keydown', (e) => e.stopPropagation());
     document.documentElement.appendChild(root);
+    syncColors();
     scroller = root.querySelector('.capx-m-main');
     scroller.addEventListener('scroll', maybeLoadMore, { passive: true });
     renderTabs();
     resizeObs = new ResizeObserver(() => layoutBox());
     resizeObs.observe(document.documentElement);
     layoutBox();
+  }
+
+  // 颜色写进单独的 <style>，不写行内样式：换肤会按行内颜色改写元素，写在行内会被它误伤
+  let varsEl = null;
+  let varsText = '';
+  function syncColors() {
+    const bodyCs = getComputedStyle(document.body);
+    const col = document.querySelector('[data-testid="primaryColumn"]');
+    const colBg = col ? getComputedStyle(col).backgroundColor : '';
+    const solid = opaque(colBg, opaque(bodyCs.backgroundColor, '#ffffff'));
+    // 卡片：沿用主栏颜色（换肤半透明时保留透明度，可透出背景图），完全透明时用不透明色
+    const card = /rgba\([^)]*,\s*0\)/.test(colBg) || !colBg ? solid : colBg;
+    const bg = opaque(bodyCs.backgroundColor, solid);
+    const img = bodyCs.backgroundImage && bodyCs.backgroundImage !== 'none' ? bodyCs.backgroundImage : 'none';
+    const next = `#capx-masonry{--capx-m-card:${card};--capx-m-solid:${solid};--capx-m-fg:${bodyCs.color};background:${bg} ${img} center / cover fixed no-repeat;}`;
+    if (next === varsText) return;
+    varsText = next;
+    if (!varsEl || !varsEl.isConnected) { varsEl = document.createElement('style'); varsEl.id = 'capx-masonry-vars'; document.documentElement.appendChild(varsEl); }
+    varsEl.textContent = next;
   }
 
   /** 每次引擎校准时调用：处理路由（进出首页）、采集新推文、按需加载 */
@@ -282,7 +334,9 @@ export function createMasonry() {
     mount();
     if (hiddenForNav) { hiddenForNav = false; }
     show();
+    syncColors();
     if (harvest() && tabsEl && !tabsEl.childElementCount) renderTabs();
+    updateRefreshHint();
     maybeLoadMore();
   }
 
@@ -297,7 +351,8 @@ export function createMasonry() {
     on = false;
     document.documentElement.removeAttribute('data-capx-masonry');
     if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
-    if (root) { root.remove(); root = null; scroller = null; tabsEl = null; }
+    if (root) { root.remove(); root = null; scroller = null; tabsEl = null; refreshEl = null; }
+    if (varsEl) { varsEl.remove(); varsEl = null; varsText = ''; }
     cols = []; colCount = 0; cards.clear(); order.length = 0;
     if (userExit) window.scrollTo(0, 0);
     stopped = userExit;
