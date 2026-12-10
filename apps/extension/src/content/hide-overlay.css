@@ -162,6 +162,27 @@
   accent-color: #a78bfa;
   cursor: pointer;
 }
+/* AI 改造预览：取消勾选项半透明，没命中的给出警示 */
+.capx-hide-list-row.ai.off { opacity: .48; }
+.capx-hide-list-meta.miss { color: var(--capx-warn); }
+.capx-hide-more { margin-top: 2px; }
+.capx-hide-more > summary {
+  font-size: 11px;
+  color: var(--capx-text-3);
+  cursor: pointer;
+  list-style: none;
+}
+.capx-hide-more > summary::-webkit-details-marker { display: none; }
+.capx-hide-more > summary::before { content: '▸ '; color: #a78bfa; }
+.capx-hide-more[open] > summary::before { content: '▾ '; }
+.capx-hide-card-code.ai-preview {
+  display: block;
+  margin-top: 4px;
+  max-height: 76px;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: var(--capx-text-3);
+}
 [data-capx-ai-on] {
   outline: 3px solid #a78bfa !important;
   outline-offset: 2px;

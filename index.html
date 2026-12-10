@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Capx — 把不想要的，从页面上抹掉</title>
-<meta name="description" content="Chrome 扩展：截图前先消除干扰内容，或让讨厌的元素从本站永久消失。纯本地，按站授权，可选 AI 智能识别。">
+<meta name="description" content="Chrome 扩展：截图前先消除干扰内容；或把常去的网站改成你想要的样子——删掉、换肤、加东西。纯本地，按站授权，可选用自己的 Key 让 AI 增删改。">
 <link rel="icon" href="public/icon/128.png">
 <style>
 :root {
@@ -371,21 +371,21 @@ button { font-family: inherit; }
           </ul>
         </article>
         <article class="feature" style="--fc: var(--orange)">
-          <h3><em>隐藏</em> · 标记一次，长期生效</h3>
-          <p>按站授权后，点一下元素就立刻从页面消失。保存成规则后，以后打开这个网站它都自动隐藏。</p>
+          <h3><em>改造</em> · 标记一次，长期生效</h3>
+          <p>按站授权后，点一下元素就立刻从页面消失；换配色、调宽度、加一块自己的内容也行。保存以后打开这个网站自动重放。</p>
           <ul>
             <li>连续多选，点错随时撤销</li>
             <li>规则显示真实匹配状态</li>
-            <li>支持 Shadow DOM，可临时禁用</li>
+            <li>支持 Shadow DOM，可一键全部关闭</li>
           </ul>
         </article>
         <article class="feature" style="--fc: var(--violet)">
-          <h3><em>AI</em> · 少点很多下</h3>
-          <p>点一个元素找出所有同类的；或让启发式扫描把疑似广告和悬浮层框出来。都不联网。</p>
+          <h3><em>AI</em> · 说一句话帮你改</h3>
+          <p>「去掉右栏推荐」「整页换暗色」「右栏放个时钟」。先在页面上预览，你确认了才保存。不填 Key 也能用本地的找同类和扫描。</p>
           <ul>
-            <li>找同类：按结构匹配同构元素</li>
-            <li>智能扫描：按特征打分找干扰</li>
-            <li>可选：用你自己的 Key 做语义分析</li>
+            <li>找同类 / 扫描干扰：纯本地，不联网</li>
+            <li>增删改四种动作：删、样式、替换、插入</li>
+            <li>用你自己的 Key，效果先预览后保存</li>
           </ul>
         </article>
       </div>
@@ -398,8 +398,8 @@ button { font-family: inherit; }
       <p class="sub">不用注册，不用配置。装好之后，你想处理的那个页面就是入口。</p>
       <div class="steps">
         <div class="step"><span class="n">01</span><h3>点图标</h3><p>在想处理的页面点 Capx 图标，或者按 Alt + Shift + X，控制条就出现在页面顶部。</p></div>
-        <div class="step"><span class="n">02</span><h3>点内容</h3><p>截图模式下点一下消除，隐藏模式下点一下标记。可以连续点多个，错了随时撤销。</p></div>
-        <div class="step"><span class="n">03</span><h3>截图或保存</h3><p>要图片就截取导出；要永久隐藏就点保存。截图退出后页面自动复原。</p></div>
+        <div class="step"><span class="n">02</span><h3>点内容</h3><p>截图模式下点一下消除，本站改造模式下点一下标记。可以连续点多个，错了随时撤销。</p></div>
+        <div class="step"><span class="n">03</span><h3>截图或保存</h3><p>要图片就截取导出；要长期生效就点保存。截图退出后页面自动复原，改造只在你要改的那个站点生效。</p></div>
       </div>
     </div>
   </section>
@@ -412,20 +412,20 @@ button { font-family: inherit; }
         <div class="flow-box ok">
           <h3>默认 · 永远在本机</h3>
           <div class="flow-row"><b>截图与历史</b><span>存在你的浏览器</span></div>
-          <div class="flow-row"><b>隐藏规则</b><span>按域名存本机</span></div>
-          <div class="flow-row"><b>找同类 / 智能扫描</b><span>纯本地计算</span></div>
+          <div class="flow-row"><b>隐藏与改造规则</b><span>按域名存本机</span></div>
+          <div class="flow-row"><b>找同类 / 扫描干扰</b><span>纯本地计算</span></div>
           <div class="flow-row"><b>浏览记录与 Cookie</b><span>不读取、不发送</span></div>
         </div>
         <div class="flow-divider"><span>只有主动开启才联网</span></div>
         <div class="flow-box opt">
-          <h3>可选 · AI 分析</h3>
+          <h3>可选 · AI 改造</h3>
           <div class="flow-row"><b>前提条件</b><span>自己填 Key + 主动点按钮</span></div>
-          <div class="flow-row"><b>发送内容</b><span>元素标签、class、文字片段</span></div>
+          <div class="flow-row"><b>发送内容</b><span>元素标签、class、文字片段、你那句话</span></div>
           <div class="flow-row"><b>发送给谁</b><span>你选的服务商，直连</span></div>
           <div class="flow-row"><b>API Key</b><span>只存本机，不经中间服务器</span></div>
         </div>
       </div>
-      <div class="privacy-note">不填 Key、不点「AI 分析」，Capx 就完全不联网。想彻底关掉，清空 Key 即可。完整说明见隐私政策。</div>
+      <div class="privacy-note">不填 Key、不点「让 AI 改造」，Capx 就完全不联网。AI 生成的改动只存本机，且必须你确认后才保存；不满意可以逐条撤销或一键全部还原。完整说明见隐私政策。</div>
     </div>
   </section>
 
@@ -435,7 +435,7 @@ button { font-family: inherit; }
       <div class="faq">
         <details><summary>截图之后，页面会变吗？</summary><p>不会。消除只是临时的，导出截图后页面会 100% 还原，连元素原本的 style 属性都会恢复原样。按 Esc 也能随时退出还原。</p></details>
         <details><summary>隐藏规则会在什么时候生效？</summary><p>你授权过的站点，每次页面加载时隐藏脚本都会自动运行并应用规则。不需要再点 Capx 图标。网站改版导致规则失效时，弹窗里会显示匹配数为 0，重新拾取一次即可。</p></details>
-        <details><summary>安装时会申请所有网站权限吗？</summary><p>不会。安装时只有截图所需的 activeTab 等基础权限。隐藏功能要用到「按站授权」：你点「启用本站」并同意后，才拿到那一个站点的权限。AI 分析也只在保存 API 配置时单独请求对应域名。</p></details>
+        <details><summary>安装时会申请所有网站权限吗？</summary><p>不会。安装时只有截图所需的 activeTab 等基础权限。改造功能要用到「按站授权」：你点「启用本站」并同意后，才拿到那一个站点的权限。AI 改造也只在保存 API 配置时单独请求对应域名。</p></details>
         <details><summary>能把某个元素恢复回来吗？</summary><p>能。在弹窗的「本站规则」里可以临时禁用单条规则，或者直接删除。删除并刷新后，元素就恢复了。</p></details>
       </div>
     </div>

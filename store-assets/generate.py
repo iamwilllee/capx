@@ -169,8 +169,8 @@ def trash_icon(d, cx, cy, color, s=9):
 def gen_hero():
     im, d = canvas(1280, 800)
     brand(d, 64, 50)
-    d.text((64 + 52, 92), '先消除，再截取  ·  点一下，永久隐藏', font=font(13), fill=TEXT3)
-    heading(d, 64, 150, '一个插件，两种干净', '截图：擦掉不想要的，截完自动复原    ｜    隐藏：标记一次，以后打开就清爽')
+    d.text((64 + 52, 92), '先消除，再截取  ·  把常去的网站改成你想要的样子', font=font(13), fill=TEXT3)
+    heading(d, 64, 150, '一个插件，两种干净', '截图：擦掉不想要的，截完自动复原    ｜    改造：删、换肤、加内容，以后打开都生效')
     # 双卡片
     y = 300
     ch = 340
@@ -189,15 +189,15 @@ def gen_hero():
     rrect(d, [x2, y, x2 + cw, y + ch], 16, fill=SURFACE, outline=ORANGE_D, width=1)
     rrect(d, [x2 + 26, y + 26, x2 + 70, y + 70], 12, fill=ORANGE)
     d.text((x2 + 48, y + 48), '2', font=font(20, True), fill=BG, anchor='mm')
-    d.text((x2 + 88, y + 30), '隐藏元素', font=font(24, True), fill=TEXT)
-    d.text((x2 + 88, y + 62), '按站授权 · 点击即隐 · 刷新依然生效', font=font(13), fill=TEXT2)
+    d.text((x2 + 88, y + 30), '本站改造', font=font(24, True), fill=TEXT)
+    d.text((x2 + 88, y + 62), '删 / 换肤 / 加内容 · 刷新依然生效', font=font(13), fill=TEXT2)
     browser_mock(d, [x2 + 26, y + 104, x2 + cw - 26, y + ch - 26], ORANGE, hide_blocks=True)
     # 底部三条特性
     fy = 686
     feats = [
         ('零联网 · 纯本地', '规则与截图都只存在本机', CYAN),
         ('截图只需 activeTab', '安装时不索要任何网站权限', CYAN),
-        ('隐藏按站授权', '同意哪个站点，就只管那个站点', ORANGE),
+        ('改造按站授权', '同意哪个站点，就只管那个站点', ORANGE),
     ]
     fx = 64
     for title, desc, accent in feats:
@@ -222,7 +222,7 @@ def gen_capture():
     step_card(d, [846, 580, 1216, 700], 3, '点击即消除', 'display:none 真实退出布局，自动复原', CYAN)
     im.save(os.path.join(OUT, '02-capture.png'))
 
-# ================= 3. 隐藏元素流程 =================
+# ================= 3. 本站改造流程 =================
 def gen_hide():
     im, d = canvas(1280, 800)
     brand(d, 64, 50, ORANGE)
@@ -235,47 +235,59 @@ def gen_hide():
     step_card(d, [846, 580, 1216, 700], 3, '保存一次', '刷新、下次打开都自动隐藏', ORANGE)
     im.save(os.path.join(OUT, '03-hide.png'))
 
-# ================= 4. 批量隐藏工具条 =================
+# ================= 4. AI 改造：说一句话 =================
 def gen_batch():
+    VIOLET = (167, 139, 250)
     im, d = canvas(1280, 800)
-    brand(d, 64, 50, ORANGE)
-    heading(d, 64, 150, '连续点，一次保存',
-            '点到的元素立刻从页面消失；顶部实时计数，错了随时撤销', ORANGE)
-    # 工具条 mock
-    bx, by, bw, bh = 64, 300, 1152, 62
-    rrect(d, [bx, by, bx + bw, by + bh], 12, fill=SURFACE, outline=ORANGE, width=1)
-    d.text((bx + 20, by + 20), '隐藏元素', font=font(16, True), fill=ORANGE)
-    d.text((bx + 120, by + 22), '已隐藏 3 项 / 4 个元素 · 可继续点击', font=font(14), fill=TEXT2)
-    # 按钮
-    def btn(x, label, primary=False):
-        w = tw(d, label, font(13, True))[0] + 28
-        rrect(d, [x, by + 13, x + w, by + 49], 8,
-              fill=ORANGE if primary else SURFACE2, outline=ORANGE if primary else LINE)
-        d.text((x + w / 2, by + 31), label, font=font(13, True),
-               fill=BG if primary else TEXT2, anchor='mm')
-        return w
-    x = bx + 660
-    for lab, pri in [('明细', False), ('撤销', False), ('保存 3 项', True), ('清空', False), ('退出', False)]:
-        x += btn(x, lab, pri) + 12
-    # 明细卡片
-    cx, cy = 200, 400
-    rrect(d, [cx, cy, cx + 880, cy + 330], 16, fill=SURFACE, outline=LINE, width=1)
-    d.text((cx + 28, cy + 24), '本次已隐藏 3 项', font=font(22, True), fill=TEXT)
-    d.text((cx + 28, cy + 58), '这些元素已从页面消失。点 × 可恢复某一项；点「保存」后永久生效。', font=font(13), fill=TEXT2)
+    brand(d, 64, 50, VIOLET)
+    heading(d, 64, 150, '不想动手？说一句话让 AI 改',
+            '填你自己的 API Key（可选）：删、改样式、替换、插入——先预览，你确认了才保存', VIOLET)
+    # 左侧：页面被改造后的样子
+    browser_mock(d, [64, 300, 660, 740], VIOLET, hide_blocks=True)
+    d.text((84, 762), '↑ 效果先显示在页面上，不满意当场就能看出来', font=font(13), fill=TEXT3)
+    # 右侧：预览确认卡片
+    cx, cy, cw2, ch2 = 700, 282, 516, 470
+    rrect(d, [cx, cy, cx + cw2, cy + ch2], 16, fill=SURFACE, outline=LINE, width=1)
+    d.text((cx + 26, cy + 22), 'AI 改造预览 · 3 项', font=font(20, True), fill=TEXT)
+    d.text((cx + 26, cy + 54), '「去掉推荐、右栏放个时钟、整页暗色」的效果已显示在页面上',
+           font=font(12), fill=TEXT2)
     rows = [
-        ('div.card.ad-banner', '广告横幅 · 1 个元素', False),
-        ('#sponsored-sidebar', '侧边推荐 · 2 个元素', True),
-        ('div.notice-login', '登录提示 · 1 个元素', False),
+        ('删除 · div.rightrail', '去掉右栏推荐 · 影响 1 处', False),
+        ('替换 · aside.sidebar', '右栏换成时钟 · 影响 1 处', False),
+        ('改样式 · html', '整页换暗色 · 影响 1 处', True),
     ]
-    ry = cy + 100
-    for sel, meta, multi in rows:
-        rrect(d, [cx + 28, ry, cx + 852, ry + 58], 10, fill=BG2,
-              outline=ORANGE if multi else LINE, width=1)
-        d.text((cx + 44, ry + 9), sel, font=font(13, True), fill=CYAN)
-        d.text((cx + 44, ry + 32), meta + (' · 影响多个元素' if multi else ''), font=font(11), fill=ORANGE if multi else TEXT3)
-        d.text((cx + 830, ry + 28), '×', font=font(20), fill=TEXT3, anchor='mm')
-        ry += 68
-    im.save(os.path.join(OUT, '04-batch.png'))
+    ry = cy + 84
+    for sel, meta, open_code in rows:
+        rrect(d, [cx + 26, ry, cx + cw2 - 26, ry + 62], 10, fill=BG2, outline=LINE, width=1)
+        d.rectangle([cx + 38, ry + 14, cx + 50, ry + 26], outline=VIOLET, width=2)   # 勾选框
+        d.line([cx + 41, ry + 20, cx + 44, ry + 24], fill=VIOLET, width=2)
+        d.line([cx + 44, ry + 24, cx + 49, ry + 15], fill=VIOLET, width=2)
+        d.text((cx + 64, ry + 12), sel, font=font(13, True), fill=CYAN)
+        d.text((cx + 64, ry + 36), meta, font=font(11), fill=TEXT3)
+        if open_code:
+            tx, ty = cx + cw2 - 48, ry + 16
+            d.polygon([(tx, ty), (tx + 12, ty), (tx + 6, ty + 8)], fill=VIOLET)
+        ry += 70
+    # 展开的代码预览
+    rrect(d, [cx + 40, ry, cx + cw2 - 40, ry + 92], 8, fill=(11, 15, 21), outline=LINE, width=1)
+    code = ['html { filter: invert(0.92) hue-rotate(180deg); }',
+            '--capx-bg: #0d1117;  --capx-text: #e6e9ef;',
+            '.card { background: #16202c; border-radius: 12px; }']
+    for i, ln in enumerate(code):
+        d.text((cx + 56, ry + 14 + i * 26), ln, font=font(12), fill=(126, 200, 227))
+    ry += 112
+    # 底部按钮
+    def abtn(x, label, primary=False, w=None):
+        ww = w or (tw(d, label, font(13, True))[0] + 34)
+        rrect(d, [x, ry, x + ww, ry + 40], 9,
+              fill=VIOLET if primary else SURFACE2, outline=VIOLET if primary else LINE)
+        d.text((x + ww / 2, ry + 20), label, font=font(13, True),
+               fill=BG if primary else TEXT2, anchor='mm')
+        return ww
+    abtn(cx + 26, '取消还原', False, 130)
+    abtn(cx + 168, '保存改造', True, 150)
+    d.text((cx + 334, ry + 20), '可逐条撤销，可一键关闭', font=font(12), fill=TEXT3, anchor='lm')
+    im.save(os.path.join(OUT, '04-ai.png'))
 
 # ================= 5. 规则管理 + 诊断 =================
 def gen_rules():
@@ -292,7 +304,7 @@ def gen_rules():
     d.text((px + 168, py + 41), '截图', font=font(14), fill=TEXT3, anchor='mm')
     rrect(d, [px + 316, py + 24, px + pw - 28, py + 58], 8,
           fill=(38, 30, 26), outline=ORANGE, width=1)
-    d.text((px + 476, py + 41), '隐藏元素', font=font(14, True), fill=ORANGE, anchor='mm')
+    d.text((px + 476, py + 41), '本站改造', font=font(14, True), fill=ORANGE, anchor='mm')
     # 本站状态
     d.text((px + 24, py + 84), '本站自动隐藏', font=font(14, True), fill=TEXT2)
     rrect(d, [px + 24, py + 110, px + pw - 24, py + 156], 10, fill=BG2, outline=ORANGE_D, width=1)
@@ -321,8 +333,8 @@ def gen_rules():
 def gen_promo_small():
     im, d = canvas(440, 280)
     brand(d, 24, 20, CYAN, scale=0.7)
-    d.text((24, 78), '截图 + 永久隐藏', font=font(21, True), fill=TEXT)
-    d.text((24, 110), '擦掉再截，或点一下永久隐藏', font=font(11), fill=TEXT2)
+    d.text((24, 78), '截图 + 改造网页', font=font(21, True), fill=TEXT)
+    d.text((24, 110), '擦掉再截；点一下删掉、换肤、加内容', font=font(11), fill=TEXT2)
     browser_mock(d, [24, 142, 416, 258], ORANGE, hide_blocks=True, compact=True)
     im.save(os.path.join(OUT, '06-promo-small.png'))
 
@@ -330,8 +342,8 @@ def gen_promo_small():
 def gen_promo_large():
     im, d = canvas(1400, 560)
     brand(d, 60, 46)
-    d.text((60, 112), '截图 + 永久隐藏，一个插件搞定', font=font(34, True), fill=TEXT)
-    d.text((60, 158), '临时擦掉再截，截完自动复原    ｜    标记一次，以后打开就自动隐藏', font=font(15), fill=TEXT2)
+    d.text((60, 112), '截图 + 把网页改成你想要的样子', font=font(34, True), fill=TEXT)
+    d.text((60, 158), '临时擦掉再截，截完自动复原    ｜    删掉、换肤、加内容，以后打开都生效', font=font(15), fill=TEXT2)
     # 左块
     x, y, w, h = 60, 212, 620, 312
     rrect(d, [x, y, x + w, y + h], 14, fill=SURFACE, outline=CYAN_DIM, width=1)
@@ -340,7 +352,7 @@ def gen_promo_large():
     # 右块
     x2 = 720
     rrect(d, [x2, y, x2 + w, y + h], 14, fill=SURFACE, outline=ORANGE_D, width=1)
-    d.text((x2 + 24, y + 20), '隐藏元素', font=font(20, True), fill=ORANGE)
+    d.text((x2 + 24, y + 20), '本站改造', font=font(20, True), fill=ORANGE)
     browser_mock(d, [x2 + 24, y + 54, x2 + w - 24, y + h - 22], ORANGE, hide_blocks=True)
     im.save(os.path.join(OUT, '07-promo-large.png'))
 

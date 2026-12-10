@@ -1,8 +1,9 @@
 // 扩展侧：配方存储（chrome.storage）与配方市场客户端。
 // 类型、校验、内置配方来自 @capx/recipe-core（与市场站点共用同一份校验）。
 import {
-  type Recipe, type RecipeState, type MarketEntry, type HideSpec,
+  type Recipe, type RecipeState, type MarketEntry, type HideSpec, type EditSpec,
   BUILTIN_RECIPES, DEFAULT_STATE, isBuiltin, isLocal, localRecipeId, validateRecipe, hostMatches,
+  validateEdit, MAX_EDITS,
 } from '@capx/recipe-core';
 
 export * from '@capx/recipe-core';
@@ -94,6 +95,69 @@ export async function updateLocalSkin(host: string, patch: { theme?: Partial<Non
   await saveStore(store);
 }
 
+// ---------- 编辑规则（删 / 改 / 替 / 插），只存本机配方 ----------
+
+export function newEditId(): string {
+  return `e_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export async function editsForHost(host: string): Promise<EditSpec[]> {
+  const store = await loadStore();
+  const id = localRecipeId(host);
+  const local = store.installed.find((x) => x.id === id);
+  // 与隐藏规则一致：停用本站配方时，它的改造也不再生效
+  if (!local || !stateOf(store, id).enabled) return [];
+  return local.edits || [];
+}
+
+/** 追加编辑规则；同 action+selector+内容 视为重复，跳过 */
+export async function addEdits(host: string, list: EditSpec[]): Promise<number> {
+  const store = await loadStore();
+  const local = ensureLocal(store, host);
+  if (!local.edits) local.edits = [];
+  let added = 0;
+  for (const raw of list) {
+    if (local.edits.length >= MAX_EDITS) break;
+    const v = validateEdit(raw);
+    if (!v.ok) continue;
+    const e = v.edit;
+    const dup = local.edits.some((x) =>
+      x.action === e.action && x.selector === e.selector && x.css === e.css && x.html === e.html);
+    if (dup) continue;
+    local.edits.push(e);
+    added++;
+  }
+  if (added) {
+    // 停用过的本机配方，新保存的改造应当立即生效
+    if (store.state[local.id]) store.state[local.id]!.enabled = true;
+    await saveStore(store);
+  }
+  return added;
+}
+
+export async function removeEdit(host: string, id: string): Promise<void> {
+  const store = await loadStore();
+  const local = ensureLocal(store, host);
+  local.edits = (local.edits || []).filter((e) => e.id !== id);
+  await saveStore(store);
+}
+
+export async function setEditEnabled(host: string, id: string, enabled: boolean): Promise<void> {
+  const store = await loadStore();
+  const local = ensureLocal(store, host);
+  const e = (local.edits || []).find((x) => x.id === id);
+  if (!e) return;
+  e.enabled = enabled;
+  await saveStore(store);
+}
+
+export async function clearEdits(host: string): Promise<void> {
+  const store = await loadStore();
+  const local = ensureLocal(store, host);
+  local.edits = [];
+  await saveStore(store);
+}
+
 const LEGACY_HIDE_KEY = 'capxHideRules';
 
 /** 把旧版 capxHideRules（按站点分组的隐藏规则）搬进各站点的本机配方，然后删除旧键。幂等。 */
@@ -136,8 +200,9 @@ export function shareable(recipe: Recipe): Recipe {
   }
   out.hide = out.hide?.map(({ createdAt: _c, matches: _m, ...rest }) => rest);
   if (out.hide && !out.hide.length) delete out.hide;
-  // 自定义 CSS 与本机背景图不随配方分享
+  // 自定义 CSS、编辑规则与本机背景图不随配方分享（edits 可含任意代码）
   delete out.css;
+  delete out.edits;
   if (out.theme) delete out.theme.image;
   return out;
 }

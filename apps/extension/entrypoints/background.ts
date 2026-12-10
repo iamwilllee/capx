@@ -3,7 +3,7 @@
 // 负责 captureVisibleTab（必须在 extension 上下文调用）、下载，以及原图缓存（IndexedDB，供弹窗复制）。
 import { defineBackground } from 'wxt/utils/define-background';
 import { ensureHideInjected } from '../src/lib/hideInject';
-import { callLlm, loadAiConfig } from '../src/lib/aiConfig';
+import { callLlm, callLlmEdit, loadAiConfig } from '../src/lib/aiConfig';
 import { MARKET_ORIGIN, migrateLegacyHideRules } from '../src/lib/recipe';
 
 /** 动态注册脚本的稳定 id（origin 含特殊字符，做安全化） */
@@ -136,8 +136,13 @@ export default defineBackground(() => {
         const cfg = await loadAiConfig();
         if (!cfg.apiKey) { sendResponse({ ok: false, error: '请先在弹窗里填写 API Key' }); return; }
         try {
-          const decisions = await callLlm(cfg, msg.nodes || []);
-          sendResponse({ ok: true, decisions });
+          if (msg.mode === 'edit') {
+            const out = await callLlmEdit(cfg, msg.nodes || [], String(msg.instruction || ''));
+            sendResponse({ ok: true, edits: out.edits, note: out.note });
+          } else {
+            const decisions = await callLlm(cfg, msg.nodes || []);
+            sendResponse({ ok: true, decisions });
+          }
         } catch (e: any) {
           sendResponse({ ok: false, error: e?.message || 'AI 请求失败' });
         }

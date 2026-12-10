@@ -33,6 +33,40 @@ export interface HideSpec {
   matches?: number;
 }
 
+/**
+ * 一条「页面编辑」：删除 / 改样式 / 替换 / 插入。
+ * 手动拾取的隐藏是 action='remove' 的特例；AI 可以产出全部四种。
+ * 与 HideSpec 并存：HideSpec 是历史数据，edits 是新的统一模型。
+ */
+export type EditAction = 'remove' | 'style' | 'replace' | 'insert';
+
+export interface EditSpec {
+  id: string;
+  action: EditAction;
+  /** 目标选择器；style 作用于整页时可省略 */
+  selector?: string;
+  scope?: 'light' | 'shadow';
+  /** 人类可读描述，用于列表 */
+  label: string;
+  /** AI 给出的理由；手动创建时为空 */
+  reason?: string;
+  /** action='style'：CSS 文本 */
+  css?: string;
+  /** action='replace' / 'insert'：HTML 片段 */
+  html?: string;
+  /** action='insert'：插到目标之前还是之后（默认 after） */
+  position?: 'before' | 'after' | 'prepend' | 'append';
+  /** 元素标签 + 文本锚点，选择器失效时兜底 */
+  tag?: string;
+  anchor?: string;
+  enabled?: boolean;
+  createdAt?: number;
+  /** 创建时命中的元素数 */
+  matches?: number;
+  /** 来源：手动拾取 / 本地算法 / AI */
+  origin?: 'manual' | 'local' | 'ai';
+}
+
 /** 换肤的站点知识：去哪里取色、哪些弹层保持不透明、内容栏是谁、站点原生明暗怎么切 */
 export interface SkinProbe { selector: string; prop: string }
 export interface SkinSpec {
@@ -119,6 +153,8 @@ export interface Recipe {
   listTitle?: string;
   /** 拾取出来的隐藏规则 */
   hide?: HideSpec[];
+  /** 统一编辑规则（删/改/替/插）。只存本机配方，导入导出与提交都会剥离 */
+  edits?: EditSpec[];
   /** 换肤：站点知识 */
   skin?: SkinSpec;
   /** 换肤：取值 */
@@ -394,11 +430,99 @@ export function validateRecipe(raw: unknown, opts: ValidateOptions = {}): Valida
     if (typeof th === 'string') return bad(th);
     out.theme = th;
   }
-  // 注意：css 字段故意不在白名单里，外部配方带的 CSS 一律丢弃
+  // 注意：css 与 edits 字段故意不在白名单里。
+  // edits 可含任意 HTML/JS/CSS，外部配方一律丢弃，只允许本机创建。
 
   if (!out.item && !out.hide?.length && !out.hideBlocks?.length && !out.skin && !out.theme)
     return bad('配方至少要有 item、hide、hideBlocks、skin 或 theme 之一');
   return { ok: true, recipe: out };
+}
+
+// ---------- 编辑规则（只在本机创建，不参与外部配方校验） ----------
+export const MAX_EDITS = 100;
+const MAX_CODE = 20000;
+
+/** 截断而非拒绝：这些字段只是给人看的标签，AI 写的长说明不该让整条规则作废 */
+function clip(v: unknown, max: number): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim();
+  return t ? t.slice(0, max) : undefined;
+}
+
+/**
+ * 校验一条本机编辑规则。与 validateRecipe 分开：
+ * edits 允许任意代码，因此永远不能来自导入 / 市场，只能由本机手动或 AI 产出。
+ */
+export function validateEdit(raw: unknown): { ok: true; edit: EditSpec } | { ok: false; error: string } {
+  const bad = (error: string) => ({ ok: false as const, error });
+  if (!raw || typeof raw !== 'object') return bad('编辑规则不合法');
+  const e = raw as Record<string, unknown>;
+
+  const id = typeof e.id === 'string' && /^[\w-]{1,40}$/.test(e.id) ? e.id : null;
+  if (!id) return bad('编辑规则 id 不合法');
+  const action = e.action;
+  if (action !== 'remove' && action !== 'style' && action !== 'replace' && action !== 'insert')
+    return bad('未知的编辑动作');
+  const label = clip(e.label, 80);
+  if (!label) return bad('编辑规则缺少描述');
+
+  const out: EditSpec = { id, action, label };
+
+  // style 可以作用于整页（无 selector）；其余动作必须有目标
+  if (e.selector != null) {
+    const sel = validSelector(e.selector);
+    if (!sel) return bad('编辑规则的选择器不合法');
+    out.selector = sel;
+  } else if (action !== 'style') {
+    return bad('该动作必须指定目标元素');
+  }
+  // scope 写错意味着规则找错树、永远不会命中，必须报错而不是悄悄丢掉（与 hide 规则一致）
+  if (e.scope != null && e.scope !== 'light' && e.scope !== 'shadow') return bad('编辑规则的 scope 只能是 light / shadow');
+  if (e.scope === 'light' || e.scope === 'shadow') out.scope = e.scope;
+
+  if (action === 'style') {
+    const css = typeof e.css === 'string' ? e.css : '';
+    if (!css.trim()) return bad('样式内容为空');
+    if (css.length > MAX_CODE) return bad('样式内容过长');
+    out.css = css;
+  }
+  if (action === 'replace' || action === 'insert') {
+    const html = typeof e.html === 'string' ? e.html : '';
+    if (!html.trim()) return bad('内容为空');
+    if (html.length > MAX_CODE) return bad('内容过长');
+    out.html = html;
+  }
+  if (action === 'insert') {
+    const p = e.position;
+    out.position = p === 'before' || p === 'prepend' || p === 'append' ? p : 'after';
+  }
+
+  if (e.reason != null) { const s = clip(e.reason, 80); if (s) out.reason = s; }
+  if (e.tag != null && typeof e.tag === 'string' && /^[a-z][a-z0-9-]{0,30}$/i.test(e.tag)) out.tag = e.tag.toLowerCase();
+  if (e.anchor != null) { const a = clip(e.anchor, 60); if (a) out.anchor = a; }
+  if (e.enabled === false) out.enabled = false;
+  if (typeof e.createdAt === 'number' && Number.isFinite(e.createdAt)) out.createdAt = e.createdAt;
+  if (typeof e.matches === 'number' && Number.isFinite(e.matches)) out.matches = Math.max(0, Math.floor(e.matches));
+  if (e.origin === 'manual' || e.origin === 'local' || e.origin === 'ai') out.origin = e.origin;
+
+  return { ok: true, edit: out };
+}
+
+/** 把旧的隐藏规则转成统一编辑规则（向后兼容，不改动原数据） */
+export function hideToEdit(h: HideSpec): EditSpec {
+  return {
+    id: h.id,
+    action: 'remove',
+    selector: h.selector,
+    scope: h.scope,
+    label: h.label,
+    tag: h.tag,
+    anchor: h.anchor,
+    enabled: h.enabled,
+    createdAt: h.createdAt,
+    matches: h.matches,
+    origin: 'manual',
+  };
 }
 
 

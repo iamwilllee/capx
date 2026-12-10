@@ -31,7 +31,7 @@ import {
 } from '../lib/hideRules';
 import { disableSite, originCovers, ensureHideInjected, ensureRecipeInjected, startHidePicking, probeRule, type RuleProbe } from '../lib/hideInject';
 import { Recipes } from './Recipes';
-import { MARKET_ORIGIN } from '../lib/recipe';
+import { MARKET_ORIGIN, editsForHost, removeEdit, setEditEnabled, clearEdits, type EditSpec } from '../lib/recipe';
 import { Skin } from './Skin';
 import {
   type AiConfig, type Provider, DEFAULT_AI_CONFIG, PROVIDER_PRESETS,
@@ -74,6 +74,10 @@ export function App() {
   // AI 助手
   const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
   const [showAiSettings, setShowAiSettings] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [editsOff, setEditsOff] = useState(false);
+  const [edits, setEdits] = useState<EditSpec[]>([]);
+  const [editInfo, setEditInfo] = useState<{ applied: number; paused?: number; error?: string | null } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => {
@@ -103,10 +107,19 @@ export function App() {
     setHistory(store.capxHistory || []);
   }, []);
 
+  /** 问页面：当前有多少改造真的生效了、有没有被站点顶掉 */
+  const refreshEditStatus = useCallback(async (tabId: number) => {
+    try {
+      const r = await browser.tabs.sendMessage(tabId, { type: 'capx:edit-status' });
+      if (r?.ok) { setEditsOff(!!r.off); setEditInfo({ applied: r.applied || 0, paused: r.paused || 0, error: r.error || null }); }
+    } catch { setEditInfo(null); }   // 页面没注入，说不了状态
+  }, []);
+
   const refreshRules = useCallback(async (host: string) => {
     const list = await getRulesForHost(host);
     setRules(list);
     setAllRules(await getAllRules());
+    setEdits(await editsForHost(host));
     return list;
   }, []);
 
@@ -140,9 +153,10 @@ export function App() {
       if (ok) {
         try { await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' }); } catch { /* ignore */ }
         void probeRules(s.tabId, list);
+        void refreshEditStatus(s.tabId);
       }
     } catch { setSite(null); }
-  }, [refreshRules, probeRules]);
+  }, [refreshRules, probeRules, refreshEditStatus]);
 
   useEffect(() => {
     loadSettings().then(setSettings);
@@ -241,7 +255,7 @@ export function App() {
     window.close();
   };
 
-  // ---------- AI 助手 ----------
+  // ---------- 本地智能识别（不联网） ----------
   const runAi = async (type: 'similar' | 'scan' | 'llm') => {
     if (!site || !granted) { flash('请先启用本站自动隐藏', true); return; }
     if (type === 'llm' && !aiConfig.apiKey) {
@@ -259,6 +273,38 @@ export function App() {
     } catch (e: any) {
       setAiBusy(false);
       flash('启动 AI 失败：' + (e?.message || '未知错误'), true);
+    }
+  };
+
+  // ---------- AI 改造：一句话 → 增删改 ----------
+  const runAiEdit = async () => {
+    if (!site || !granted) { flash('请先启用本站改造', true); return; }
+    if (!aiConfig.apiKey) { setShowAiSettings(true); flash('请先填写 API Key', true); return; }
+    const text = aiPrompt.trim();
+    if (!text) { flash('先说说你想怎么改这个页面', true); return; }
+    setAiBusy(true);
+    const injected = await ensureHideInjected(site.tabId);
+    if (!injected.ok) { setAiBusy(false); flash(injected.error || '注入失败', true); return; }
+    try {
+      await browser.tabs.sendMessage(site.tabId, { type: 'capx:ai-edit', instruction: text });
+      setAiBusy(false);
+      window.close();
+    } catch (e: any) {
+      setAiBusy(false);
+      flash('启动失败：' + (e?.message || '未知错误'), true);
+    }
+  };
+
+  const toggleEditsOff = async () => {
+    if (!site) return;
+    const next = !editsOff;
+    try {
+      await browser.tabs.sendMessage(site.tabId, { type: 'capx:edit-off', off: next });
+      setEditsOff(next);
+      if (!next) void refreshEditStatus(site.tabId);
+      flash(next ? '已关闭本站全部改造，页面恢复原样' : '已恢复本站改造');
+    } catch {
+      flash('当前页面未注入，刷新后再试', true);
     }
   };
 
@@ -487,14 +533,34 @@ export function App() {
 
           <section className="card">
             <div className="card-head">
-              <h2 className="card-title">AI 智能消除</h2>
+              <h2 className="card-title">智能识别</h2>
+              <span className="site-host">纯本地</span>
+            </div>
+            <div className="ai-actions">
+              <button className="ai-btn" type="button" disabled={!granted || aiBusy} onClick={() => runAi('similar')}>
+                <Wand2 size={14} aria-hidden />
+                <span>找同类</span>
+                <small>点一个，找出所有同构元素</small>
+              </button>
+              <button className="ai-btn" type="button" disabled={!granted || aiBusy} onClick={() => runAi('scan')}>
+                <Sparkles size={14} aria-hidden />
+                <span>扫描干扰</span>
+                <small>按特征找出疑似广告/推荐</small>
+              </button>
+            </div>
+            <p className="rule-hint">不联网、不需要 Key。结果先高亮预览，勾选后才隐藏。</p>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <h2 className="card-title">AI 改造</h2>
               <button className="link" type="button" onClick={() => setShowAiSettings((v) => !v)}>
                 {showAiSettings ? '收起设置' : 'API 设置'}
               </button>
             </div>
             {showAiSettings && (
               <div className="ai-settings">
-                <p className="site-desc">AI 分析用你自己的 API Key， Key 只存本机、不经过我们服务器。需授权对应 API 域名才能联网。</p>
+                <p className="site-desc">用你自己的 API Key，Key 只存本机、不经过我们服务器。需授权对应 API 域名才能联网。</p>
                 <Row label="服务商">
                   <select
                     className="sel-input"
@@ -528,25 +594,90 @@ export function App() {
                 <button className="grant-btn" type="button" onClick={saveAi}>保存 AI 配置</button>
               </div>
             )}
-            <div className="ai-actions">
-              <button className="ai-btn" type="button" disabled={!granted || aiBusy} onClick={() => runAi('similar')}>
-                <Wand2 size={14} aria-hidden />
-                <span>找同类</span>
-                <small>点一个，找出所有同构元素</small>
-              </button>
-              <button className="ai-btn" type="button" disabled={!granted || aiBusy} onClick={() => runAi('scan')}>
-                <Sparkles size={14} aria-hidden />
-                <span>智能扫描</span>
-                <small>按特征找出疑似广告/推荐</small>
-              </button>
-              <button className="ai-btn" type="button" disabled={!granted || aiBusy || !aiConfig.apiKey} onClick={() => runAi('llm')}>
-                <Bot size={14} aria-hidden />
-                <span>AI 分析</span>
-                <small>用大模型理解页面语义</small>
-              </button>
-            </div>
-            <p className="rule-hint">前两项纯本地；AI 分析用你自己的 Key（{aiConfig.apiKey ? '已配置' : '未配置'}）。结果先高亮预览，勾选后才隐藏。</p>
+            <p className="site-desc">说一句话，AI 帮你删、改、加。效果先在页面上预览，确认后才保存。</p>
+            <textarea
+              className="ai-prompt"
+              value={aiPrompt}
+              rows={3}
+              placeholder={'例如：\n把右栏换成一个时钟\n整页换成暗色、字号大一点\n去掉右栏的推荐关注'}
+              aria-label="改造要求"
+              onChange={(e) => setAiPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void runAiEdit(); }
+              }}
+            />
+            <button className="grant-btn" type="button" disabled={!granted || aiBusy || !aiConfig.apiKey} onClick={runAiEdit}>
+              <Bot size={14} aria-hidden /> {aiBusy ? '处理中…' : '让 AI 改造'}
+            </button>
+            {!aiConfig.apiKey && <p className="rule-hint">先在「API 设置」里填 Key 才能用。不填也能手动拾取和换肤。</p>}
+            {aiConfig.apiKey && <p className="rule-hint">AI 会生成代码注入页面。不满意可在下方逐条撤销，或一键关闭全部改造。</p>}
           </section>
+
+          {edits.length > 0 && (
+            <section className="card">
+              <div className="card-head">
+                <h2 className="card-title">本站改造</h2>
+                <span className="head-actions">
+                  <button className="link" type="button" onClick={toggleEditsOff}>
+                    {editsOff ? '恢复改造' : '全部关闭'}
+                  </button>
+                  <button className="link" type="button" onClick={async () => {
+                    if (!site) return;
+                    await clearEdits(site.host);
+                    await refreshRules(site.host);
+                    void refreshEditStatus(site.tabId);
+                    flash('本站改造已清空');
+                  }}>清空</button>
+                </span>
+              </div>
+              <div className="rule-list">
+                {edits.map((e) => (
+                  <div key={e.id} className={'rule-item' + (e.enabled === false ? ' off' : '')}>
+                    <button className="rule-power" type="button"
+                      title={e.enabled === false ? '启用' : '临时禁用'}
+                      aria-label={e.enabled === false ? '启用' : '临时禁用'}
+                      onClick={async () => {
+                        if (!site) return;
+                        await setEditEnabled(site.host, e.id, e.enabled === false);
+                        await refreshRules(site.host);
+                        void refreshEditStatus(site.tabId);
+                      }}>
+                      {e.enabled === false ? <ShieldOff size={13} aria-hidden /> : <ShieldCheck size={13} aria-hidden />}
+                    </button>
+                    <div className="rule-main">
+                      <code className="rule-selector" title={e.selector || '整页样式'}>
+                        {{ remove: '删除', style: '改样式', replace: '替换', insert: '插入' }[e.action]} · {e.selector || '整页'}
+                      </code>
+                      <span className="rule-meta">
+                        {e.reason || e.label}{e.origin === 'ai' ? ' · AI' : ''}{e.enabled === false ? ' · 已禁用' : ''}
+                      </span>
+                    </div>
+                    <button className="rule-del" type="button" title="删除并还原" aria-label="删除并还原"
+                      onClick={async () => {
+                        if (!site) return;
+                        await removeEdit(site.host, e.id);
+                        await refreshRules(site.host);
+                        void refreshEditStatus(site.tabId);
+                        flash('已删除，对应改动已还原');
+                      }}>
+                      <Trash2 size={13} aria-hidden />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {editInfo && (
+                <p className={'rule-hint' + (editInfo.error ? ' warn' : '')}>
+                  {editsOff
+                    ? '当前已全部关闭，页面是原样。点「恢复改造」重新生效。'
+                    : `页面上生效 ${editInfo.applied} 处${editInfo.paused ? ` · ${editInfo.paused} 条被页面顶掉已暂停` : ''}`}
+                  {editInfo.error ? ` · ${editInfo.error}` : ''}
+                </p>
+              )}
+              {!editInfo && edits.length > 0 && (
+                <p className="rule-hint">当前页面未注入，看不到实际生效情况。刷新页面后再打开弹窗。</p>
+              )}
+            </section>
+          )}
 
           <section className="card">
             <div className="card-head">

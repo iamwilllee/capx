@@ -4,9 +4,10 @@
 // 最后一次性保存为永久规则。未保存就退出则全部还原。
 
 import { addHideRule, getRulesForHost, newRuleId } from '../lib/hideRules';
-import { RECIPES_KEY } from '../lib/recipe';
+import { RECIPES_KEY, addEdits, newEditId } from '../lib/recipe';
 import { buildRuleSelector, queryAllScoped, makeAnchor, findByAnchor } from '../lib/selector';
 import { findSimilar, scanNoise, buildSkeleton, dedupeNested } from '../lib/aiLocal';
+import { applyEdits, watchEdits, previewEdits, setEditsOff, editsStatus } from './edit-engine';
 
 const state = {
   host: location.hostname,
@@ -306,6 +307,156 @@ async function startLlm() {
   state.aiMode = 'llm';
   state.aiCandidates = dedupeNested(cands);
   renderAiPanel();
+}
+
+// ---------- AI 改造：一句话 → 编辑指令 → 预览 → 确认 ----------
+let aiPreview = null;           // { undo, hits:Map }
+let aiEditDraft = [];
+let aiLastInstruction = '';
+
+/** 撤掉尚未保存的 AI 预览（不删已保存的改造） */
+function cancelAiPreview() {
+  if (aiPreview) { aiPreview.undo(); aiPreview = null; }
+  aiEditDraft = [];
+  if (state.ui.confirm) state.ui.confirm.style.display = 'none';
+}
+
+/** 重新预览：只应用勾选中的项，并把每项的命中数写回草稿 */
+function refreshAiPreview() {
+  cancelAiPreviewKeepDraft();
+  const on = aiEditDraft.filter((d) => d.enabled !== false);
+  aiPreview = previewEdits(on.map(({ _el, ...rest }) => rest)) || { undo() {}, hits: new Map() };
+  for (const d of aiEditDraft) d.hits = d.enabled === false ? 0 : (aiPreview.hits.get(d.id) || 0);
+}
+
+function cancelAiPreviewKeepDraft() {
+  if (aiPreview) { aiPreview.undo(); aiPreview = null; }
+}
+
+async function startAiEdit(instruction) {
+  ensureUI();
+  const text = String(instruction || '').trim();
+  if (!text) { toast('请先说明你想怎么改', true); return; }
+  if (state.picking) exitPick();     // 先还原未保存的手动拾取，避免两拨改动混在一起
+  cancelAiPreview();
+  aiLastInstruction = text;
+  toast('AI 正在理解页面…');
+  const { payload, map } = buildSkeleton(160);
+  if (!payload.length) { toast('页面没有可分析的元素', true); return; }
+  let res;
+  try {
+    res = await browser.runtime.sendMessage({ type: 'capx:ai-complete', mode: 'edit', nodes: payload, instruction: text });
+  } catch (e) {
+    toast('AI 调用失败：' + (e?.message || '未知错误'), true);
+    return;
+  }
+  if (!res?.ok) { toast(res?.error || 'AI 调用失败', true); return; }
+  const raw = res.edits || [];
+  if (!raw.length) { toast(res.note || 'AI 没有找到可以改的地方', true); return; }
+
+  // 把骨架编号翻译成可持久化的选择器
+  const drafts = [];
+  for (const e of raw) {
+    const el = e.id >= 0 ? map.get(e.id) : null;
+    if (e.id >= 0 && !el) continue;
+    const info = el ? buildRuleSelector(el) : null;
+    drafts.push({
+      id: newEditId(),
+      action: e.action,
+      selector: info?.selector,
+      scope: info?.scope || 'light',
+      label: e.reason || (info?.label || '整页样式'),
+      reason: e.reason,
+      css: e.css,
+      html: e.html,
+      position: e.position,
+      tag: el?.tagName?.toLowerCase(),
+      anchor: el ? makeAnchor(el) : undefined,
+      createdAt: Date.now(),
+      origin: 'ai',
+      enabled: true,
+      hits: 0,
+      _el: el,
+    });
+  }
+  if (!drafts.length) { toast('AI 给的目标在页面上找不到', true); return; }
+
+  aiEditDraft = drafts;
+  // 先预览：让用户看到真实效果再决定
+  refreshAiPreview();
+  renderAiEditPanel();
+}
+
+const ACTION_LABEL = { remove: '删除', style: '改样式', replace: '替换', insert: '插入' };
+
+function renderAiEditPanel() {
+  ensureUI();
+  state.ui.confirm.innerHTML = '';
+  const box = h('div', { class: 'capx-hide-card' });
+  const live = aiEditDraft.filter((d) => d.enabled !== false && d.hits > 0).length;
+  box.append(
+    h('div', { class: 'capx-hide-card-title' }, `AI 改造预览 · ${aiEditDraft.length} 项`),
+    h('div', { class: 'capx-hide-card-hint' },
+      `「${aiLastInstruction}」的效果已显示在页面上（生效 ${live} 项）。确认后保存，取消则还原。`)
+  );
+  const list = h('div', { class: 'capx-hide-list' });
+  aiEditDraft.forEach((d) => {
+    const off = d.enabled === false;
+    const row = h('div', { class: 'capx-hide-list-row ai' + (off ? ' off' : '') });
+    const check = h('input', { type: 'checkbox', class: 'capx-ai-check' });
+    check.checked = !off;
+    check.addEventListener('change', () => {
+      d.enabled = check.checked;
+      refreshAiPreview();       // 只应用勾选中的那些项
+      renderAiEditPanel();
+    });
+    const miss = !off && !d.hits;
+    const main = h('div', { class: 'capx-hide-list-main' },
+      h('code', { class: 'capx-hide-card-code', title: d.selector || '整页' },
+        `${ACTION_LABEL[d.action] || d.action} · ${d.selector || '整页样式'}`),
+      h('span', { class: 'capx-hide-list-meta' + (miss ? ' miss' : '') },
+        (d.reason || d.label) + (miss ? ' · 页面上没找到，不会生效' : ` · 影响 ${d.hits} 处`))
+    );
+    // 注入的是任意代码，展开给用户看清楚写了什么
+    const code = d.action === 'style' ? d.css : (d.html || '');
+    if (code) {
+      const more = h('details', { class: 'capx-hide-more' },
+        h('summary', {}, '看看 AI 写了什么'),
+        h('pre', { class: 'capx-hide-card-code ai-preview' }, code.slice(0, 2000) + (code.length > 2000 ? ' …' : ''))
+      );
+      main.append(more);
+    }
+    row.append(check, main);
+    list.append(row);
+  });
+  box.append(list);
+  box.append(
+    h('div', { class: 'capx-hide-card-actions' },
+      h('button', { type: 'button', class: 'capx-hide-btn', onClick: cancelAiEdit }, '取消还原'),
+      h('button', { type: 'button', class: 'capx-hide-btn primary', onClick: confirmAiEdit }, '保存改造')
+    )
+  );
+  state.ui.confirm.append(box);
+  state.ui.confirm.style.display = 'flex';
+}
+
+function cancelAiEdit() {
+  cancelAiPreview();
+  toast('已还原，未保存任何改造');
+}
+
+async function confirmAiEdit() {
+  const chosen = aiEditDraft.filter((d) => d.enabled !== false).map(({ _el, hits, ...rest }) => rest);
+  if (!chosen.length) { cancelAiEdit(); return; }
+  cancelAiPreview();
+  let n = 0;
+  try { n = await addEdits(state.host, chosen); } catch (e) {
+    toast('保存失败：' + (e?.message || '未知错误'), true);
+    return;
+  }
+  const r = await applyEdits();
+  if (r?.error) toast(`已保存 ${n} 项 · ${r.error}`, true);
+  else toast(`已保存 ${n} 项改造 · 以后打开本站自动生效`);
 }
 
 function setHoverHighlight(el) {
@@ -661,6 +812,7 @@ function onKey(e) {
 function enterPick() {
   ensureUI();
   if (state.picking) return;
+  cancelAiPreview();          // AI 改造预览和手动拾取不能同时存在
   state.picking = true;
   state.pending = [];
   state.aiMode = null;
@@ -747,17 +899,36 @@ browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     sendResponse({ ok: true });
     return false;
   }
+  if (msg.type === 'capx:ai-edit') {
+    void startAiEdit(msg.instruction);
+    sendResponse({ ok: true });
+    return false;
+  }
+  if (msg.type === 'capx:edit-apply') {
+    applyEdits().then((r) => sendResponse({ ok: true, ...r })).catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg.type === 'capx:edit-off') {
+    setEditsOff(msg.off).then((r) => sendResponse({ ok: true, ...r }));
+    return true;
+  }
+  if (msg.type === 'capx:edit-status') {
+    sendResponse({ ok: true, ...editsStatus() });
+    return false;
+  }
   return false;
 });
 
 // 规则在弹窗里变化（删除 / 禁用）时实时同步
 browser.storage.onChanged.addListener((changes, area) => {
   // 隐藏规则已并入站点配方：配方变化（规则增删、配方启停）时重新应用
-  if (area === 'local' && changes[RECIPES_KEY]) void applyRules();
+  if (area === 'local' && changes[RECIPES_KEY]) { void applyRules(); void applyEdits(); }
 });
 
 // ---------- 启动：静默应用规则 ----------
 void applyRules();
 watchDom();
+void applyEdits();
+watchEdits();
 
 export { enterPick, exitPick };
