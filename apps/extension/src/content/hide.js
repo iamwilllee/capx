@@ -29,7 +29,7 @@ const state = {
 
 const GUARD_LIMIT = 50;
 const PENDING_OWNER = '__pending__';
-const OWN_UI = '#capx-hide-bar, #capx-hide-hover, #capx-hide-label, #capx-hide-confirm, #capx-hide-toast';
+const OWN_UI = '#capx-hide-bar, #capx-hide-hover, #capx-hide-label, #capx-hide-confirm, #capx-hide-toast, #capx-magic';
 const CURSOR_ON = 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'26\' height=\'26\' viewBox=\'0 0 26 26\'><rect x=\'3\' y=\'3\' width=\'20\' height=\'20\' rx=\'4\' fill=\'rgba(240,151,107,0.15)\' stroke=\'%23f0976b\' stroke-width=\'2\'/><line x1=\'8\' y1=\'13\' x2=\'18\' y2=\'13\' stroke=\'%23f0976b\' stroke-width=\'2.4\' stroke-linecap=\'round\'/></svg>") 13 13, crosshair';
 
 // ---------- DOM 小工具 ----------
@@ -81,6 +81,84 @@ function toast(msg, warn = false) {
   state.ui.toast.className = 'capx-show' + (warn ? ' capx-warn' : '');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { state.ui.toast.className = ''; }, 2600);
+}
+
+// ---------- AI 施法遮罩：让「执行中 / 成功 / 失败」看得见 ----------
+const MAGIC_WAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 9-9"/><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="m4.2 4.2 1.2 1.2"/></svg>';
+const MAGIC_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const MAGIC_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>';
+const MAGIC_MARKUP = `
+  <div class="capx-magic-box" role="status" aria-live="polite">
+    <div class="capx-magic-orb">
+      <div class="capx-magic-aura"></div>
+      <div class="capx-magic-ring"></div>
+      <div class="capx-magic-ring capx-magic-ring-2"></div>
+      <span class="capx-magic-spark s1">✦</span>
+      <span class="capx-magic-spark s2">✧</span>
+      <span class="capx-magic-spark s3">✦</span>
+      <span class="capx-magic-spark s4">✧</span>
+      <div class="capx-magic-core">${MAGIC_WAND}</div>
+    </div>
+    <div class="capx-magic-title">正在施法改造页面</div>
+    <div class="capx-magic-stage">正在理解你的要求…</div>
+    <div class="capx-magic-bar"><i></i></div>
+    <div class="capx-magic-hint">AI 正在生成改造指令，稍等片刻</div>
+  </div>`;
+
+/** 懒建遮罩层（与拾取 UI 分开，避免没用到 AI 时也插入节点） */
+function ensureMagic() {
+  if (state.ui.magic) return state.ui.magic;
+  const el = h('div', { id: 'capx-magic' });
+  el.innerHTML = MAGIC_MARKUP;
+  document.documentElement.append(el);
+  state.ui.magic = el;
+  return el;
+}
+
+/** 开始施法：阶段文案可随时用 magicStage() 推进 */
+function showMagic(stage) {
+  const el = ensureMagic();
+  clearTimeout(el._t);
+  el.className = '';
+  el.style.display = 'flex';
+  el.querySelector('.capx-magic-title').textContent = '正在施法改造页面';
+  el.querySelector('.capx-magic-stage').textContent = stage || '正在理解你的要求…';
+  el.querySelector('.capx-magic-hint').textContent = 'AI 正在生成改造指令，稍等片刻';
+  el.querySelector('.capx-magic-core').innerHTML = MAGIC_WAND;
+}
+
+function magicStage(text) {
+  const el = ensureMagic();
+  const node = el.querySelector('.capx-magic-stage');
+  if (node) node.textContent = text;
+}
+
+/** 施法成功：短暂展示成功态，随后隐藏并回调（用于接着展示预览卡片） */
+function magicDone(msg, cb) {
+  const el = ensureMagic();
+  clearTimeout(el._t);
+  el.className = 'capx-magic-done';
+  el.querySelector('.capx-magic-title').textContent = '改造方案已生成';
+  el.querySelector('.capx-magic-stage').textContent = msg;
+  el.querySelector('.capx-magic-hint').textContent = '正在展示预览，确认后才保存…';
+  el.querySelector('.capx-magic-core').innerHTML = MAGIC_CHECK;
+  el._t = setTimeout(() => {
+    el.style.display = 'none';
+    el.className = '';
+    if (typeof cb === 'function') cb();
+  }, 820);
+}
+
+/** 施法失败：明确告诉用户失败原因，并说明页面没被改动 */
+function magicFail(msg) {
+  const el = ensureMagic();
+  clearTimeout(el._t);
+  el.className = 'capx-magic-fail';
+  el.querySelector('.capx-magic-title').textContent = '改造没能完成';
+  el.querySelector('.capx-magic-stage').textContent = msg;
+  el.querySelector('.capx-magic-hint').textContent = '页面没有任何改动，换个说法再试一次';
+  el.querySelector('.capx-magic-core').innerHTML = MAGIC_WARN;
+  el._t = setTimeout(() => { el.style.display = 'none'; el.className = ''; }, 2400);
 }
 
 function renderBar() {
@@ -281,18 +359,19 @@ function startScan() {
 
 async function startLlm() {
   ensureUI();
-  toast('正在分析页面…');
+  showMagic('正在扫描页面结构…');
   const { payload, map } = buildSkeleton();
-  if (!payload.length) { toast('页面没有可分析的元素', true); return; }
+  if (!payload.length) { magicFail('页面没有可分析的元素'); return; }
   state.aiMap = map;
+  magicStage('AI 正在找出疑似干扰内容…');
   let res;
   try {
     res = await browser.runtime.sendMessage({ type: 'capx:ai-complete', nodes: payload });
   } catch (e) {
-    toast('AI 调用失败：' + (e?.message || '未知错误'), true);
+    magicFail('AI 调用失败：' + (e?.message || '未知错误'));
     return;
   }
-  if (!res?.ok) { toast(res?.error || 'AI 调用失败', true); return; }
+  if (!res?.ok) { magicFail(res?.error || 'AI 调用失败'); return; }
   const cands = [];
   for (const d of (res.decisions || [])) {
     const el = map.get(d.id);
@@ -304,9 +383,12 @@ async function startLlm() {
       sample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40), el, checked: true,
     });
   }
-  state.aiMode = 'llm';
-  state.aiCandidates = dedupeNested(cands);
-  renderAiPanel();
+  if (!cands.length) { magicFail('AI 没有找到疑似干扰的元素'); return; }
+  magicDone(`找到 ${cands.length} 处疑似干扰`, () => {
+    state.aiMode = 'llm';
+    state.aiCandidates = dedupeNested(cands);
+    renderAiPanel();
+  });
 }
 
 // ---------- AI 改造：一句话 → 编辑指令 → 预览 → 确认 ----------
@@ -340,19 +422,21 @@ async function startAiEdit(instruction) {
   if (state.picking) exitPick();     // 先还原未保存的手动拾取，避免两拨改动混在一起
   cancelAiPreview();
   aiLastInstruction = text;
-  toast('AI 正在理解页面…');
+  showMagic('正在扫描页面结构…');
   const { payload, map } = buildSkeleton(160);
-  if (!payload.length) { toast('页面没有可分析的元素', true); return; }
+  if (!payload.length) { magicFail('页面没有可分析的元素'); return; }
+  magicStage('正在生成改造方案…');
   let res;
   try {
     res = await browser.runtime.sendMessage({ type: 'capx:ai-complete', mode: 'edit', nodes: payload, instruction: text });
   } catch (e) {
-    toast('AI 调用失败：' + (e?.message || '未知错误'), true);
+    magicFail('AI 调用失败：' + (e?.message || '未知错误'));
     return;
   }
-  if (!res?.ok) { toast(res?.error || 'AI 调用失败', true); return; }
+  magicStage('正在套用改造方案…');
+  if (!res?.ok) { magicFail(res?.error || 'AI 调用失败'); return; }
   const raw = res.edits || [];
-  if (!raw.length) { toast(res.note || 'AI 没有找到可以改的地方', true); return; }
+  if (!raw.length) { magicFail(res.note || 'AI 没有找到可以改的地方'); return; }
 
   // 把骨架编号翻译成可持久化的选择器
   const drafts = [];
@@ -379,12 +463,14 @@ async function startAiEdit(instruction) {
       _el: el,
     });
   }
-  if (!drafts.length) { toast('AI 给的目标在页面上找不到', true); return; }
+  if (!drafts.length) { magicFail('AI 给的目标在页面上找不到'); return; }
 
   aiEditDraft = drafts;
-  // 先预览：让用户看到真实效果再决定
-  refreshAiPreview();
-  renderAiEditPanel();
+  // 先预览：让用户看到真实效果再决定。成功态闪一下，再让出页面展示预览卡片。
+  magicDone(`已生成 ${drafts.length} 项改造`, () => {
+    refreshAiPreview();
+    renderAiEditPanel();
+  });
 }
 
 const ACTION_LABEL = { remove: '删除', style: '改样式', replace: '替换', insert: '插入' };

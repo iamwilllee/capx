@@ -1,7 +1,7 @@
 {
   "name": "capx",
   "private": true,
-  "version": "3.3.0",
+  "version": "3.3.1",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -9,7 +9,8 @@
     "zip": "wxt zip",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "test": "node test/unit/build.mjs > /dev/null && BUNDLE=\"$PWD/.output/unit/bundle.js\" node --test test/unit/*.test.mjs"
+    "test": "node test/unit/build.mjs > /dev/null && BUNDLE=\"$PWD/.output/unit/bundle.js\" node --test test/unit/*.test.mjs",
+    "test:browser": "npm run build > /dev/null && node test/browser/magic-overlay.test.mjs"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",
