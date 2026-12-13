@@ -1,0 +1,34 @@
+{
+  "schema": 3,
+  "base": "x",
+  "hosts": [
+    "x.com"
+  ],
+  "id": "x-library",
+  "name": "X Library",
+  "version": "1.0.0",
+  "hide": [],
+  "layout": {
+    "feedWidth": 600
+  },
+  "theme": {},
+  "widgets": [
+    {
+      "type": "list",
+      "source": "collection",
+      "title": "阅读清单",
+      "position": "left",
+      "limit": 6,
+      "sort": "default",
+      "search": true
+    },
+    {
+      "type": "gallery",
+      "source": "topics",
+      "title": "话题探索",
+      "position": "right",
+      "limit": 3,
+      "sort": "random"
+    }
+  ]
+}

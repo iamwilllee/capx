@@ -1,0 +1,22 @@
+{
+  "schema": 3,
+  "base": "x",
+  "hosts": [
+    "x.com"
+  ],
+  "id": "x-creator",
+  "name": "创作者版",
+  "version": "1.0.0",
+  "author": "Capx",
+  "hide": [
+    "subscribe",
+    "trends",
+    "suggestions",
+    "ads"
+  ],
+  "layout": {
+    "feedWidth": 600
+  },
+  "theme": {},
+  "widgets": []
+}

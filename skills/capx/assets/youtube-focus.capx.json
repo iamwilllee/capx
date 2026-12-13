@@ -1,0 +1,29 @@
+{
+  "schema": 3,
+  "base": "web",
+  "hosts": [
+    "www.youtube.com"
+  ],
+  "id": "youtube-focus",
+  "name": "YouTube · 专注观看",
+  "version": "1.0.0",
+  "author": "Capx",
+  "hide": [
+    "sidebar",
+    "comments"
+  ],
+  "layout": {
+    "feedWidth": 1200
+  },
+  "theme": {},
+  "styles": {
+    "post": {
+      "radius": 14
+    },
+    "postText": {
+      "fontSize": 16,
+      "lineHeight": 140
+    }
+  },
+  "widgets": []
+}

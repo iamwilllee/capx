@@ -1,7 +1,7 @@
-// 扩展侧：配方存储（chrome.storage）与配方市场客户端。
+// 扩展侧：配方存储（chrome.storage）与本地导入。
 // 类型、校验、内置配方来自 @capx/recipe-core（与市场站点共用同一份校验）。
 import {
-  type Recipe, type RecipeState, type MarketEntry, type HideSpec, type EditSpec,
+  type Recipe, type RecipeState, type HideSpec, type EditSpec,
   BUILTIN_RECIPES, DEFAULT_STATE, isBuiltin, isLocal, localRecipeId, validateRecipe, hostMatches,
   validateEdit, MAX_EDITS,
 } from '@capx/recipe-core';
@@ -10,7 +10,7 @@ export * from '@capx/recipe-core';
 
 export const RECIPES_KEY = 'capxRecipes';
 
-/** 配方市场站点（Cloudflare Worker）。构建时用 WXT_MARKET_ORIGIN 覆盖；绑定正式域名后改这里或环境变量。 */
+/** 只用于排除旧版市场权限，避免将原先的下载授权当作页面改造授权。 */
 export const MARKET_SITE: string =
   ((import.meta as any).env?.WXT_MARKET_ORIGIN as string | undefined)?.replace(/\/$/, '') ||
   'https://capx-market.olvvlo-cn.workers.dev';
@@ -211,42 +211,4 @@ export async function updateState(id: string, patch: Partial<RecipeState>): Prom
   const store = await loadStore();
   store.state[id] = { ...stateOf(store, id), ...patch };
   await saveStore(store);
-}
-
-
-// ---------- 配方市场客户端（直接调用 Worker API，不嵌入远程页面） ----------
-export type { MarketEntry };
-
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(MARKET_SITE + path, { cache: 'no-cache', ...init });
-  if (!resp.ok) throw new Error(`市场暂时不可用（${resp.status}）`);
-  return resp.json() as Promise<T>;
-}
-
-export async function fetchMarketIndex(q = ''): Promise<MarketEntry[]> {
-  const data = await api<{ recipes?: MarketEntry[] }>('/api/recipes' + (q ? `?q=${encodeURIComponent(q)}` : ''));
-  const out: MarketEntry[] = [];
-  for (const e of Array.isArray(data?.recipes) ? data.recipes : []) {
-    if (typeof e?.id !== 'string' || typeof e?.name !== 'string' || !Array.isArray(e.hosts)) continue;
-    out.push({ ...e, hosts: e.hosts.filter((h) => typeof h === 'string').slice(0, 5) });
-  }
-  return out;
-}
-
-/** 下载配方正文。调用方必须再过一次 validateRecipe，不信任服务器 */
-export async function fetchMarketRecipe(id: string): Promise<unknown> {
-  if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Error('配方 id 不合法');
-  const data = await api<{ recipe?: unknown }>('/api/recipes/' + id);
-  return data.recipe;
-}
-
-/** 安装后上报一次计数（只发 id，不带任何用户信息；失败不影响安装） */
-export async function reportInstall(id: string): Promise<void> {
-  try { await fetch(`${MARKET_SITE}/api/recipes/${id}/install`, { method: 'POST' }); } catch { /* ignore */ }
-}
-
-/** 「提交到市场」页面地址：配方放在 # 片段里，片段不会发给服务器 */
-export function submitUrl(recipe: Recipe): string {
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(shareable(recipe)))));
-  return `${MARKET_SITE}/submit#recipe=${b64}`;
 }

@@ -1,9 +1,8 @@
 /// <reference types="chrome" />
 // Capx background service worker
-// 负责 captureVisibleTab（必须在 extension 上下文调用）、下载，以及原图缓存（IndexedDB，供弹窗复制）。
+import { loadGallery, galleryImage } from '../src/lib/gallery';
+import { setupBridge } from '../src/lib/mcpBridge';
 import { defineBackground } from 'wxt/utils/define-background';
-import { ensureHideInjected } from '../src/lib/hideInject';
-import { callLlm, callLlmEdit, loadAiConfig } from '../src/lib/aiConfig';
 import { MARKET_ORIGIN, migrateLegacyHideRules } from '../src/lib/recipe';
 
 /** 动态注册脚本的稳定 id（origin 含特殊字符，做安全化） */
@@ -70,18 +69,6 @@ function openImageDB(): Promise<IDBDatabase> {
   });
 }
 
-async function storeImage(id: string, dataUrl: string): Promise<void> {
-  try {
-    const db = await openImageDB();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(IMG_STORE, 'readwrite');
-      tx.objectStore(IMG_STORE).put(dataUrl, id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch { /* 忽略 */ }
-}
-
 async function getImage(id: string): Promise<string | null> {
   try {
     const db = await openImageDB();
@@ -109,6 +96,7 @@ async function clearImages(): Promise<void> {
 }
 
 export default defineBackground(() => {
+  setupBridge();
   // 授权 / 撤销授权时同步动态注册的隐藏脚本
   chrome.permissions.onAdded.addListener(() => { void syncHideScripts(); });
   chrome.permissions.onRemoved.addListener(() => { void syncHideScripts(); });
@@ -121,42 +109,15 @@ export default defineBackground(() => {
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || !msg.type) return;
 
-    if (msg.type === 'capx:ai-complete') {
-      // AI 助手：用用户自带的 API Key 调用 LLM；Key 从不离开扩展上下文
-      (async () => {
-        // 只接受本扩展自己的上下文：弹窗，或用户已授权站点标签页里的隐藏脚本
-        const fromSelf = sender.id === chrome.runtime.id;
-        let allowed = fromSelf && !sender.tab; // popup / 扩展页
-        if (fromSelf && sender.tab?.url && /^https?:/.test(sender.tab.url)) {
-          try {
-            allowed = await chrome.permissions.contains({ origins: [new URL(sender.tab.url).origin + '/*'] });
-          } catch { allowed = false; }
-        }
-        if (!allowed) { sendResponse({ ok: false, error: '不允许的请求来源' }); return; }
-        const cfg = await loadAiConfig();
-        if (!cfg.apiKey) { sendResponse({ ok: false, error: '请先在弹窗里填写 API Key' }); return; }
-        try {
-          if (msg.mode === 'edit') {
-            const out = await callLlmEdit(cfg, msg.nodes || [], String(msg.instruction || ''));
-            sendResponse({ ok: true, edits: out.edits, note: out.note });
-          } else {
-            const decisions = await callLlm(cfg, msg.nodes || []);
-            sendResponse({ ok: true, decisions });
-          }
-        } catch (e: any) {
-          sendResponse({ ok: false, error: e?.message || 'AI 请求失败' });
-        }
-      })();
+    if (msg.type === 'capx:gallery') {
+      if (sender.id !== chrome.runtime.id || sender.origin !== 'https://x.com' || sender.frameId !== 0) return;
+      const result=msg.image===undefined?loadGallery():galleryImage(msg.image);
+      result.then(sendResponse, () => sendResponse(null));
       return true;
     }
 
     if (msg.type === 'capx:sync-hide-scripts') {
       syncHideScripts().then(() => sendResponse({ ok: true }));
-      return true;
-    }
-
-    if (msg.type === 'capx:store-image') {
-      storeImage(msg.id, msg.dataUrl).then(() => sendResponse({ ok: true }));
       return true;
     }
 
@@ -167,36 +128,6 @@ export default defineBackground(() => {
 
     if (msg.type === 'capx:clear-images') {
       clearImages().then(() => sendResponse({ ok: true }));
-      return true;
-    }
-
-    if (msg.type === 'capx:grab') {
-      const windowId = sender.tab ? sender.tab.windowId : undefined;
-      const opts = { format: 'png' as const };
-      chrome.tabs.captureVisibleTab(windowId, opts, (dataUrl) => {
-        if (chrome.runtime.lastError) {
-          const raw = chrome.runtime.lastError.message || '无法截取可见区域';
-          const hint = /activeTab|permission|cannot access/i.test(raw)
-            ? raw + '（activeTab 授权可能已失效，请重新点击 Capx 图标后重试）'
-            : raw;
-          sendResponse({ ok: false, error: hint });
-        } else if (!dataUrl) {
-          sendResponse({ ok: false, error: '无法截取可见区域' });
-        } else {
-          sendResponse({ ok: true, dataUrl });
-        }
-      });
-      return true;
-    }
-
-    if (msg.type === 'capx:download') {
-      chrome.downloads.download({ url: msg.dataUrl, filename: msg.filename, saveAs: false }, (id) => {
-        if (chrome.runtime.lastError) {
-          sendResponse({ ok: false, error: chrome.runtime.lastError.message });
-        } else {
-          sendResponse({ ok: true, id });
-        }
-      });
       return true;
     }
 

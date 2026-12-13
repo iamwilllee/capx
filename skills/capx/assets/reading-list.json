@@ -1,0 +1,6 @@
+[
+  {"title":"MDN Web Docs","url":"https://developer.mozilla.org/zh-CN/","description":"浏览器 API 和 Web 开发指南"},
+  {"title":"CSS Zen Garden","url":"https://www.csszengarden.com/","description":"同一份 HTML 的不同设计"},
+  {"title":"web.dev","url":"https://web.dev/","description":"性能、可访问性和现代网页布局"},
+  {"title":"Material Design","url":"https://m3.material.io/","description":"组件设计和交互规范"}
+]

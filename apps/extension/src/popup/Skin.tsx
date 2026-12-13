@@ -51,7 +51,7 @@ async function compressImage(file: File): Promise<string> {
 }
 
 /** 「本站改造」页签里的换肤区块。设置存进本站本机配方的 theme / css */
-export function Skin({ site, flash }: { site: Site; flash: (msg: string, warn?: boolean) => void }) {
+export function Skin({ site, flash, layout }: { layout: boolean; site: Site; flash: (msg: string, warn?: boolean) => void }) {
   const [store, setStore] = useState<RecipeStore>({ installed: [], state: {} });
   const [image, setImage] = useState('');
   const [cssDraft, setCssDraft] = useState<string | null>(null);
@@ -129,6 +129,19 @@ export function Skin({ site, flash }: { site: Site; flash: (msg: string, warn?: 
 
   const mode = theme.mode ?? '';
 
+  if (layout) return <section className="card">
+    <h2 className="card-title">阅读布局</h2>
+    {!skin?.content ? <p>本站暂无专属布局，可在美化中调整字体。</p> : <>
+      <Row label="自定义内容宽度" hint="与美化共用换肤开关">
+        <Toggle checked={theme.enabled && typeof theme.width==='number'} label="自定义内容宽度"
+          onChange={on=>save(on ? {enabled:true,width:theme.width??800} : {width:undefined},true)}/>
+      </Row>
+      {theme.enabled && typeof theme.width==='number' && <Row label={theme.width+' px'} stacked>
+        <input className="skin-range" type="range" min={480} max={1200} step={20} value={theme.width}
+          onChange={e=>save({width:+e.target.value})} aria-label="内容宽度"/>
+      </Row>}
+    </>}
+  </section>;
   return (
     <section className="card">
       <div className="card-head">
@@ -222,20 +235,6 @@ export function Skin({ site, flash }: { site: Site; flash: (msg: string, warn?: 
               {FONTS.map((f) => <option key={f.label} value={f.value}>{f.label}</option>)}
             </select>
           </Row>
-
-          {skin?.content && (
-            <>
-              <Row label="调整内容宽度">
-                <Toggle checked={typeof theme.width === 'number'} onChange={(v) => save({ width: v ? 800 : undefined }, true)} label="调整内容宽度" />
-              </Row>
-              {typeof theme.width === 'number' && (
-                <Row label={`内容宽度 ${theme.width}px`} stacked>
-                  <input className="skin-range" type="range" min={480} max={1200} step={20} value={theme.width}
-                    onChange={(e) => save({ width: +e.target.value })} aria-label="内容宽度" />
-                </Row>
-              )}
-            </>
-          )}
 
           <details className="skin-advanced">
             <summary>自定义 CSS（仅本机）</summary>

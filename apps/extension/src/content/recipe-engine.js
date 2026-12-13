@@ -1,9 +1,13 @@
+import {regionStyles, inspector, targets, missingRegions} from './regions.js';
 // Capx 站点配方引擎：按声明式配方（src/lib/recipe.ts）改造页面。
 // 能力：隐藏推广条目 / 在页面插入「名单」卡片 / 专注模式（信息流只留名单内作者）。
 // 原则：只读已渲染的 DOM，不请求页面的任何接口；隐藏只加一个属性，可随时还原；
 // 页面是 SPA 时用 MutationObserver 反复校准，每次校准都幂等。
 
-import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, localRecipeId, skinImageKey } from '../lib/recipe';
+import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, localRecipeId, skinImageKey, validHost, asPanel } from '../lib/recipe';
+import { libraryKey, parseForHost, PREVIEW_PORT, readLibrary, selected } from '../lib/presets';
+import { hiddenOnX, webLink } from '../lib/xProfile';
+import { galleryPanel } from './gallery.js';
 import { createSkin } from './skin.js';
 import { createMasonry } from './masonry.js';
 
@@ -14,7 +18,7 @@ import { createMasonry } from './masonry.js';
   const HIDE_ATTR = 'data-capx-r-hide';
   const KEY_RE = /^[\w.\-]{1,40}$/;
 
-  /** @type {{recipe:any, st:any, widget:Element|null, sig:string, focusHidden:number, adLower:Set<string>|null, profileRe:RegExp|null}[]} */
+  /** @type {{recipe:any, st:any, cards:Map<string,object>, focusHidden:number, adLower:Set<string>|null, profileRe:RegExp|null}[]} */
   let active = [];
   let observer = null;
   let timer = null;
@@ -98,6 +102,7 @@ import { createMasonry } from './masonry.js';
 
   function focusActive(inst) {
     const r = inst.recipe;
+    if (inst.preset && !inst.preset.widgets.length) return false;
     if (!inst.st.focus || !inst.st.follows.length) return false;
     const paths = r.focusPaths && r.focusPaths.length ? r.focusPaths : null;
     if (!paths) return true;
@@ -110,6 +115,7 @@ import { createMasonry } from './masonry.js';
     if (!r.item) return;
     const follows = new Set(inst.st.follows.map((f) => f.key));
     const focusOn = focusActive(inst);
+    const hideSuggestions = location.pathname === '/home' && inst.preset && inst.preset.hide.includes('suggestions');
     let focusHidden = 0;
     let metaChanged = false;
 
@@ -121,7 +127,9 @@ import { createMasonry } from './masonry.js';
         // 非内容条目（加载哨兵、推荐模块、推广模块…）：推广按 adSelectors 折叠；
         // 专注模式下再折叠明确点名的模块；其余不动，保证能继续加载
         if (inst.st.hideAds && (r.adSelectors || []).some((sel) => q(item, sel))) reason = 'ad';
-        else if (focusOn && (r.nonPostHide || []).some((sel) => q(item, sel))) reason = 'focus';
+        else if ((focusOn || hideSuggestions) && (r.nonPostHide || []).some((sel) => q(item, sel))) {
+          reason = hideSuggestions ? 'suggestion' : 'focus';
+        }
       } else if (inst.st.hideAds && isAd(inst, item, post)) {
         reason = 'ad';
       } else {
@@ -179,7 +187,7 @@ import { createMasonry } from './masonry.js';
   function anchorSlot(inst) {
     const anchor = q(document, inst.recipe.slotAnchor);
     const scope = q(document, inst.recipe.slot);
-    if (!anchor || !scope || !scope.contains(anchor)) return null;
+    if (!anchor || !scope || anchor === scope || !scope.contains(anchor) || anchor.closest('.capx-r-widget')) return null;
     let block = anchor;
     // 向上找到「有 3 个以上带文字的子区块」的那一层：那一层就是侧栏的并列区块。
     // 只数带文字的，避免停在搜索框内部（图标 / 输入框 / 清除按钮这类无文字的小元素）
@@ -199,10 +207,14 @@ import { createMasonry } from './masonry.js';
   function findSlot(inst) {
     if (!inst.recipe.slot) return null;
     const col = q(document, inst.recipe.slot);
-    if (!col) return null;
+    if (!col || col.closest('.capx-r-widget')) return null;
     // 沿着单子节点往下走，直到出现多个并列区块
     let node = col;
-    for (let i = 0; i < 8 && node.children.length === 1; i++) node = node.firstElementChild;
+    for (let i = 0; i < 8 && node.children.length === 1; i++) {
+      // X 加载或重排时，侧栏可能暂时只剩我们的卡片。
+      if (node.firstElementChild.classList.contains('capx-r-widget')) break;
+      node = node.firstElementChild;
+    }
     return node.children.length ? node : col;
   }
 
@@ -232,88 +244,174 @@ import { createMasonry } from './masonry.js';
     return h('span', { class: 'capx-r-avatar capx-r-avatar-ph' }, (f.name || f.key).slice(0, 1).toUpperCase());
   }
 
-  function buildWidget(inst, profile) {
+  function buildWidget(inst, profile, edge) {
     const r = inst.recipe;
     const title = r.listTitle || '常看名单';
     const root = h('section', { class: 'capx-r-widget', 'data-capx-recipe': r.id, 'aria-label': 'Capx ' + title });
 
-    root.append(h('div', { class: 'capx-r-head' },
-      h('span', { class: 'capx-r-title' }, title),
-      r.authorRef ? h('button', {
-        type: 'button',
-        class: 'capx-r-chip' + (inst.st.focus ? ' on' : ''),
-        title: '开启后，信息流只显示名单内的作者',
-        onclick: () => { inst.st.focus = !inst.st.focus; void persist(inst); schedule(); },
-      }, inst.st.focus ? '专注模式：开' : '专注模式：关') : null));
+    if (!inst.types || inst.types.includes('favorites')) {
+      root.append(h('div', { class: 'capx-r-head' },
+        h('span', { class: 'capx-r-title' }, title),
+        r.authorRef ? h('button', {
+          type: 'button',
+          class: 'capx-r-chip' + (inst.st.focus ? ' on' : ''),
+          title: '开启后，信息流只显示名单内的作者',
+          onclick: () => { inst.st.focus = !inst.st.focus; void persist(inst); schedule(); },
+        }, inst.st.focus ? '专注模式：开' : '专注模式：关') : null));
 
-    if (inst.st.focus && focusActive(inst)) {
-      root.append(h('div', { class: 'capx-r-note' }, `已折叠 ${inst.focusHidden} 条其他内容`));
-    } else if (inst.st.focus && !inst.st.follows.length) {
-      root.append(h('div', { class: 'capx-r-note' }, '先添加至少一位，专注模式才会生效'));
-    }
+      if (inst.st.focus && focusActive(inst)) {
+        root.append(h('div', { class: 'capx-r-note' }, `已折叠 ${inst.focusHidden} 条其他内容`));
+      } else if (inst.st.focus && !inst.st.follows.length) {
+        root.append(h('div', { class: 'capx-r-note' }, '先添加至少一位，专注模式才会生效'));
+      }
 
-    const list = h('div', { class: 'capx-r-list' });
-    if (!inst.st.follows.length) {
-      list.append(h('div', { class: 'capx-r-empty' }, r.profile ? '还没有名单。打开某人主页点「加入」，或在下面输入用户名。' : '还没有名单，在下面输入用户名添加。'));
-    }
-    for (const f of inst.st.follows) {
-      list.append(h('div', { class: 'capx-r-item' },
-        avatarEl(f),
-        h('a', { class: 'capx-r-link', href: r.profile ? '/' + f.key : '#' },
-          h('span', { class: 'capx-r-name' }, f.name || f.key),
-          h('span', { class: 'capx-r-handle' }, '@' + f.key)),
-        h('button', {
-          type: 'button', class: 'capx-r-del', title: '移除', 'aria-label': '移除 @' + f.key,
-          onclick: () => removeFollow(inst, f.key),
-        }, '×')));
-    }
-    root.append(list);
+      const list = h('div', { class: 'capx-r-list' });
+      if (!inst.st.follows.length) {
+        list.append(h('div', { class: 'capx-r-empty' }, r.profile ? '还没有名单。打开某人主页点「加入」，或在下面输入用户名。' : '还没有名单，在下面输入用户名添加。'));
+      }
+      for (const f of inst.st.follows) {
+        list.append(h('div', { class: 'capx-r-item' },
+          avatarEl(f),
+          h('a', { class: 'capx-r-link', href: r.profile ? '/' + f.key : '#' },
+            h('span', { class: 'capx-r-name' }, f.name || f.key),
+            h('span', { class: 'capx-r-handle' }, '@' + f.key)),
+          h('button', {
+            type: 'button', class: 'capx-r-del', title: '移除', 'aria-label': '移除 @' + f.key,
+            onclick: () => removeFollow(inst, f.key),
+          }, '×')));
+      }
+      root.append(list);
 
-    if (profile && !inst.st.follows.some((f) => f.key === profile.key)) {
-      root.append(h('button', {
-        type: 'button', class: 'capx-r-add-profile',
-        onclick: () => addFollow(inst, profile.key, profile),
-      }, '＋ 加入 @' + profile.key));
-    }
+      if (profile && !inst.st.follows.some((f) => f.key === profile.key)) {
+        root.append(h('button', {
+          type: 'button', class: 'capx-r-add-profile',
+          onclick: () => addFollow(inst, profile.key, profile),
+        }, '＋ 加入 @' + profile.key));
+      }
 
-    const input = h('input', { type: 'text', class: 'capx-r-input', placeholder: '输入 @用户名 回车添加', maxlength: '80' });
-    input.addEventListener('keydown', (e) => {
-      e.stopPropagation(); // 不让页面的快捷键吃掉输入
-      if (e.key !== 'Enter') return;
-      let s = input.value.trim();
-      try { if (/^https?:\/\//i.test(s)) s = new URL(s).pathname.split('/').filter(Boolean)[0] || ''; } catch { s = ''; }
-      s = s.replace(/^@/, '');
-      if (KEY_RE.test(s)) { addFollow(inst, s.toLowerCase()); input.value = ''; }
-      else input.classList.add('invalid');
-    });
-    input.addEventListener('keyup', (e) => e.stopPropagation());
-    input.addEventListener('input', () => input.classList.remove('invalid'));
-    root.append(input);
+      const input = h('input', { type: 'text', class: 'capx-r-input', placeholder: '输入 @用户名 回车添加', maxlength: '80' });
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation(); // 不让页面的快捷键吃掉输入
+        if (e.key !== 'Enter') return;
+        let s = input.value.trim();
+        try { if (/^https?:\/\//i.test(s)) s = new URL(s).pathname.split('/').filter(Boolean)[0] || ''; } catch { s = ''; }
+        s = s.replace(/^@/, '');
+        if (KEY_RE.test(s)) { addFollow(inst, s.toLowerCase()); input.value = ''; }
+        else input.classList.add('invalid');
+      });
+      input.addEventListener('keyup', (e) => e.stopPropagation());
+      input.addEventListener('input', () => input.classList.remove('invalid'));
+      root.append(input);
+    } else if (inst.types.length) {
+      const heading = inst.types.map(type=>type==='topics'?'关注话题':'快捷链接').join(' · ');
+      root.setAttribute('aria-label', 'Capx ' + heading);
+      root.append(h('div', {class:'capx-r-title'}, heading));
+    }
+    if (r.id === 'x') {
+      const links = h('div', { class: 'capx-r-shortcuts' });
+      if (!inst.types || inst.types.includes('topics')) for (const topic of inst.st.topics || []) {
+        links.append(h('a', { href: '/search?q=' + encodeURIComponent(topic) }, '# ' + topic));
+      }
+      if (!inst.types || inst.types.includes('quick-links')) for (const link of inst.st.shortcuts || []) {
+        const url = webLink(link.url);
+        if (url) links.append(h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, link.title));
+      }
+      if (links.childElementCount) root.append(links);
+      else if (inst.types && inst.types.some(t=>t==='topics'||t==='quick-links') && !inst.types.includes('favorites')) root.append(h('div',{class:'capx-r-note'},'在 Capx 的「切换配方」中展开本机内容'));
+    }
+    if (inst.panels.length) {
+      if (!inst.types.length) {
+        root.setAttribute('aria-label',inst.panels.map(p=>p.title).join(' · '));
+        root.classList.add('capx-muse');
+      }
+      const drawer = inst.panels.length === 1 && !inst.types.length ? edge : '';
+      for (const panel of inst.panels) root.append(galleryPanel(panel,h,inst,drawer));
+    }
     return root;
   }
 
-  function renderWidget(inst) {
-    if (!inst.st.widget || !inst.recipe.slot) {
-      if (inst.widget) { inst.widget.remove(); inst.widget = null; inst.sig = ''; }
-      return;
+  function edgeSpace(inst,side) {
+    const rect = side === 'left' ? q(document, 'header[role="banner"] nav')?.getBoundingClientRect()
+      : side === 'right' ? q(document, inst.recipe.slot)?.getBoundingClientRect() : null;
+    return rect?.width ? (side === 'left' ? rect.left : innerWidth - rect.right) : 0;
+  }
+  function availableEdge(inst, side) {
+    if (inst.recipe.id !== 'x') return '';
+    return edgeSpace(inst,side)>=300 ? side : '';
+  }
+
+  // 同一位置的组件共用卡片，缩窗时统一合并回侧栏。
+  function renderWidgets(inst) {
+    const groups = new Map();
+    if (inst.preset) {
+      for (const widget of inst.preset.widgets) {
+        const edge = availableEdge(inst,widget.position);
+        if (!groups.has(edge)) groups.set(edge, []);
+        groups.get(edge).push(widget);
+      }
+    } else if (inst.st.widget && inst.recipe.slot) {
+      groups.set(availableEdge(inst,inst.st.widgetPosition), null);
     }
-    const anchored = inst.recipe.slotAnchor ? anchorSlot(inst) : null;
-    const slot = anchored ? anchored.parent : findSlot(inst);
-    if (!slot) return;
+    for (const [edge,card] of inst.cards) {
+      if (!groups.has(edge)) { card.widget?.remove(); inst.cards.delete(edge); }
+    }
+    for (const [edge,widgets] of groups) {
+      const panels = widgets?.map(asPanel).filter(Boolean) ?? [];
+      const types = widgets?.filter(w=>!asPanel(w)).map(w=>w.type) ?? null;
+      const card = inst.cards.get(edge) || {};
+      Object.assign(card, {recipe:inst.recipe, st:inst.st, profileRe:inst.profileRe, focusHidden:inst.focusHidden, types, panels});
+      inst.cards.set(edge,card);
+      renderCard(card,edge);
+    }
+  }
+
+  function renderCard(inst,edge) {
+    const anchored = !edge && inst.recipe.slotAnchor ? anchorSlot(inst) : null;
+    const slot = edge ? document.body : anchored ? anchored.parent : findSlot(inst);
+    if (!slot) { inst.widget?.remove(); return; }
+    if (inst.widget?.contains(slot) || slot.closest('.capx-r-widget')) return;
     const profile = profileOf(inst);
-    const sig = JSON.stringify([
-      inst.st.focus, inst.focusHidden, focusActive(inst), profile && profile.key,
+    const muse = inst.panels.length > 0 && !inst.types.length;
+    const panelKey = JSON.stringify(inst.panels);
+    // The same card is checked on every DOM mutation. Serialize local rows only when their inputs change.
+    if (inst.sourceState !== inst.st || inst.sourcePanels !== panelKey) {
+      inst.sourceState = inst.st;
+      inst.sourcePanels = panelKey;
+      const sources = inst.panels.map(p=>p.source);
+      inst.sourceSig = JSON.stringify([
+        sources.includes('favorites') && inst.st.follows,
+        sources.includes('topics') && inst.st.topics,
+        sources.includes('quick-links') && inst.st.shortcuts,
+        sources.includes('collection') && inst.st.collection,
+      ]);
+    }
+    const sig = panelKey + inst.sourceSig + (muse ? edge : JSON.stringify([
+      edge, inst.types, inst.st.topics, inst.st.shortcuts, inst.st.focus, inst.focusHidden, focusActive(inst), profile && profile.key,
       inst.st.follows.map((f) => [f.key, f.name, f.avatar]),
-    ]);
+    ]));
     const attached = inst.widget && inst.widget.isConnected && inst.widget.parentElement === slot;
 
     if (!inst.widget || sig !== inst.sig) {
-      const next = buildWidget(inst, profile);
+      const next = buildWidget(inst, profile, edge);
+      if (edge) next.dataset.capxEdge = edge;
       if (inst.widget && inst.widget.isConnected) inst.widget.replaceWith(next);
       inst.widget = next;
       inst.sig = sig;
     }
-    if (anchored) {
+    if (muse) {
+      const saved = new Set(inst.st.follows.map(f=>f.key));
+      for (const btn of inst.widget.querySelectorAll('[data-muse-save]')) {
+        const checked = String(saved.has(btn.dataset.museSave));
+        if(btn.getAttribute('aria-pressed')!==checked)btn.setAttribute('aria-pressed',checked);
+      }
+      if(edge){
+        const width=Math.min(340,Math.floor(edgeSpace(inst,edge))-44)+'px';
+        if(inst.widget.style.width!==width)inst.widget.style.width=width;
+      }
+    }
+    if (edge) {
+      if (!attached) slot.append(inst.widget);
+    } else if (anchored) {
       // 位置不对（被页面重排挤走）才移动，避免反复触发 MutationObserver
       const want = anchored.before;
       if (!attached || inst.widget.nextElementSibling !== want) slot.insertBefore(inst.widget, want);
@@ -330,7 +428,7 @@ import { createMasonry } from './masonry.js';
       try {
         processItems(inst);
         processBlocks(inst);
-        renderWidget(inst);
+        renderWidgets(inst);
       } catch (e) {
         console.warn('[capx] recipe error', inst.recipe.id, e);
       }
@@ -398,24 +496,39 @@ import { createMasonry } from './masonry.js';
   function clearAll() {
     document.querySelectorAll('[' + HIDE_ATTR + ']').forEach((n) => n.removeAttribute(HIDE_ATTR));
     document.querySelectorAll('.capx-r-widget').forEach((n) => n.remove());
-    for (const inst of active) { inst.widget = null; inst.sig = ''; }
+    for (const inst of active) { inst.cards.clear(); }
   }
 
   function makeInstance(recipe, st) {
     let profileRe = null;
     if (recipe.profile) { try { profileRe = new RegExp(recipe.profile.path); } catch { profileRe = null; } }
     return {
-      recipe, st, widget: null, sig: '', focusHidden: 0, profileRe,
+      recipe, st, cards: new Map(), focusHidden: 0, profileRe,
       adLower: recipe.adLabels && recipe.adLabels.length ? new Set(recipe.adLabels.map((s) => s.toLowerCase())) : null,
     };
   }
 
   /** 读取存储，重建当前站点的启用配方；没有则完全空闲 */
   let off = false;
+  const applyRegions = regionStyles();
+  const lens = inspector();
+  let originalPort;
+  let preview = null;
+  let revision = 0;
+  const host=location.hostname;
+  const key = validHost(host) && location.origin==='https://'+host ? libraryKey(host) : null;
 
   /** 本站被停用：移除换肤与卡片、恢复折叠的条目、停止监听（直到页面重新加载） */
-  function teardown() {
+  function teardown(comparing=false) {
+    if(!comparing)originalPort=null;
+    window.removeEventListener('resize', schedule);
     off = true;
+    applyRegions(null);
+    lens.stop();
+    revision++;
+    preview?.port.disconnect();
+    preview = null;
+    document.documentElement.removeAttribute('data-capx-x-hide');
     skinCtx = null;
     skinApi.remove();
     masonry.stop();
@@ -428,26 +541,46 @@ import { createMasonry } from './masonry.js';
 
   async function reload() {
     if (off) return;
-    store = await loadStore();
+    const rev = ++revision;
+    const [saved, library] = await Promise.all([loadStore(), key ? readLibrary(host) : null]);
+    if (rev !== revision) return;
+    store = saved;
+    const candidate = preview?.preset ?? (library && selected(library));
+    const preset = candidate ? parseForHost(candidate,host) : null;
     const prev = new Map(active.map((a) => [a.recipe.id, a]));
     const next = [];
     const hereRecipes = recipesForHost(store, location.hostname);
-    skinCtx = await buildSkinCtx(hereRecipes);
+    const ctx = preset?.base==='web' ? null : preset ? {
+      skin: hereRecipes.find(r=>r.id==='x').skin,
+      theme: {...preset.theme, enabled:true, width:preset.layout.feedWidth}
+    } : await buildSkinCtx(hereRecipes);
+    if (rev !== revision) return;
+    applyRegions(preset);
+    skinCtx = ctx;
     lastSkinAt = 0;
     if (!skinCtx) skinApi.remove();
     for (const recipe of hereRecipes) {
       const st = stateOf(store, recipe.id);
+      const usePreset = recipe.id === 'x' && preset?.base==='x' && preset;
+      if (usePreset) Object.assign(st,{enabled:true, hideAds:preset.hide.includes('ads'), masonry:false});
       if (!st.enabled) continue;
       // 只含隐藏规则的配方由 hide.js 应用，引擎不用为它监听 DOM
       if (!recipe.item && !recipe.hideBlocks?.length && !recipe.slot) continue;
       const old = prev.get(recipe.id);
       const inst = makeInstance(recipe, st);
-      if (old && JSON.stringify(old.recipe) === JSON.stringify(recipe)) { inst.widget = old.widget; inst.sig = ''; }
+      inst.preset = usePreset;
+      if (old && JSON.stringify(old.recipe) === JSON.stringify(recipe)) inst.cards = old.cards;
+      else if (old) for (const card of old.cards.values()) card.widget?.remove();
       next.push(inst);
     }
     const removed = active.filter((a) => !next.some((n) => n.recipe.id === a.recipe.id));
     if (removed.length || !next.length) clearAll();
+    if (off) return;
     active = next;
+    window.addEventListener('resize', schedule);
+    const x = active.find(inst => inst.recipe.id === 'x');
+    if (x) document.documentElement.setAttribute('data-capx-x-hide', (x.preset?.hide ?? hiddenOnX(x.st)).join(' '));
+    else document.documentElement.removeAttribute('data-capx-x-hide');
     if (active.length) document.documentElement.setAttribute('data-capx-recipes', active.map((a) => a.recipe.id).join(','));
     else document.documentElement.removeAttribute('data-capx-recipes');
 
@@ -469,10 +602,77 @@ import { createMasonry } from './masonry.js';
     if (area !== 'local') return;
     const imgKey = skinImageKey(localRecipeId(location.hostname));
     if (changes[imgKey]) imageCache = { key: '', url: '' };
-    if (changes[RECIPES_KEY] || changes[imgKey]) void reload();
+    if (changes[RECIPES_KEY] || changes[imgKey] || (key && changes[key])) void reload();
+  });
+
+  // 每个预览只属于发起它的弹窗或 MCP 连接。
+  chrome.runtime.onConnect.addListener(port => {
+    if(port.name==='capx:original'){
+      if(preview||off){port.postMessage({error:'请先结束当前预览'});return;}
+      originalPort=port;
+      teardown(true);
+      globalThis.__capxOriginalHide?.(true);
+      port.onDisconnect.addListener(()=>{
+        if(originalPort!==port)return;
+        originalPort=null;
+        globalThis.__capxOriginalHide?.(false);
+        off=false;
+        void reload();
+      });
+      port.postMessage({ok:true});
+      return;
+    }
+    if (!key || port.name !== PREVIEW_PORT || off) return;
+    port.onDisconnect.addListener(() => {
+      lens.stop();
+      if (preview?.port !== port) return;
+      preview = null;
+      void reload();
+    });
+    port.onMessage.addListener(async raw => {
+      try {
+        if (off) throw Error('请先启用本站');
+        if (raw?.action === 'pick') return lens.pick();
+        if (raw?.action === 'regions') return port.postMessage({ layout:lens.inspect() });
+        if (raw?.action === 'inspect') {
+          const bounds = selector => {
+            const el = q(document, selector);
+            if (!el) return null;
+            const {left, width} = el.getBoundingClientRect();
+            return {left:Math.round(left),width:Math.round(width)};
+          };
+          port.postMessage({layout:{
+            viewport:{width:innerWidth,height:innerHeight},
+            navigation:bounds(targets.navigation[0]),
+            feed:bounds(targets.feed[0]),
+            sidebar:bounds(targets.sidebar[0]),
+            widgets:[...document.querySelectorAll('.capx-r-widget')].map(el=>el.dataset.capxEdge || 'sidebar')
+          }});
+          return;
+        }
+        if (raw?.action === 'undo') {
+          lens.stop();
+          if(preview?.port===port){preview=null;await reload();run();}
+          return;
+        }
+        if (preview && preview.port!==port) throw Error('已有临时预览，请先取消');
+        const preset = parseForHost(raw,host);
+        preview = {port, preset};
+        await reload();
+        if (preview?.port === port) {
+          run();
+          port.postMessage({ok:true,missing:missingRegions(preset)});
+        }
+      } catch (e) {
+        if (preview?.port === port) { preview = null; void reload(); }
+        port.postMessage({error:e.message});
+      }
+    });
   });
 
   chrome.runtime.onMessage.addListener((msg, _s, sendResponse) => {
+    if(msg?.type==='capx:choose'&&!off){lens.pick(true);sendResponse({ok:true});return false;}
+    if (msg?.type === 'capx:site-on' && off && !originalPort) { off = false; void reload(); }
     if (msg && msg.type === 'capx:recipe-ping') { sendResponse({ ok: !off }); return false; }
     if (msg && msg.type === 'capx:site-off') { teardown(); sendResponse({ ok: true }); return false; }
     return false;

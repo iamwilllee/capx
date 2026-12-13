@@ -1,0 +1,29 @@
+{
+  "schema": 3,
+  "base": "web",
+  "hosts": [
+    "www.reddit.com"
+  ],
+  "id": "reddit-focus",
+  "name": "Reddit · 紧凑浏览",
+  "version": "1.0.0",
+  "author": "Capx",
+  "hide": [
+    "sidebar"
+  ],
+  "layout": {
+    "feedWidth": 780
+  },
+  "theme": {},
+  "styles": {
+    "post": {
+      "radius": 14,
+      "padding": 12
+    },
+    "postText": {
+      "fontSize": 16,
+      "lineHeight": 155
+    }
+  },
+  "widgets": []
+}

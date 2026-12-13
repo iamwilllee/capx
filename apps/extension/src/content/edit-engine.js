@@ -7,7 +7,7 @@
 //  - 提供一键全撤（setEditsOff）。
 
 import { editsForHost } from '../lib/recipe';
-import { queryAllScoped, findByAnchor } from '../lib/selector';
+import { queryAllScoped, findByAnchor, isPageRoot } from '../lib/selector';
 
 const MARK = 'data-capx-edit';
 const STYLE_ID = 'capx-edit-style';
@@ -40,9 +40,9 @@ function own(el) {
 function targetsOf(edit) {
   if (!edit.selector) return [];
   let els = queryAllScoped(edit.selector, edit.scope || 'light');
-  if (!els.length && edit.anchor) els = findByAnchor(edit.anchor, edit.tag || '*');
+  if (!els.length && edit.anchor && edit.scope !== 'shadow') els = findByAnchor(edit.anchor, edit.tag || '*');
   return els
-    .filter((el) => el !== document.body && el !== document.documentElement && !own(el))
+    .filter((el) => !isPageRoot(el) && !own(el))
     .slice(0, MAX_TARGETS);
 }
 

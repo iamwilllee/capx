@@ -1,0 +1,12 @@
+{
+  "schema": 3, "base": "x", "hosts": ["x.com"],
+  "id": "x-ink", "name": "Ink · 夜间专注", "version": "1.0.0", "author": "Capx",
+  "hide": ["subscribe", "trends", "suggestions", "ads"],
+  "layout": { "feedWidth": 640 },
+  "theme": {"bg":"#10151D","surface":"#18212D","text":"#E3ECF6","muted":"#A2B2C5","border":"#2A3848","accent":"#82D8CD"},
+  "styles": {
+    "post": {"padding":14,"background":"#18212D","radius":20,"shadow":true},
+    "postText": {"font":"system","fontSize":16,"lineHeight":155,"color":"#E3ECF6"}
+  },
+  "widgets": []
+}

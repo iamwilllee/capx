@@ -72,46 +72,10 @@ export async function probeRule(
   tag?: string,
 ): Promise<RuleProbe | null> {
   try {
-    const [res] = await browser.scripting.executeScript({
-      target: { tabId },
-      func: (sel: string, sc: string, anch: string, tg: string) => {
-        try {
-          let els: Element[] = [];
-          if (sc === 'shadow') {
-            const walk = (root: Document | ShadowRoot) => {
-              let hosts: Element[] = [];
-              try { hosts = Array.from(root.querySelectorAll('*')); } catch { /* ignore */ }
-              for (const host of hosts) {
-                if (!host.shadowRoot) continue;
-                try { els.push(...Array.from(host.shadowRoot.querySelectorAll(sel))); } catch { /* ignore */ }
-                walk(host.shadowRoot);
-              }
-            };
-            walk(document);
-          } else {
-            els = Array.from(document.querySelectorAll(sel));
-          }
-          let viaAnchor = false;
-          // 与内容脚本保持一致：选择器匹配 0 个时用文本锚点兜底
-          if (!els.length && anch) {
-            let pool: Element[] = [];
-            try { pool = Array.from(document.querySelectorAll(tg || '*')); } catch { pool = []; }
-            els = pool.filter((el) => (el.textContent || '').replace(/\s+/g, ' ').trim().includes(anch));
-            viaAnchor = els.length > 0;
-          }
-          let visible = 0;
-          for (const el of els) {
-            if (getComputedStyle(el).display !== 'none') visible++;
-          }
-          return { matches: els.length, visible, viaAnchor };
-        } catch {
-          return { matches: -1, visible: -1, viaAnchor: false };
-        }
-      },
-      args: [selector, scope, anchor || '', tag || ''],
+    const result = await browser.tabs.sendMessage(tabId, {
+      type: 'capx:hide-probe', selector, scope, anchor, tag,
     });
-    const r = res?.result as RuleProbe | undefined;
-    return r ?? null;
+    return typeof result?.matches === 'number' ? result as RuleProbe : null;
   } catch {
     return null;
   }

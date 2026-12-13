@@ -1,0 +1,17 @@
+{
+  "schema": 2,
+  "base": "x",
+  "hosts": ["x.com"],
+  "id": "x-premium-studio",
+  "name": "会员 · 创作视图",
+  "version": "1.0.0",
+  "author": "Capx",
+  "hide": ["subscribe", "ads"],
+  "layout": { "feedWidth": 680 },
+  "theme": { "accent": "#3670C9" },
+  "widgets": [
+    { "type": "favorites", "position": "sidebar" },
+    { "type": "topics", "position": "left" },
+    { "type": "quick-links", "position": "left" }
+  ]
+}

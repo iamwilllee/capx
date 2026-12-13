@@ -1,0 +1,122 @@
+import { validHost, parsePreset, type Preset } from '@capx/recipe-core';
+
+export const PRESETS_KEY = 'capxPresetsV2';
+export function libraryKey(host: string) {
+  if (!validHost(host)) throw Error('无效站点');
+  return host === 'x.com' ? PRESETS_KEY : 'capxPresetsV3:' + host;
+}
+export function parseForHost(raw: unknown, host: string) {
+  const preset = parsePreset(raw);
+  if (preset.hosts[0] !== host) throw Error('此配方仅适用于 ' + preset.hosts[0]);
+  return preset;
+}
+export const PREVIEW_PORT = 'capx:v2-preview';
+type Snapshot = { items: Preset[]; active: string | null };
+export type Revision = { preset: Preset; at: number };
+export type Library = Snapshot & { revisions?: Revision[]; previous?: Snapshot; history?: Snapshot[] };
+export const emptyLibrary: Library = { items: [], active: null };
+
+export function selected(library: Library) {
+  return library.items.find((item) => item.id === library.active);
+}
+
+export async function readLibrary(host: string): Promise<Library> {
+  const key = libraryKey(host);
+  const data = await chrome.storage.local.get(key);
+  return (data[key] as Library | undefined) ?? emptyLibrary;
+}
+
+export type Change = { install: Preset } | { remove: string } | { activate: string | null } | 'undo';
+
+// Keep per-recipe revisions outside the ten site undo snapshots.
+export function samePreset(a: Preset, b: Preset) {
+  const ordered = (_: string, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v;
+  return JSON.stringify(a, ordered) === JSON.stringify(b, ordered);
+}
+
+export function changeLibrary(current: Library, action: Change): Library {
+  const next = transition(current, action);
+  if (next === current) return current;
+  let revisions = current.revisions ?? [];
+  for (const old of current.items) {
+    const replacement = next.items.find(p => p.id === old.id);
+    if (!replacement || old === replacement || samePreset(old, replacement)) continue;
+    const prior = revisions.filter(r => r.preset.id === old.id);
+    revisions = [
+      { preset: old, at: Date.now() },
+      ...prior.filter(r => !samePreset(r.preset, old) && !samePreset(r.preset, replacement)).slice(0, 9),
+      ...revisions.filter(r => r.preset.id !== old.id),
+    ];
+  }
+  // Release history once removal is no longer undoable.
+  const retained = [next, next.previous, ...(next.history ?? [])].flatMap(s => s?.items.map(p => p.id) ?? []);
+  return { ...next, revisions: revisions.filter(r => retained.includes(r.preset.id)) };
+}
+
+function transition(current: Library, action: Change): Library {
+  const previous = { items: current.items, active: current.active };
+  const older = current.history ?? [];
+  if (action === 'undo') {
+    if (!current.previous) return current;
+    return { ...current.previous, previous: older[0], history: older.slice(1) };
+  }
+  const history = current.previous ? [current.previous, ...older].slice(0, 9) : [];
+  if ('install' in action) {
+    const preset = parsePreset(action.install);
+    return {
+      items: [preset, ...current.items.filter((p) => p.id !== preset.id)],
+      active: preset.id,
+      previous,
+      history,
+    };
+  }
+  if ('remove' in action)
+    return {
+      items: current.items.filter((p) => p.id !== action.remove),
+      active: current.active === action.remove ? null : current.active,
+      previous,
+      history,
+    };
+  if (action.activate !== null && !current.items.some((p) => p.id === action.activate))
+    throw Error('预设已被移除');
+  return { items: current.items, active: action.activate, previous, history };
+}
+
+export function draftKey(host: string) {
+  return libraryKey(host) + ':draft';
+}
+
+export async function readDraft(host: string): Promise<Revision | null> {
+  const key = draftKey(host);
+  const saved = (await chrome.storage.local.get(key))[key] as Revision | null;
+  return saved ? { preset: parseForHost(saved.preset, host), at: saved.at } : null;
+}
+
+export function saveDraft(host: string, preset: Preset) {
+  return navigator.locks.request(libraryKey(host), async () => {
+    const draft = { preset: parseForHost(preset, host), at: Date.now() };
+    await chrome.storage.local.set({ [draftKey(host)]: draft });
+  });
+}
+
+export function discardDraft(host: string, expected: Revision) {
+  return navigator.locks.request(libraryKey(host), async () => {
+    const draft = await readDraft(host);
+    if (draft && draft.at === expected.at && samePreset(draft.preset, expected.preset))
+      await chrome.storage.local.remove(draftKey(host));
+  });
+}
+
+export function changePreset(action: Change, host: string) {
+  return navigator.locks.request(libraryKey(host), async () => {
+    const install = action !== 'undo' && 'install' in action ? parseForHost(action.install, host) : null;
+    const next = changeLibrary(await readLibrary(host), action);
+    const updates: Record<string, unknown> = { [libraryKey(host)]: next };
+    const draft = install && await readDraft(host);
+    if (draft && samePreset(draft.preset, install)) updates[draftKey(host)] = null;
+    await chrome.storage.local.set(updates);
+  });
+}

@@ -171,7 +171,17 @@ export interface Follow {
   addedAt: number;
 }
 
+export type XProfile = 'free' | 'premium';
+export type XHidden = 'premium' | 'creator' | 'grok' | 'subscribe' | 'trends' | 'suggestions';
+
 export interface RecipeState {
+  // 个人设置仅存本机，独立于可分享的配方内容
+  xProfile?: XProfile;
+  xHidden?: Partial<Record<XProfile, XHidden[]>>;
+  widgetPosition?: 'sidebar' | 'left' | 'right';
+  shortcuts?: { title: string; url: string }[];
+  topics?: string[];
+  collection?: {title:string; url:string; description?:string}[];
   /** 瀑布流（实验，目前只有内置 X 配方支持） */
   masonry?: boolean;
   enabled: boolean;
@@ -206,10 +216,10 @@ export const BUILTIN_RECIPES: Recipe[] = [
     adSelectors: ['a[href^="/i/chat/bots/"]'],
     nonPostHide: ['[data-testid="UserCell"]'],
     // 侧栏里的 Premium / Grok Bot 推广卡。grokBotMark 只是卡片里一个 0×0 的 <span>，
-    // 要隐藏的是包着它的 <aside>；指向 Premium 订阅页的侧栏卡片一并隐藏
+    // 要隐藏的是包着它的 <aside>；Premium 订阅卡单独由预设控制
     hideBlocks: [
       '[data-testid="sidebarColumn"] aside:has([data-testid="grokBotMark"])',
-      '[data-testid="sidebarColumn"] aside:has(a[href^="/i/premium_sign_up"])',
+
     ],
     slot: '[data-testid="sidebarColumn"]',
     // 侧栏顶部的搜索框是 position:fixed，后面跟一个空白占位块；卡片插在它们之后
@@ -645,3 +655,4 @@ export function localRecipeId(host: string): string {
 export function isLocal(id: string): boolean {
   return id.startsWith(LOCAL_PREFIX);
 }
+export * from './preset.ts';

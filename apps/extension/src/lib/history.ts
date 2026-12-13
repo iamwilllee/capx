@@ -28,15 +28,3 @@ export async function clearFullImages(): Promise<void> {
     /* 忽略 */
   }
 }
-
-/** 把 dataUrl 写入剪贴板（需在用户手势回调中调用） */
-export async function copyDataUrlToClipboard(dataUrl: string): Promise<boolean> {
-  try {
-    const blob = await (await fetch(dataUrl)).blob();
-    const mime = blob.type || 'image/png';
-    await navigator.clipboard.write([new ClipboardItem({ [mime]: blob })]);
-    return true;
-  } catch {
-    return false;
-  }
-}

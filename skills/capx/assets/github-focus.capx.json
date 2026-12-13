@@ -1,0 +1,37 @@
+{
+  "schema": 3,
+  "base": "web",
+  "hosts": [
+    "github.com"
+  ],
+  "id": "github-focus",
+  "name": "GitHub · 文档阅读",
+  "version": "1.1.0",
+  "author": "Capx",
+  "hide": [],
+  "layout": {
+    "feedWidth": 900
+  },
+  "theme": {},
+  "styles": {
+    "postText": {
+      "fontSize": 17,
+      "lineHeight": 170
+    },
+    "code": {
+      "radius": 12,
+      "padding": 18
+    }
+  },
+  "widgets": [],
+  "elements": [
+    {
+      "target": "feed",
+      "insert": {
+        "type": "outline",
+        "title": "文档目录",
+        "position": "before"
+      }
+    }
+  ]
+}

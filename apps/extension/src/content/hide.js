@@ -5,7 +5,7 @@
 
 import { addHideRule, getRulesForHost, newRuleId } from '../lib/hideRules';
 import { RECIPES_KEY, addEdits, newEditId } from '../lib/recipe';
-import { buildRuleSelector, queryAllScoped, makeAnchor, findByAnchor } from '../lib/selector';
+import { buildRuleSelector, queryAllScoped, makeAnchor, findByAnchor, isPageRoot } from '../lib/selector';
 import { findSimilar, scanNoise, buildSkeleton, dedupeNested } from '../lib/aiLocal';
 import { applyEdits, watchEdits, previewEdits, setEditsOff, editsStatus } from './edit-engine';
 
@@ -635,7 +635,7 @@ function reassert(rec) {
 
 /** 隐藏一个元素，返回 rec（带 owner / active 标记，便于撤销与交接） */
 function hideElement(el, owner) {
-  if (!el || el === document.body || el === document.documentElement || isOwnUI(el)) return null;
+  if (!el || isPageRoot(el) || isOwnUI(el)) return null;
   const rec = {
     el,
     prevDisplay: el.style.getPropertyValue('display'),
@@ -651,10 +651,19 @@ function hideElement(el, owner) {
   return rec;
 }
 
+function resolveRule(rule) {
+  let targets = queryAllScoped(rule.selector, rule.scope);
+  const fallback = !targets.length && rule.anchor && rule.scope !== 'shadow';
+  if (fallback) targets = findByAnchor(rule.anchor, rule.tag || '*');
+  targets = targets.filter(el => !isPageRoot(el) && !isOwnUI(el));
+  return { targets, viaAnchor: !!fallback && targets.length > 0 };
+}
+
 async function applyRules() {
   if (state.off) return;
   let rules;
   try { rules = await getRulesForHost(state.host); } catch (_) { return; }
+  if (state.off) return;
   const active = rules.filter((r) => r.enabled !== false);
   const ids = new Set(active.map((r) => r.id));
 
@@ -668,21 +677,24 @@ async function applyRules() {
 
   for (const rule of active) {
     const recs = state.hidden.get(rule.id) || [];
-    // 清理已被页面移除的节点
+    const { targets, viaAnchor } = resolveRule(rule);
+    // 加载完成后原选择器可能重新命中，也可能出现第二个同名元素。撤回过期的临时命中。
     for (let i = recs.length - 1; i >= 0; i--) {
-      if (!recs[i].el.isConnected) { releaseRec(recs[i]); recs.splice(i, 1); }
+      const rec = recs[i];
+      if (!rec.el.isConnected || isPageRoot(rec.el) || (rec.viaAnchor && !targets.includes(rec.el))) {
+        releaseRec(rec);
+        recs.splice(i, 1);
+      }
     }
-    const seen = new Set(recs.map((r) => r.el));
-    let targets = queryAllScoped(rule.selector, rule.scope);
-    // 选择器失效（常见于动态 class 的 SPA）：用文本锚点兜底
-    if (!targets.length && rule.anchor) {
-      targets = findByAnchor(rule.anchor, rule.tag || '*');
-    }
+    const seen = new Set(recs.map(r => r.el));
     for (const el of targets) {
-      if (el === document.body || el === document.documentElement || isOwnUI(el)) continue;
       if (seen.has(el)) continue;
       const rec = hideElement(el, rule.id);
-      if (rec) { recs.push(rec); seen.add(el); }
+      if (rec) {
+        rec.viaAnchor = viaAnchor;
+        recs.push(rec);
+        seen.add(el);
+      }
     }
     state.hidden.set(rule.id, recs);
   }
@@ -729,7 +741,7 @@ function parentOf(el) {
 function buildChain(el) {
   const chain = [];
   let cur = el;
-  while (cur && cur !== document.body && cur !== document.documentElement) {
+  while (cur && !isPageRoot(cur)) {
     chain.push(cur);
     cur = parentOf(cur);
   }
@@ -740,7 +752,7 @@ function onMove(e) {
   if (!state.picking || state.detailOpen) return;
   if (isOwnUI(e.target)) return;
   const el = deepElementFromPoint(e.clientX, e.clientY);
-  if (!el || isOwnUI(el) || el === document.body || el === document.documentElement) {
+  if (!el || isOwnUI(el) || isPageRoot(el)) {
     hideHover(); state.chain = []; state.pointEl = null; state.locked = null; setCursor(false); return;
   }
   if (state.locked && el !== state.locked && state.locked.contains(el)) {
@@ -775,7 +787,7 @@ function onWheel(e) {
 function onClick(e) {
   if (!state.picking || state.detailOpen || isOwnUI(e.target)) return;
   const el = state.locked || state.chain[state.hoverIdx] || deepElementFromPoint(e.clientX, e.clientY);
-  if (!el || isOwnUI(el) || el === document.body || el === document.documentElement) return;
+  if (!el || isOwnUI(el) || isPageRoot(el)) return;
   e.preventDefault();
   e.stopPropagation();
 
@@ -797,6 +809,16 @@ function onClick(e) {
     return;
   }
 
+  stageHide(el);
+}
+
+globalThis.__capxStageHide = el => {
+  if(state.off || !el.isConnected)return;
+  enterPick();
+  stageHide(el);
+};
+function stageHide(el) {
+  if (isPageRoot(el)) return toast('不能隐藏整个页面，请选择更小的区域', true);
   const info = buildRuleSelector(el);
   const matches = queryAllScoped(info.selector, info.scope);
   // 点下去就立刻消失：把匹配到的元素全部隐藏（与日后规则的效果一致，所见即所得）
@@ -938,17 +960,39 @@ function exitPick() {
 function teardown() {
   if (state.picking) exitPick();
   state.off = true;
+  state.editsWereOff = editsStatus().off;
+  void setEditsOff(true);
   for (const recs of state.hidden.values()) recs.forEach(releaseRec);
   state.hidden.clear();
   stopWatchDom();
 }
 
+function resume() {
+    state.off = false;
+    if (!state.editsWereOff) void setEditsOff(false);
+    watchDom();
+    void applyRules();
+}
+globalThis.__capxOriginalHide = on => {
+  if(on && !state.off) teardown();
+  else if(!on && state.off) resume();
+};
 // ---------- 消息 ----------
 browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || !msg.type) return false;
+  if (msg.type === 'capx:site-on' && state.off) {
+    resume();
+    return false;
+  }
   if (msg.type === 'capx:site-off') {
     teardown();
     sendResponse({ ok: true });
+    return false;
+  }
+  if (msg.type === 'capx:hide-probe') {
+    const { targets, viaAnchor } = resolveRule(msg);
+    const visible = targets.filter(el => getComputedStyle(el).display !== 'none').length;
+    sendResponse({ matches: targets.length, visible, viaAnchor });
     return false;
   }
   if (msg.type === 'capx:hide-ping') {

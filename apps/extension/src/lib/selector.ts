@@ -177,19 +177,23 @@ export function makeAnchor(el: Element): string {
   return t.slice(0, 40);
 }
 
-/**
- * 选择器失效时的兜底：按标签 + 文本锚点找元素。
- * 只在 selector 匹配 0 个时使用，避免误伤。
- */
+/** 整个应用的挂载点不能作为隐藏或替换目标。 */
+export function isPageRoot(el: Element): boolean {
+  return el === document.documentElement || el === document.body ||
+    el.matches('#react-root, #__next, #__nuxt, body > #root, body > #app, body > [data-reactroot]');
+}
+
+/** 只允许同标签、全文相等、唯一的叶节点。祖先的 textContent 也含有子节点文字。 */
 export function findByAnchor(anchor: string, tagName: string): Element[] {
-  if (!anchor) return [];
-  let pool: Element[] = [];
-  try { pool = Array.from(document.querySelectorAll(tagName || '*')); } catch { return []; }
-  const target = anchor;
-  return pool.filter((el) => {
-    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    return t.startsWith(target) || t.includes(target);
-  });
+  if (!anchor || !/^[a-z][a-z0-9-]*$/i.test(tagName)) return [];
+  let hit: Element | undefined;
+  for (const el of document.getElementsByTagName(tagName)) {
+    if (el.childElementCount || isPageRoot(el) || !document.body?.contains(el)) continue;
+    if ((el.textContent || '').replace(/\s+/g, ' ').trim() !== anchor) continue;
+    if (hit) return [];
+    hit = el;
+  }
+  return hit ? [hit] : [];
 }
 
 /** light 只查 document；shadow 查所有开放 shadowRoot（含嵌套） */

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Capx"
+  short_description: "Create and validate Capx website presets"
+  default_prompt: "Use $capx to create a validated X preset for my browser."

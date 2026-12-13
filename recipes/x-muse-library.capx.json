@@ -1,0 +1,35 @@
+{
+  "base": "x",
+  "hide": [],
+  "hosts": [
+    "x.com"
+  ],
+  "id": "x-muse-library",
+  "layout": {
+    "feedWidth": 600
+  },
+  "name": "X Muse · 博主画廊",
+  "schema": 3,
+  "theme": {},
+  "version": "1.1.0",
+  "widgets": [
+    {
+      "type": "gallery",
+      "source": "creators",
+      "position": "left",
+      "title": "人气博主",
+      "limit": 5,
+      "sort": "followers",
+      "search": true
+    },
+    {
+      "type": "gallery",
+      "source": "creators",
+      "position": "right",
+      "title": "随机发现",
+      "limit": 5,
+      "sort": "random",
+      "search": true
+    }
+  ]
+}
