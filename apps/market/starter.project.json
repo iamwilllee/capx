@@ -87,8 +87,12 @@
     {
       "id": "brand-identity",
       "title": "根据产品上下文设计或沿用品牌图标并统一接入",
-      "status": "todo",
-      "evidence": []
+      "status": "implemented",
+      "evidence": [
+        "src/config/brand.json",
+        "public/brand/capx-icon.png",
+        "src/home.tsx"
+      ]
     }
   ],
   "acceptance": [
@@ -103,9 +107,32 @@
       "expected": "使用当前产品品牌；实际显示清晰，无缺失资源或变形；按需主屏图标检查真实文件",
       "scope": "local",
       "required": true,
-      "status": "pending",
-      "evidence": [],
-      "verification": "unverified"
+      "status": "passed",
+      "evidence": [
+        "PROJECT.md",
+        "public/brand/capx-favicon.png",
+        "src/home.tsx",
+        "scripts/check-home.mjs"
+      ],
+      "verification": "local"
+    },
+    {
+      "id": "capx-home",
+      "title": "静态官网双语预览与安装入口",
+      "kind": "business",
+      "steps": [
+        "pnpm home:build",
+        "node scripts/check-home.mjs"
+      ],
+      "expected": "四种宽度下可切换语言、调整示例布局和配色、重置并进入安装说明",
+      "scope": "local",
+      "required": true,
+      "status": "passed",
+      "verification": "local",
+      "evidence": [
+        "src/home.tsx",
+        "scripts/check-home.mjs"
+      ]
     }
   ],
   "integrations": [],

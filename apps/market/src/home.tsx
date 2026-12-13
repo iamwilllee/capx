@@ -1,0 +1,263 @@
+import { StaticReset, StaticSwitch } from '@/components/ui/static-controls'
+import { renderToStaticMarkup } from 'react-dom/server'
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Puzzle,
+  Globe2,
+  RotateCcw,
+  SlidersHorizontal,
+  PanelRight,
+  Palette,
+  Maximize2,
+  Terminal,
+  BookOpen,
+  Play,
+  Columns2,
+} from 'lucide-react'
+import { Main } from '@/components/common'
+import { buttonProps } from '@/components/ui/button'
+import { socialMeta } from '@/lib/social-meta'
+import type { Locale } from '@/i18n/core'
+
+const origin = 'https://capx.iamwilllee.com'
+const repo = 'https://github.com/iamwilllee/capx'
+export function renderHome(locale: Locale) {
+  const zh = locale === 'zh'
+  const t = (cn: string, en: string) => (zh ? cn : en)
+  const title = t('让常用网站变成你喜欢的样子', 'Make the web yours')
+  const description = t(
+    '用 Capx 浏览器扩展隐藏干扰、调整布局、切换配色。每个网站，都可以有自己的设置。',
+    'Hide distractions, reshape layouts and change colors in Chrome. Keep a different setup for every site.',
+  )
+  const logo = (
+    <a className="brand" href="#top">
+      <img width="34" height="34" src="site/capx.svg" alt="" />
+      Capx
+    </a>
+  )
+  return (
+    '<!doctype html>' +
+    renderToStaticMarkup(
+      <html lang={zh ? 'zh-CN' : 'en'}>
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>{'Capx — ' + title}</title>
+          <meta name="description" content={description} />
+          <link rel="canonical" href={origin + (zh ? '/' : '/en')} />
+          <link rel="alternate" hrefLang="zh-CN" href={origin + '/'} />
+          <link rel="alternate" hrefLang="en" href={origin + '/en'} />
+          {socialMeta({
+            origin,
+            path: zh ? '/' : '/en',
+            locale,
+            siteName: 'Capx',
+            title: 'Capx — ' + title,
+            description,
+            image: null,
+          }).map((m) => (
+            <meta key={m.property || m.name} {...m} />
+          ))}
+          <link rel="icon" href="site/favicon.png" />
+          <link rel="stylesheet" href="site/home.css" />
+        </head>
+        <body id="top">
+          <a className="skip" href="#main-content">
+            {t('跳到正文', 'Skip to content')}
+          </a>
+          <header>
+            {logo}
+            <nav>
+              <a href="#examples">{t('使用场景', 'Examples')}</a>
+              <a href="#agent">MCP</a>
+              <a href="#install">{t('安装指南', 'Installation')}</a>
+            </nav>
+            <a href={zh ? 'en.html' : 'index.html'}>
+              <Globe2 size={16} />
+              {zh ? 'EN' : '中文'}
+            </a>
+            <a className="github" href={repo}>
+              GitHub <ArrowUpRight size={16} />
+            </a>
+          </header>
+          <Main>
+            <section className="hero">
+              <div className="intro">
+                <h1>
+                  {t('让常用网站', 'Make the')}
+                  <br />
+                  {zh ? '变成' : ''}
+                  <em>{t('你喜欢', 'web yours')}</em>
+                  {zh ? (
+                    <>
+                      <br />
+                      的样子。
+                    </>
+                  ) : (
+                    '.'
+                  )}
+                </h1>
+                <p>{description}</p>
+                <a className="cta" {...buttonProps({ size: 'lg' })} href="#install">
+                  <Puzzle size={21} />
+                  {t('安装到 Chrome', 'Install in Chrome')} <ArrowDown size={17} />
+                </a>
+              </div>
+              <form aria-label={t('交互演示', 'Interactive demo')}>
+                <div className="window">
+                  <div className="bar">
+                    <i />
+                    <i />
+                    <i />
+                    <span>journal.example</span>
+                    <img width="21" height="21" src="site/capx.svg" alt="Capx" />
+                  </div>
+                  <div className="page">
+                    <article>
+                      <strong>Fieldnotes</strong>
+                      <img className="landscape" alt="" src="site/lake.svg" />
+                      <h3>{t('山与湖之间', 'Between peaks and water')}</h3>
+                      <small>
+                        {t('旅行手记　·　阅读 5 分钟', 'Travel journal　·　5 min read')}
+                      </small>
+                      <div className="lines" />
+                    </article>
+                    <aside>
+                      <b>{t('相关推荐', 'Related')}</b>
+                      {['#efbbce', '#b7c9bd', '#eac393'].map((color) => (
+                        <div key={color}>
+                          <i style={{ background: color }} />
+                          <div className="lines" />
+                        </div>
+                      ))}
+                    </aside>
+                  </div>
+                </div>
+                <div className="panel">
+                  <div>
+                    <SlidersHorizontal size={17} />
+                    Capx
+                    <StaticReset label={t('重置演示', 'Reset demo')}>
+                      <RotateCcw size={15} />
+                    </StaticReset>
+                  </div>
+                  {(
+                    [
+                      [PanelRight, t('隐藏侧栏', 'Hide sidebar')],
+                      [Maximize2, t('加宽正文', 'Wider article')],
+                      [Palette, t('深色模式', 'Dark mode')],
+                    ] as const
+                  ).map(([Icon, label], i) => (
+                    <label key={i}>
+                      <Icon size={16} />
+                      {label}
+                      <StaticSwitch name={['hide', 'wide', 'dark'][i]!} />
+                    </label>
+                  ))}
+                </div>
+              </form>
+            </section>
+            <section id="examples">
+              <h2>{t('每个网站，各有各的用法。', 'A setup for every site.')}</h2>
+              <div className="examples">
+                {(
+                  [
+                    [
+                      Columns2,
+                      'X',
+                      t(
+                        '把常看的博主和话题放进侧栏，隐藏订阅提示，给时间线多留一点空间。',
+                        'Pin people and topics to your sidebar, remove subscription prompts and widen the feed.',
+                      ),
+                    ],
+                    [
+                      BookOpen,
+                      'GitHub',
+                      t(
+                        '限制 README 的行宽，调整段落间距和代码块样式，长文档也容易读。',
+                        'Set a comfortable line length for READMEs and adjust paragraph spacing and code blocks.',
+                      ),
+                    ],
+                    [
+                      Play,
+                      'YouTube',
+                      t(
+                        '收起右侧推荐和下方评论，让正在看的视频占据视线。',
+                        'Hide suggestions and comments to keep the video in focus.',
+                      ),
+                    ],
+                  ] as const
+                ).map(([Icon, name, copy]) => (
+                  <div key={name}>
+                    <Icon />
+                    <h3>{name}</h3>
+                    <p>{copy}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section id="agent">
+              <div>
+                <h2>{t('说出你想要的布局。', 'Describe your ideal layout.')}</h2>
+                <p>
+                  {t(
+                    '通过本机 MCP 连接 Codex。让它生成配方，在网页上预览，满意后再保存。',
+                    'Connect Codex through local MCP. Ask for a recipe, preview it on the page and decide whether to save it.',
+                  )}
+                </p>
+                <a href={repo + '/tree/HEAD/apps/mcp'}>
+                  {t('查看 MCP 配置指南', 'Read the MCP guide')} <ArrowUpRight size={17} />
+                </a>
+              </div>
+              <blockquote>
+                <Terminal />{' '}
+                {t(
+                  '帮我把 X 的信息流调到 760px，左边放快捷链接，右边放常看的博主。',
+                  'Set my X feed to 760px. Put shortcuts on the left and my favorite accounts on the right.',
+                )}
+              </blockquote>
+            </section>
+            <section id="install">
+              <h2>{t('在 Chrome 中安装', 'Install in Chrome')}</h2>
+              <p>
+                {t(
+                  '当前提供源码安装，需要 Node.js 和 pnpm。',
+                  'Build from source with Node.js and pnpm.',
+                )}
+              </p>
+              <ol>
+                <li>
+                  <a href={repo}>
+                    {t('从 GitHub 获取源码', 'Get the source on GitHub')} <ArrowUpRight size={16} />
+                  </a>
+                  {t('，在项目根目录运行', ' and run in the project root')}
+                  <pre>pnpm install{'\n'}pnpm ext:build</pre>
+                </li>
+                <li>
+                  {t('打开', 'Open')} <code>chrome://extensions</code>
+                  {t('，启用「开发者模式」。', ' and enable Developer mode.')}
+                </li>
+                <li>
+                  {t('点「加载已解压的扩展程序」，选择', 'Click Load unpacked and select')}{' '}
+                  <code>apps/extension/.output/chrome-mv3</code>
+                </li>
+                <li>
+                  {t(
+                    '打开常用网站，点击 Capx → 启用本站，选择配方并预览。',
+                    'Open a site, enable Capx for that site, then choose a recipe to preview.',
+                  )}
+                </li>
+              </ol>
+            </section>
+          </Main>
+          <footer>
+            {logo}
+            <a href="privacy.html">{t('隐私政策', 'Privacy (中文)')}</a>
+            <a href={repo}>GitHub</a>
+          </footer>
+        </body>
+      </html>,
+    )
+  )
+}

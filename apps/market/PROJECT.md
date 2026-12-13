@@ -106,3 +106,9 @@
 ## 流程状态
 
 模块选择、任务状态和验收证据记录在 `starter.project.json`，不存放密钥。使用 `pnpm project:status` 查看下一步，`pnpm project:doctor` 检查本地环境。
+
+## Capx 官网与品牌（2026-12-13）
+
+用户选定 D 版，墨黑 #25242B、暖白 #FFFCF7、樱花粉 #FFB5D4。官网采用独立的浅色展示布局，保留中文首页，独立发布至 Cloudflare Workers 静态站点 capx.iamwilllee.com。通过 Aster 的 Main、按钮属性与社交元数据生成静态 HTML，旧市场路由保持原样。演示使用本地示例文章和原生开关，无需登录、数据库、脚本或远程服务。
+
+在本目录运行 `pnpm home:build`，然后运行 `node scripts/check-home.mjs`（本机 Chrome）。验收范围为中英文首页、布局与配色预览、重置、安装说明和隐私入口，不包含旧市场交易或线上发布。
