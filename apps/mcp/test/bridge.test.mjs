@@ -18,7 +18,7 @@ test('真实 MCP 客户端、stdio、本机套接字与 Chrome 双向帧', { tim
     rmSync(home, { recursive: true, force: true });
   });
   const preset = JSON.parse(
-    readFileSync(new URL('../../../skills/capx/assets/x-free.capx.json', import.meta.url)),
+    readFileSync(new URL('../../../skills/capx/assets/x-reader.capx.json', import.meta.url)),
   );
   await client.connect(
     new StdioClientTransport({ command: process.execPath, args: ['server.mjs'], cwd, env: { HOME: home } }),

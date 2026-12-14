@@ -7,7 +7,8 @@ import {regionStyles, inspector, targets, missingRegions} from './regions.js';
 import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, validHost, asPanel } from '../lib/recipe';
 import { libraryKey, parseForHost, PREVIEW_PORT, readLibrary, selected } from '../lib/presets';
 import { webLink } from '../lib/xProfile';
-import { galleryPanel } from './gallery.js';
+import { galleryPanel, syncGallerySidebar } from './gallery.js';
+import { createReading, isRepost } from './reading.js';
 import { createSkin } from './skin.js';
 
 (() => {
@@ -24,6 +25,7 @@ import { createSkin } from './skin.js';
   let scheduled = false;
   let store = null;
   const skinApi = createSkin();
+  const reading = location.hostname === 'x.com' ? createReading(h, schedule) : null;
   let skinCtx = null;
   let lastSkinAt = 0;
 
@@ -97,7 +99,7 @@ import { createSkin } from './skin.js';
 
   function focusActive(inst) {
     const r = inst.recipe;
-    if (inst.preset && !inst.preset.widgets.length) return false;
+    if (inst.preset && (inst.preset.reading || !inst.preset.widgets.length)) return false;
     if (!inst.st.focus || !inst.st.follows.length) return false;
     const paths = r.focusPaths && r.focusPaths.length ? r.focusPaths : null;
     if (!paths) return true;
@@ -108,6 +110,7 @@ import { createSkin } from './skin.js';
   function processItems(inst) {
     const r = inst.recipe;
     if (!r.item) return;
+    const hideReposts = r.id === 'x' && reading?.sync(inst.preset, !!preview);
     const follows = new Set(inst.st.follows.map((f) => f.key));
     const focusOn = focusActive(inst);
     const hideSuggestions = location.pathname === '/home' && inst.preset && inst.preset.hide.includes('suggestions');
@@ -125,6 +128,8 @@ import { createSkin } from './skin.js';
         else if ((focusOn || hideSuggestions) && (r.nonPostHide || []).some((sel) => q(item, sel))) {
           reason = hideSuggestions ? 'suggestion' : 'focus';
         }
+      } else if (hideReposts && item.closest('[data-testid="primaryColumn"]') && isRepost(post)) {
+        reason = 'repost';
       } else if (inst.st.hideAds && isAd(inst, item, post)) {
         reason = 'ad';
       } else {
@@ -358,6 +363,16 @@ import { createSkin } from './skin.js';
       inst.cards.set(edge,card);
       renderCard(card,edge);
     }
+    if (inst.recipe.id === 'x') {
+      const wide = location.pathname === '/home' && !groups.has('') &&
+        ['left','right'].every(edge => inst.cards.get(edge)?.panels.some(p => p.source === 'creators'));
+      let slot = wide ? anchorSlot(inst) : null;
+      if (wide && !slot) {
+        const parent = findSlot(inst);
+        if (parent) slot = { parent, before: [...parent.children].filter(n => !n.matches('.capx-r-widget'))[1] ?? null };
+      }
+      syncGallerySidebar(h, inst.st, slot?.parent.getBoundingClientRect().width >= 250 ? slot : null);
+    }
   }
 
   function renderCard(inst,edge) {
@@ -451,6 +466,8 @@ import { createSkin } from './skin.js';
   }
 
   function clearAll() {
+    syncGallerySidebar(null, null, null);
+    reading?.reset();
     window.navigation?.removeEventListener('currententrychange', syncMediaViewer);
     document.documentElement.removeAttribute('data-capx-x-media');
     document.querySelectorAll('[' + HIDE_ATTR + ']').forEach((n) => n.removeAttribute(HIDE_ATTR));

@@ -27,16 +27,42 @@ function refresh() {
   document.querySelector<HTMLElement>('#empty')!.hidden = count > 0
 }
 search?.addEventListener('input', refresh)
-filters.forEach(
-  (btn) =>
-    (btn.onclick = () => {
-      for (const b of filters) {
-        b.ariaPressed = String(b === btn)
-        b.dataset.variant = b === btn ? 'default' : 'outline'
-      }
-      refresh()
-    }),
-)
+function selectSite() {
+  const requested = new URLSearchParams(location.hash.slice(1)).get('site')
+  const host = Array.from(filters).find((b) => b.dataset.filter === requested)?.dataset.filter || ''
+  for (const b of filters) {
+    const active = b.dataset.filter === host
+    b.ariaPressed = String(active)
+    b.dataset.variant = active ? 'default' : 'outline'
+  }
+  const language = document.querySelector<HTMLAnchorElement>('[data-language]')
+  if (language) language.hash = host ? 'site=' + encodeURIComponent(host) : ''
+  refresh()
+}
+if (search) {
+  for (const btn of filters)
+    btn.onclick = () => {
+      const host = btn.dataset.filter
+      history.replaceState(
+        null,
+        '',
+        location.pathname + location.search + (host ? '#site=' + encodeURIComponent(host) : ''),
+      )
+      selectSite()
+    }
+  selectSite()
+  window.addEventListener('hashchange', selectSite)
+}
+const copy = document.querySelector<HTMLButtonElement>('[data-copy-command]')
+if (copy)
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(document.querySelector('#agent-command')!.textContent)
+      copy.textContent = t('已复制', 'Copied')
+    } catch {
+      copy.textContent = t('请手动复制', 'Copy manually')
+    }
+  }
 if (stars)
   stars.onclick = () => {
     stars.ariaPressed = String(stars.ariaPressed !== 'true')

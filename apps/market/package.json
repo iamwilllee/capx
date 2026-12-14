@@ -41,7 +41,7 @@
     "docs:check": "node scripts/check-docs.mjs",
     "project:usage": "node scripts/agent-usage.mjs",
     "flatpack:sync": "node scripts/flatpack-sync.mjs",
-    "home:build": "node scripts/export-home.mjs"
+    "home:build": "node ../../recipes/build.mjs --check && node scripts/export-home.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

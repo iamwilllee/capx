@@ -1,10 +1,5 @@
-import { openHub, pendingKey } from '../lib/catalog';
-import github from '../../../../skills/capx/assets/github-focus.capx.json';
-import youtube from '../../../../skills/capx/assets/youtube-focus.capx.json';
-import reddit from '../../../../skills/capx/assets/reddit-focus.capx.json';
-import reader from '../../../../skills/capx/assets/x-reader.capx.json';
-import creator from '../../../../skills/capx/assets/x-creator.capx.json';
-import { validHost, parsePreset, type Preset } from '../lib/recipe';
+import { catalog, onlineCatalog, openHub, pendingKey } from '../lib/catalog';
+import { validHost, newer, parsePreset, type Preset } from '../lib/recipe';
 import { McpPanel } from './McpPanel';
 import { AgentPresets, useLibrary } from './AgentPresets';
 import { parseForHost, selected } from '../lib/presets';
@@ -13,7 +8,7 @@ import {
   Store,
   BookOpenText,
   BookOpen,
-  PenLine,
+  Images,
   Trash2,
   Settings,
   ArrowLeft,
@@ -316,10 +311,30 @@ export function App() {
 
   const eligible = site && validHost(site.host) && new URL(site.url).origin === 'https://' + site.host;
   const library = useLibrary(eligible ? site.host : undefined);
-  const example =
-    eligible &&
-    site.host !== 'x.com' &&
-    ([github, youtube, reddit].find((p) => p.hosts[0] === site.host) ?? {
+  const [items, setItems] = useState(catalog);
+  const [status, setStatus] = useState('正在更新…');
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    if (view !== '本站推荐配方' || !eligible) return;
+    let cancelled = false;
+    setStatus('正在更新…');
+    onlineCatalog().then((remote) => {
+      if (cancelled) return;
+      setItems(remote);
+      setStatus('在线目录');
+    }).catch(() => {
+      if (cancelled) return;
+      setItems(catalog);
+      setStatus('离线 · 内置配方');
+    });
+    return () => { cancelled = true; };
+  }, [view, eligible, refresh]);
+  const examples = items.filter(item => item.host === site?.host)
+    .map(({preset, description}) => ({preset, description}));
+  const priority = (id: string) => id === 'x-reader' ? 0 : id === 'x-gallery-duo' ? 1 : 2;
+  examples.sort((a, b) => priority(a.preset.id) - priority(b.preset.id));
+  if (eligible && site.host !== 'x.com' && !examples.length) {
+    const preset = parsePreset({
       schema: 3,
       base: 'web',
       hosts: [site.host],
@@ -332,6 +347,12 @@ export function App() {
       widgets: [],
       styles: { postText: { fontSize: 18, lineHeight: 170 }, code: { radius: 10 } },
     });
+    examples.push({ preset, description: '' });
+  }
+  const update = (p: Preset) => {
+    const old = library.items.find(item => item.id === p.id);
+    return old && newer(p.version, old.version) ? '新版 v' + p.version : '';
+  };
   const [draft, setDraft] = useState<Preset | null>(null);
   useEffect(() => {
     if (!site || !eligible || !granted || !chrome.storage.session) return;
@@ -357,7 +378,6 @@ export function App() {
     setDraft(null);
     setView(target);
   };
-  const examples = eligible && site.host === 'x.com' ? [reader, creator] : example ? [example] : [];
   return (
     <div className="wrap">
       <header className="hd">
@@ -385,7 +405,7 @@ export function App() {
             <Store size={15} />
             配方市场
           </button>
-          <button onClick={() => openHub('guide', site?.host)}>
+          <button onClick={() => openHub('guide')}>
             <BookOpenText size={15} />
             使用说明
           </button>
@@ -443,41 +463,40 @@ export function App() {
         ))}
       {view === '本站推荐配方' && (
         <>
-          {examples.map((p) => (
+          <div className="card-head">
+            <small role="status">{status}</small>
+            <button className="link" onClick={() => setRefresh(n => n + 1)}>刷新</button>
+          </div>
+          {examples.map(({ preset: p, description }) => (
             <button
               className="sample"
               key={p.id}
               onClick={() => {
                 go('本站');
-                setDraft(parsePreset(p));
+                setDraft(p);
               }}
             >
-              {p === reader || p === creator ? (
+              {p.id === 'x-reader' || p.id === 'x-gallery-duo' ? (
                 <span className="x-edition">
                   <span className="edition-icon">
-                    {p === reader ? <BookOpen size={20} /> : <PenLine size={20} />}
+                    {p.id === 'x-reader' ? <BookOpen size={20} /> : <Images size={20} />}
                   </span>
                   <span>
                     <strong>{p.name}</strong>
-                    <span className="edition-audience">{p === reader ? '非会员' : '会员'}</span>
-                    <span className="edition-info">
-                      {p === reader
-                        ? '保留原版布局，隐藏会员入口、创作入口和订阅提示。'
-                        : '保留会员和创作入口，隐藏推广、订阅提示、热门趋势和推荐关注。'}
-                    </span>
+                    <span className="edition-audience">{p.id === 'x-reader' ? '阅读' : '双画廊'}</span>
+                    <span className="edition-info">{description}</span>
                   </span>
                   <ChevronRight size={16} />
                 </span>
               ) : (
-                <DesignCard host={site!.host} preset={parsePreset(p)} sample />
+                <DesignCard host={site!.host} preset={p} sample />
               )}
+              {update(p) && <small>{update(p)}</small>}
             </button>
           ))}
         </>
       )}
-      {(view === '我的配方' || view === '本站推荐配方') && (
-        <Recipes discover={view === '本站推荐配方'} granted={granted} site={site} flash={flash} />
-      )}
+      {view === '我的配方' && <Recipes granted={granted} site={site} flash={flash} />}
       {view === '我的配方' && site && (rules.length > 0 || allHosts.length > 0) && (
         <details className="saved-rules">
           <summary>本机改造 · {rules.length} 项</summary>

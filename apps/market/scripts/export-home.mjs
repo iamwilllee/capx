@@ -27,6 +27,10 @@ try {
   for (const zh of [true, false]) {
     const base = output + (zh ? '/market' : '/en/market')
     await mkdir(base, { recursive: true })
+    await writeFile(
+      output + (zh ? '/guide.html' : '/en/guide.html'),
+      renderMarket(items, 'guide', zh),
+    )
     await writeFile(base + '.html', renderMarket(items, null, zh))
     await writeFile(base + '/submit.html', renderMarket(items, 'submit', zh))
     for (const item of items)
@@ -41,7 +45,7 @@ await mkdir(output + '/market/files', { recursive: true })
 for (const { preset } of items)
   await writeFile(
     output + '/market/files/' + preset.id + '.capx.json',
-    JSON.stringify(preset, null, 2),
+    JSON.stringify(preset, null, 2) + '\n',
   )
 await writeFile(
   output + '/market/catalog.json',

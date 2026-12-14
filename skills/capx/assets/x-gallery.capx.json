@@ -6,8 +6,11 @@
   ],
   "id": "x-gallery-duo",
   "name": "X Muse",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "hide": [
+    "premium",
+    "creator",
+    "grok",
     "subscribe",
     "trends",
     "suggestions",
@@ -19,21 +22,31 @@
   "theme": {},
   "widgets": [
     {
-      "type": "list",
+      "type": "gallery",
       "source": "creators",
-      "title": "热门",
       "position": "left",
-      "limit": 8,
-      "sort": "followers"
+      "title": "人气博主",
+      "limit": 5,
+      "sort": "followers",
+      "search": true
     },
     {
       "type": "gallery",
       "source": "creators",
-      "title": "发现",
       "position": "right",
-      "limit": 4,
+      "title": "随机发现",
+      "limit": 5,
       "sort": "random",
       "search": true
     }
-  ]
+  ],
+  "reading": true,
+  "styles": {
+    "postText": {
+      "fontSize": 17,
+      "lineHeight": 165
+    }
+  },
+  "author": "Capx",
+  "timeline": "for-you"
 }

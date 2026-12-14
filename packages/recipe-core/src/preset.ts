@@ -133,6 +133,8 @@ type ElementRule = {
 };
 
 export interface Preset {
+  reading?: boolean;
+  timeline?: 'following' | 'for-you';
   elements?: ElementRule[];
   schema: 3;
   styles?: RegionStyles;
@@ -189,6 +191,8 @@ export function parsePreset(raw: unknown): Preset {
   fields(
     raw,
     [
+      'reading',
+      'timeline',
       'schema',
       'base',
       'hosts',
@@ -211,6 +215,10 @@ export function parsePreset(raw: unknown): Preset {
   if (raw.schema !== 3) throw Error('仅支持 Capx v3 配方');
   if (web ? raw.hosts[0] === 'x.com' : raw.base !== 'x' || raw.hosts[0] !== 'x.com')
     throw Error('x.com 使用 base x，其他域名使用 base web');
+  if ('reading' in raw && (web || typeof raw.reading !== 'boolean'))
+    throw Error('reading 只支持 X，须为布尔值');
+  if ('timeline' in raw && (!raw.reading || (raw.timeline !== 'following' && raw.timeline !== 'for-you')))
+    throw Error('timeline 需要开启 X 阅读模式，可选 following 或 for-you');
   const allowedHide: readonly string[] = web ? webHide : hideKeys;
   if (typeof raw.id !== 'string' || !/^[a-z][a-z0-9-]{1,47}$/.test(raw.id))
     throw Error('id 需为 2–48 位小写字母、数字或短横线，以字母开头');
@@ -291,4 +299,35 @@ export function parsePreset(raw: unknown): Preset {
     seen.add(item.type);
   }
   return raw as unknown as Preset;
+}
+
+// Resolve a single local parent. Installers only receive the validated, standalone result.
+export function derivePreset(parent: Preset, changes: unknown): Preset {
+  const { author: _author, ...base } = parsePreset(parent);
+  fields(changes, ['extends', 'id', 'name', 'version', 'author', 'reading', 'timeline', 'layout', 'theme',
+    'styles', 'hide', 'widgets', 'elements'], '派生配方');
+  const { extends: parentId, ...patch } = changes;
+  if (parentId !== base.id) throw Error('extends 必须匹配父配方 ID');
+  if (!patch.id || patch.id === base.id || !patch.name || !patch.version)
+    throw Error('请指定不同的配方 ID、名称和版本');
+  const result: Record<string, unknown> = { ...base, ...patch };
+  // Lists replace the parent list. Styles merge by region and property.
+  for (const key of ['theme', 'layout', 'styles'] as const) {
+    if (!(key in patch)) continue;
+    const value = patch[key];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('无效字段 ' + key);
+    if (key !== 'styles') {
+      result[key] = { ...base[key], ...value };
+      continue;
+    }
+    const overrides = Object.entries(value).map(([region, style]) => {
+      if (!style || typeof style !== 'object' || Array.isArray(style)) throw Error('无效区域 ' + region);
+      return [region, { ...base.styles?.[region as keyof RegionStyles], ...style }];
+    });
+    result.styles = { ...base.styles, ...Object.fromEntries(overrides) };
+  }
+  const preset = parsePreset(result);
+  if (new TextEncoder().encode(JSON.stringify(preset, null, 2) + '\n').length > 100000)
+    throw Error('配方超过 100 KB');
+  return structuredClone(preset);
 }

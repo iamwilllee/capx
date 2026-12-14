@@ -36,6 +36,34 @@ export function samePreset(a: Preset, b: Preset) {
   return JSON.stringify(a, ordered) === JSON.stringify(b, ordered);
 }
 
+// The old X-only storage key also held schema 3 presets. Never write to it.
+export async function readLegacyXPresets() {
+  const data = await chrome.storage.local.get(['capxPresetsV2', 'capxPresetsV2:draft']);
+  const old = data.capxPresetsV2 as (Library & { previous?: Snapshot }) | undefined;
+  const draft = data['capxPresetsV2:draft'] as Revision | undefined;
+  const found: { preset: Preset; source: string }[] = [];
+  function add(raw: unknown, source: string) {
+    let preset: Preset;
+    try {
+      preset = parseForHost(raw, 'x.com');
+    } catch {
+      return; // One incompatible entry must not block recovery of the others.
+    }
+    if (!found.some(item => item.preset.id === preset.id && samePreset(item.preset, preset)))
+      found.push({ preset, source });
+  }
+  if (Array.isArray(old?.items)) {
+    for (const item of old.items) add(item, item?.id === old.active ? '上次启用' : '旧配方');
+  }
+  if (draft) add(draft.preset, '旧草稿');
+  if (Array.isArray(old?.revisions))
+    for (const revision of old.revisions) add(revision?.preset, '旧版本');
+  for (const snapshot of [old?.previous, ...(Array.isArray(old?.history) ? old.history : [])]) {
+    if (Array.isArray(snapshot?.items)) for (const item of snapshot.items) add(item, '旧历史');
+  }
+  return found;
+}
+
 export function changeLibrary(current: Library, action: Change): Library {
   const next = transition(current, action);
   if (next === current) return current;

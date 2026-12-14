@@ -78,6 +78,8 @@ const style = z.strictObject({
 });
 const preset = z.strictObject({
   schema: z.literal(3),
+  reading: z.boolean().optional(),
+  timeline: z.enum(['following', 'for-you']).optional(),
   elements: z
     .array(
       z.strictObject({
@@ -187,6 +189,8 @@ for (const [name, description] of Object.entries(tools)) {
                   feedWidth: 'max-width in px for main content',
                 },
                 base: 'x',
+                reading: 'Optional boolean. Repost toggle and local reading mark on X home.',
+                timeline: 'With reading enabled, select following (default) or for-you on entering Home.',
                 hosts: ['x.com'],
                 widgets,
                 panels: {

@@ -71,6 +71,7 @@ export function renderHome(locale: Locale) {
             <a className="market-link" href={zh ? '/market' : '/en/market'}>
               {t('配方市场', 'Recipes')}
             </a>
+            <a href={zh ? '/guide' : '/en/guide'}>{t('使用说明', 'Guide')}</a>
             <nav>
               <a href="#examples">{t('使用场景', 'Examples')}</a>
               <a href="#agent">MCP</a>

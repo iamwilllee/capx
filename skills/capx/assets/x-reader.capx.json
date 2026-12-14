@@ -5,17 +5,28 @@
     "x.com"
   ],
   "id": "x-reader",
-  "name": "精简阅读版",
+  "name": "X Quiet",
   "version": "1.0.0",
   "author": "Capx",
   "hide": [
     "premium",
     "creator",
-    "subscribe"
+    "grok",
+    "subscribe",
+    "trends",
+    "suggestions",
+    "ads"
   ],
   "layout": {
     "feedWidth": 600
   },
   "theme": {},
-  "widgets": []
+  "widgets": [],
+  "reading": true,
+  "styles": {
+    "postText": {
+      "fontSize": 17,
+      "lineHeight": 165
+    }
+  }
 }

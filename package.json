@@ -3,8 +3,9 @@
   "private": true,
   "packageManager": "pnpm@12.11.2",
   "scripts": {
+    "recipes:build": "node recipes/build.mjs",
     "ext:dev": "pnpm --filter capx dev",
-    "ext:build": "pnpm --filter capx build",
+    "ext:build": "node recipes/build.mjs --check && pnpm --filter capx build",
     "ext:zip": "pnpm --filter capx zip",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

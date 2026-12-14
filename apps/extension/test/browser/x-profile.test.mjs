@@ -75,9 +75,11 @@ try {
         storage: {
           local: {
             get: async () => structuredClone(data),
+            remove: async key => { delete data[key]; },
             set: async (v) => {
               Object.assign(data, structuredClone(v));
-              listeners.forEach((fn) => fn(v, 'local'));
+              const changes = Object.fromEntries(Object.entries(v).map(([key, newValue]) => [key, {newValue}]));
+              listeners.forEach((fn) => fn(changes, 'local'));
             },
           },
           onChanged: {
@@ -153,23 +155,23 @@ try {
   await ui.addScriptTag({ type: 'module', url: 'https://x.com/' + html.match(/chunks\/[^"]+js/)[0] });
   const click = (text) => ui.getByText(text, { exact: true }).first().click();
   assert(!/手动工具|规则管理|管理组件数据/.test(await ui.locator('#root').innerText()));
-  for (const name of ['精简阅读版', '创作者版']) {
-    const creator = name === '创作者版';
+  for (const name of ['X Quiet', 'X Muse']) {
+    const muse = name === 'X Muse';
     await click('本站推荐配方');
     await ui.getByText(name, { exact: true }).waitFor();
-    if (!creator && process.env.CAPX_EDITIONS)
+    if (!muse && process.env.CAPX_EDITIONS)
       await ui.locator('#root').screenshot({ path: process.env.CAPX_EDITIONS });
     await click(name);
     await click('预览效果');
     await ui.getByText('查看原样', { exact: true }).waitFor();
-    await page.locator('#ad').waitFor({ state: creator ? 'hidden' : 'visible' });
-    for (const el of await page.locator('header nav a').all()) assert.equal(await el.isVisible(), creator);
+    await page.locator('#ad').waitFor({ state: 'hidden' });
+    for (const el of await page.locator('header nav a').all()) assert.equal(await el.isVisible(), false);
     for (const id of ['ad', 'people', 'topics', 'follow'])
-      assert.equal(await page.locator('#' + id).isHidden(), creator, id);
+      assert.equal(await page.locator('#' + id).isHidden(), true, id);
     assert(await page.locator('aside').first().isHidden());
     assert(await page.locator('#normal').isVisible());
     assert(await page.getByText('Search', { exact: true }).isVisible());
-    assert.equal(await page.locator('.capx-r-widget').count(), 0);
+    assert.equal(await page.locator('.capx-gallery').count(), muse ? 2 : 0);
     await click('取消');
     await page.locator('#topics').waitFor();
   }
@@ -204,11 +206,18 @@ try {
   await page.locator('[data-testid="sidebarColumn"] .capx-r-widget').waitFor();
   assert.equal(await page.locator('.capx-r-widget').count(), 1);
   await click('切换配方');
-  const loadFile = async (name) => {
-    const path = fileURLToPath(
-      new URL('../../../../skills/capx/assets/' + name + '.capx.json', import.meta.url),
-    );
-    await ui.locator('.file-link input[type=file]').setInputFiles(path);
+  const quiet = JSON.parse(readFileSync(new URL('../../../../skills/capx/assets/x-reader.capx.json', import.meta.url)));
+  // Exercise reading controls separately after testing plain layout imports.
+  delete quiet.reading;
+  const wide = {
+    ...quiet, id: 'test-wide', name: '宽屏测试', layout: { feedWidth: 760 },
+    widgets: [{ type: 'quick-links', position: 'left' }, { type: 'favorites', position: 'right' }],
+  };
+  const compact = { ...quiet, id: 'test-compact', name: '导航测试', hide: ['subscribe', 'ads'], layout: { feedWidth: 680 } };
+  const loadFile = async (preset) => {
+    await ui.locator('.file-link input[type=file]').setInputFiles({
+      name: preset.id + '.capx.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(preset)),
+    });
     await click('预览效果');
     await ui.getByText('查看原样', { exact: true }).waitFor();
   };
@@ -218,7 +227,7 @@ try {
       w,
     );
   await page.setViewportSize({ width: 1800, height: 900 });
-  await loadFile('x-free');
+  await loadFile(wide);
   await width(760);
   assert(await page.locator('header nav a').first().isHidden());
   assert(await page.locator('article a').isVisible());
@@ -235,20 +244,40 @@ try {
   await page.waitForSelector('html[data-capx-x-hide="subscribe"]');
   assert.equal(await page.evaluate(() => window.inspectStore()['capxPresetsV3:x.com']), undefined);
   await click('切换配方');
-  await loadFile('x-free');
+  await loadFile(wide);
   await click('安装并启用');
   await ui.getByText('回滚上次操作').waitFor();
   await width(760);
-  await loadFile('x-premium');
+  await click('基于当前配方改造');
+  await ui.getByLabel('新配方名称').fill('我的阅读版');
+  await ui.getByLabel('内容宽度 (px)').fill('720');
+  await ui.getByLabel('正文字号 (px)').fill('19');
+  await ui.getByLabel('移除附加组件').check();
+  await click('生成新配方');
+  await click('预览效果');
+  await width(720);
+  await click('安装并启用');
+  await ui.getByText('我的阅读版', {exact:true}).waitFor();
+  const forked = await page.evaluate(() => window.inspectStore()['capxPresetsV3:x.com']);
+  assert.equal(forked.items.length, 2);
+  assert.equal(forked.items.find(p=>p.id === wide.id).layout.feedWidth, 760);
+  const child = forked.items.find(p=>p.id === forked.active);
+  assert.equal(child.styles.postText.fontSize, 19);
+  assert.equal(child.widgets.length, 0);
+  assert.equal(child.author, undefined);
+  await click('回滚上次操作');
+  await width(760);
+  console.log('PASS fork preview, independent install, original unchanged and rollback');
+  await loadFile(compact);
   await width(680);
   assert(await page.locator('header nav a').first().isVisible());
   await click('安装并启用');
-  await ui.getByText('x-premium-studio', { exact: false }).waitFor();
+  await ui.getByText(compact.id, { exact: false }).waitFor();
   const [download] = await Promise.all([page.waitForEvent('download'), click('导出')]);
-  assert.equal(download.suggestedFilename(), 'x-premium-studio.capx.json');
+  assert.equal(download.suggestedFilename(), compact.id + '.capx.json');
   assert.deepEqual(
     JSON.parse(readFileSync(await download.path())),
-    JSON.parse(readFileSync(new URL('../../../../skills/capx/assets/x-premium.capx.json', import.meta.url))),
+    compact,
   );
   await click('启用');
   await width(760);
@@ -261,7 +290,54 @@ try {
   assert.equal(saved['capxPresetsV3:x.com'].items.length, 2);
   assert(!JSON.stringify(saved['capxPresetsV3:x.com']).includes('alice'));
   console.log('v3 预览、对比、双侧组件、安装、切换、回滚和本机数据隔离通过');
-  console.log('X 预设切换、导航隔离、名单及话题通过');
+  // An installed reading recipe may select Following once. Previews must never switch tabs.
+  await page.evaluate(() => {
+    document.querySelector('iframe').style.visibility = 'hidden';
+    const main = document.querySelector('[data-testid=primaryColumn]');
+    main.style.marginInline = 'auto';
+    main.innerHTML = `
+      <div role="tablist"><button role="tab" aria-selected="true">For you</button>
+        <button role="tab" aria-selected="false">Following</button></div>
+      <div data-testid="cellInnerDiv" id="repost"><article data-testid="tweet">
+        <span data-testid="socialContext">Alex reposted</span><a href="/alex/status/77"><time>10:20</time></a></article></div>
+      <div data-testid="cellInnerDiv" id="pinned"><article data-testid="tweet">
+        <span data-testid="socialContext">Pinned</span><a href="/ana/status/88"><time>10:22</time></a>
+        <div data-testid="tweetText">Reading test</div></article></div>`;
+    window.tabChoices = [];
+    const tabs = main.querySelectorAll('[role=tab]');
+    for (const tab of tabs) tab.onclick = () => {
+      window.tabChoices.push(tab.textContent);
+      tabs.forEach(t => t.setAttribute('aria-selected',String(t === tab)));
+    };
+    window.scrollTo(0,0);
+  });
+  const activate = name => page.evaluate(async p => chrome.storage.local.set({
+    'capxPresetsV3:x.com': {items: p ? [p] : [], active: p?.id ?? null}
+  }),name ? JSON.parse(readFileSync(new URL('../../../../skills/capx/assets/' + name + '.capx.json', import.meta.url))) : null);
+  await activate('x-reader');
+  await page.getByText('隐藏转帖',{exact:true}).click();
+  await page.locator('#repost').waitFor({state:'hidden'});
+  assert(await page.locator('#pinned').isVisible());
+  assert.equal(await page.locator('#pinned [data-testid=tweetText]').evaluate(el=>getComputedStyle(el).fontSize),'17px');
+  await page.getByText('标记读到这里',{exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.inspectStore()['capx:x:reading-mark']),'88');
+  await activate('x-gallery');
+  await page.locator('.capx-gallery').first().waitFor({state:'attached'});
+  assert.equal(await page.locator('.capx-gallery').count(),2);
+  assert.deepEqual(await page.evaluate(()=>window.tabChoices), ['Following','For you']);
+  await page.getByRole('tab', {name:'Following'}).click();
+  await page.evaluate(()=>document.querySelector('[role=tablist]').append(' '));
+  await page.getByText('回到标记',{exact:true}).click();
+  await page.getByText('清除标记',{exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.inspectStore()['capx:x:reading-mark']),undefined);
+  await page.waitForTimeout(140);
+  assert.deepEqual(await page.evaluate(()=>window.tabChoices), ['Following','For you','Following']);
+  await page.evaluate(()=>history.pushState({},'', '/ana'));
+  await page.locator('.capx-reading').waitFor({state:'detached'});
+  await page.locator('#repost').waitFor();
+  await activate(null);
+  await page.locator('.capx-gallery').first().waitFor({state:'detached'});
+  console.log('PASS Quiet opens Following, Muse opens For you, manual selection survives, repost filter, reading mark and SPA cleanup');
 } finally {
   await browser.close();
 }

@@ -10,17 +10,22 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
     paper = theme.bg || '#fff'
   const accent = theme.accent || (reddit ? '#f36430' : git ? '#795dc6' : '#5792d6')
   const panels = before ? [] : p.widgets
+  const galleries = panels.filter((w) => w.type === 'gallery' && w.source === 'creators')
+  const duo = galleries.length === 2 && galleries.every((w) => w.position !== 'sidebar')
+  const reading = !before && p.reading
   const side =
     before || (!p.hide.some((k) => k === 'sidebar' || (k === 'trends' && !panels.length)) && !git)
   const label = panels.find((item) => item.position === 'right') ?? panels[0]
-  const left = git && !before ? 128 : video || reddit ? 24 : 100
-  const width = side
-    ? video || reddit
-      ? 330
-      : before
-        ? 258
-        : Math.min(305, p.layout.feedWidth * 0.43)
-    : 500 - left - 24
+  const left = duo ? 126 : git && !before ? 128 : video || reddit ? 24 : 100
+  const width = duo
+    ? 248
+    : side
+      ? video || reddit
+        ? 330
+        : before
+          ? 258
+          : Math.min(305, p.layout.feedWidth * 0.43)
+      : 500 - left - 24
   const lines = (n: number, w: number) =>
     Array.from({ length: n }, (_, i) => (
       <rect
@@ -46,7 +51,7 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
       <text x="250" y="18" textAnchor="middle" fontSize="11" fill={ink}>
         {host?.replace('www.', '')}
       </text>
-      {p.base === 'x' && (
+      {p.base === 'x' && !duo && (
         <g transform="translate(18 58)">
           <text fill={ink} fontWeight="900" fontSize="24">
             𝕏
@@ -60,6 +65,49 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
           <rect y="176" width="66" height="21" fill={accent} rx="11" />
         </g>
       )}
+      {reading && (
+        <g transform={'translate(' + left + ' 39)'}>
+          <rect width={width} height="24" rx="12" fill={accent} opacity=".1" />
+          <text x="12" y="16" fontSize="11" fontWeight="600" fill={ink}>
+            {p.timeline === 'for-you' ? 'For you' : 'Following'}
+          </text>
+          <path
+            transform={'translate(' + (width - 22) + ' 6)'}
+            d="M0 0H9V12L4.5 9 0 12Z"
+            fill={accent}
+          />
+        </g>
+      )}
+      {duo &&
+        galleries.map((w, i) => (
+          <g key={i} transform={'translate(' + (i ? 386 : 10) + ' 38)'}>
+            <text x="2" y="12" fill={ink} fontWeight="700" fontSize="11">
+              {'sort' in w && w.sort === 'random' ? 'Explore' : 'Popular'}
+            </text>
+            {Array.from({ length: 5 }, (_, j) => (
+              <g key={j} transform={'translate(0 ' + (20 + j * 48) + ')'}>
+                <rect
+                  width="104"
+                  height="41"
+                  rx="7"
+                  fill={['#bddece', '#eec6da', '#c3d2ef', '#f6d3a6', '#d2c6ef'][(j + 2 * i) % 5]}
+                />
+                <circle cx={24 + j * 12} cy="14" r="9" fill="#fffbec" />
+                <path
+                  d={
+                    j % 2
+                      ? 'M0 32 Q30 4 64 25 T104 18 V35 Q104 41 98 41 H6 Q0 41 0 35Z'
+                      : 'M0 27L20 14 52 29 84 10 104 24V35Q104 41 98 41H6Q0 41 0 35Z'
+                  }
+                  fill={ink}
+                  opacity=".35"
+                />
+                <circle cx="12" cy="31" r="6" fill="white" />
+                <rect x="22" y="30" width="38" height="3" rx="1.5" fill="white" />
+              </g>
+            ))}
+          </g>
+        ))}
       {video ? (
         <g transform="translate(24 48)">
           <svg
@@ -106,7 +154,13 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
         [0, 1, 2].map((i) => (
           <g
             key={i}
-            transform={'translate(' + left + ' ' + (50 + i * (reddit && !before ? 78 : 98)) + ')'}
+            transform={
+              'translate(' +
+              left +
+              ' ' +
+              ((reading ? 76 : 50) + i * (reddit && !before ? 78 : 98)) +
+              ')'
+            }
           >
             <circle cx="14" cy="14" r="14" fill={[accent, '#ec9f9a', '#8ebca3'][i]} />
             <rect x="38" y="4" width="76" height="8" rx="4" fill={ink} opacity=".8" />
@@ -121,7 +175,7 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
           </g>
         ))
       )}
-      {side && (
+      {side && !duo && (
         <g transform={'translate(' + (left + width + 8) + ' 50)'}>
           {video ? (
             [0, 1, 2, 3].map((i) => (

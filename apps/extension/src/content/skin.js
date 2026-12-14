@@ -63,7 +63,11 @@ function paletteSignature(p) {
 function targetFor(prop, role, alpha, t) {
   const pick = (hex) => { const rgb = hexRgb(hex); return rgb ? rgba(rgb, alpha) : null; };
   if (prop === 'background-color') {
-    if (role === 'bg') return alpha >= 1 ? 'transparent' : pick(t.surface || t.bg);
+    if (role === 'bg') {
+      // Width-only recipes must leave native backgrounds untouched.
+      const surface = pick(t.surface || t.bg);
+      return surface && alpha >= 1 ? 'var(--capx-overlay-bg, transparent)' : surface;
+    }
     if (role === 'text') return pick(t.text);
     if (role === 'accent') return pick(t.accent);
     return null;
@@ -162,7 +166,7 @@ export function createSkin() {
           if (!role) continue;
           const v = targetFor(prop, role, c.a, t);
           if (v) decls.push(`${prop}: ${v} !important`);
-          if (prop === 'background-color' && role === 'bg' && c.a >= 1 && !/:/.test(rule.selectorText)) bgSelectors.push(rule.selectorText);
+          if (v && prop === 'background-color' && role === 'bg' && c.a >= 1 && !/:/.test(rule.selectorText)) bgSelectors.push(rule.selectorText);
         }
         if (decls.length) out.push(`${rule.selectorText} { ${decls.join('; ')} }`);
         // 调宽：内容栏里凡是写死成原宽度的规则都解除（站点常在内层再限制一次宽度）
@@ -207,6 +211,8 @@ export function createSkin() {
     // 最外层背景块 = 卡片：用卡片色（缺省时用背景色）；弹层永远不透明，保证可读
     const surf = hexRgb(t.surface || t.bg);
     if (surf) {
+      // Nested dialog surfaces need an opaque color even before markSurfaces runs.
+      if (skin.solid?.length) out.push(`:is(${skin.solid.join(', ')}) { --capx-overlay-bg: ${rgba(surf, 1)}; }`);
       // Capx 自己插入的名单卡片（.capx-r-widget）也按卡片处理
       out.push(`[${SURFACE}][${SURFACE}], .capx-r-widget.capx-r-widget { background-color: ${rgba(surf, 1)} !important; }`);
       const bd = hexRgb(t.border);

@@ -68,3 +68,8 @@ test('本地清单丢弃额外字段并拒绝凭据、非法网址或超限数�
   ])
     assert.throws(() => parseCollection(raw));
 });
+
+test('只根据归档明确给出的保护状态标记账号', () => {
+  for (const value of [true, 1]) assert.equal(normalizeGallery([{ ...user, protected: value }])[0].protected, true);
+  for (const value of [undefined, false, 0, 'false']) assert.equal(normalizeGallery([{ ...user, protected: value }])[0].protected, undefined);
+});

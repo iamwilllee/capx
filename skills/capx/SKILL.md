@@ -22,19 +22,24 @@ x.com 使用下节的 X 格式。其他标准 HTTPS 域名使用 schema 3、base
 - insert 包含 type（outline 目录、progress 阅读进度或 clock 本地时钟）、position（before 或 after），可选 title 为 1–32 字。语义区域样式用于全部匹配项，组件仅挂在首项旁。目录取目标内前 60 个非空 h1–h4，没标题时不显示。避免把组件放在表单、表格、按钮和链接内部。正文目录示例 `"elements":[{"target":"feed","insert":{"type":"outline","position":"before","title":"文档目录"}}]`。web 的 widgets 仍传 []。
 - 默认只改点选的单个位置。用户明确希望改一类元素时才使用 selected 区域。指定位置不存在时重新请用户点选，不把改动扩大到全页。
 
+## 派生已有配方
+
+用户要求基于已有配方另做一版时，保留父文件。由本地完整 v3 父文件与差异文件生成独立配方，执行 `node scripts/derive.mjs parent.capx.json changes.json > child.capx.json`。差异示例 `{"extends":"x-reader","id":"my-reader","name":"我的阅读版","version":"1.0.0","styles":{"postText":{"fontSize":19}}}`。extends 需匹配父 ID，作者不会继承。布局、主题、各区域样式按属性合并，数组整体替换，不能改站点或协议。预览和分享只用展开后的完整文件。
+
 ## X 配方
 
-根据需求选用 [非会员宽屏](assets/x-free.capx.json) 或 [会员创作](assets/x-premium.capx.json) 作为结构参考。没指定会员身份时保留 Premium 和创作者入口。不同方案用不同 id，修订原方案保留 id 并增加版本。不要把示例署名带到新作品，作者可省略。
+以 [X Quiet](assets/x-reader.capx.json) 为阅读布局参考。新建配方时，用户没有要求隐藏 Premium 和创作者入口就从 hide 中移除 premium 和 creator。不同方案用不同 id，修订原方案保留 id 并增加版本。不要把原配方署名带到新作品，作者可省略。
 
 - 必填 schema 3、base "x"、hosts ["x.com"]、id、name、version、hide、layout、theme、widgets。id 用 2–48 位小写字母、数字、短横线，字母开头。version 为三段数字。name 和可选 author 各 1–64 个可见字符。
+- 可选 reading 布尔值只适用于 X。[X Quiet](assets/x-reader.capx.json) 和 [X Muse](assets/x-gallery.capx.json) 使用 true。启用后提供转帖过滤和本机阅读标记。可选 timeline 默认为 following（正在关注），Muse 覆盖为 for-you（为你推荐）。标记与偏好不写入配方。
 - hide 列出要隐藏的项目。premium 为会员导航，creator 为创作者入口，grok 为 Grok 导航，subscribe 为推广订阅卡，trends 为趋势，suggestions 为推荐关注，ads 为推广内容。不隐藏时用 []。
 - layout 只有 feedWidth，整数 480–1200 像素。常规 600，宽屏可从 760 开始。
-- theme 可用 {} 跟随网站颜色，或用 #RRGGBB 设置 bg、surface、text、muted、border、accent。改背景时同时设置可读的文字及边框。预设不改原生主题 Cookie。
-- v3 可选 styles，参考 [Paper](assets/x-paper.capx.json) 与 [Ink](assets/x-ink.capx.json)。区域为 navigation、feed、post、postText、sidebar、composer、widgets。各区域可选 background、color、border（#RRGGBB），font（system、serif、mono），shadow（布尔），整数 radius 0–40、padding 0–32、fontSize 12–26（像素）、lineHeight 120–200（百分比）。同类区域全部生效，未匹配时无效果。
+- theme 可用 {} 跟随网站颜色，或用 #RRGGBB 设置 bg、surface、text、muted、border、accent。深色示例 `"theme":{"bg":"#101622","surface":"#172233","text":"#E6EDF6","muted":"#A9BDD1","border":"#354559","accent":"#74C9FB"}`。改背景时同时设置可读的文字及边框。预设不改原生主题 Cookie。
+- 可选 styles。衬线阅读示例 `"styles":{"postText":{"font":"serif","fontSize":18,"lineHeight":165},"post":{"radius":14}}`。区域为 navigation、feed、post、postText、sidebar、composer、widgets。各区域可选 background、color、border（#RRGGBB），font（system、serif、mono），shadow（布尔），整数 radius 0–40、padding 0–32、fontSize 12–26（像素）、lineHeight 120–200（百分比）。同类区域全部生效，未匹配时无效果。
 - widgets 最多 6 项，[] 关闭组件。position 为 left、right、sidebar。留白不足 300px 时合并到网站侧栏。简写组件 favorites、quick-links、topics 仍接受仅 type 和 position 的写法，每种至多一次。
-- 新 v3 组件写法见 [X Library](assets/x-library.capx.json)。示例 `{"type":"list","source":"collection","title":"阅读清单","position":"left","limit":6,"sort":"default","search":true}`。type 可选 list 或 gallery。title 1–24 字，limit 为每页 1–12 项，sort 支持 default、alphabetical、random。search 为可选布尔值。同一来源可以多次使用。
+- 阅读清单组件示例 `{"type":"list","source":"collection","title":"阅读清单","position":"left","limit":6,"sort":"default","search":true}`。type 可选 list 或 gallery。title 1–24 字，limit 为每页 1–12 项，sort 支持 default、alphabetical、random。search 为可选布尔值。同一来源可以多次使用。
 - source 可选 favorites（常看博主）、topics（话题）、quick-links（快捷链接）、collection（本机 JSON 清单）或 creators（固定公开博主归档，额外支持 followers 排序）。名单内容由用户在「切换配方」下的「本机内容」维护。网站脚本可以读取展示的内容，不要导入隐私数据。
-- 如需自定义链接清单，另交付一个 JSON 数组文件，参考 [示例清单](assets/reading-list.json)，不把数据写入配方。每项 title 1–100 字、url 为不含凭据的 HTTP(S) 地址（最长 2048 字）、可选 description 最长 240 字。文件不超过 512 KB，1–500 项。确认导入会替换本机当前清单。
+- 如需自定义链接清单，另交付一个 JSON 数组文件，例如 `[{"title":"MDN","url":"https://developer.mozilla.org/"}]`，不把数据写入配方。每项 title 1–100 字、url 为不含凭据的 HTTP(S) 地址（最长 2048 字）、可选 description 最长 240 字。文件不超过 512 KB，1–500 项。确认导入会替换本机当前清单。
 - 不写入账号、笔记、密钥、任意网址、选择器、CSS 或脚本。
 
 在技能目录用 Node 22.18+ 运行 `node scripts/validate.mjs /绝对路径/文件.capx.json`，修正错误后交付。校验通过只说明格式有效。如果能在已授权的浏览器中预览，核对导航、正文宽度、明暗对比及窄屏回退。说明哪些效果尚未实测。

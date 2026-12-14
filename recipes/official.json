@@ -1,11 +1,7 @@
 [
-  ["x-free", "深色宽屏阅读，配合常看博主、话题和快捷链接。", "Wide reader", "Read a wider, dark feed with shortcuts, favorites and topics.", "#324f68"],
+  ["x-reader", "默认进入关注流，收起推广与推荐。可隐藏转帖、标记阅读位置。", "X Quiet", "Open Following, reduce clutter, hide reposts and mark your place.", "#157764"],
+  ["x-gallery", "默认打开「为你推荐」。两侧各展示五张博主卡片，来自外部公开归档。", "X Muse", "Open For you with two searchable galleries of five creators each from a public archive.", "#914c73"],
   ["github-focus", "给长文档加上目录，放宽行距并调整代码块。", "Document reader", "Add an outline, increase line spacing and restyle code blocks.", "#695394"],
   ["youtube-focus", "收起评论区和侧栏，专注观看视频。", "Focus mode", "Hide comments and the sidebar to focus on the video.", "#ae4146"],
-  ["x-reader", "保留原版布局，隐藏会员、创作入口和订阅提示。", "Minimal reader", "Keep the original layout without Premium or creator prompts.", "#157764"],
-  ["reddit-focus", "隐藏侧栏，缩小帖子间距，快速浏览讨论。", "Compact discussions", "Remove the sidebar and bring posts closer together.", "#ad5624"],
-  ["x-gallery", "在两侧留白浏览博主画廊。图片会从外部 CDN 加载。", "X Muse", "Browse creators in side panels. Images load from an external CDN.", "#914c73"],
-  ["x-library", "把本地阅读清单和关注话题放到信息流两侧。", "X Library", "Put your reading list and topics alongside the timeline.", "#286695"],
-  ["x-creator", "保留创作工具，隐藏推广、趋势和推荐关注。", "Creator view", "Keep creator tools and hide promotions, trends and suggestions.", "#3656bd"],
-  ["x-premium", "保留会员导航，加入常看博主、话题和快捷链接。", "Premium studio", "Keep Premium navigation with favorites, topics and shortcuts.", "#267379"]
+  ["reddit-focus", "隐藏侧栏，缩小帖子间距，快速浏览讨论。", "Compact discussions", "Remove the sidebar and bring posts closer together.", "#ad5624"]
 ]

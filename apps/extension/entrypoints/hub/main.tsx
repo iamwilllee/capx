@@ -1,214 +1,9 @@
-import { useState, useEffect, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  Copy,
-  Download,
-  Search,
-  Store,
-  ArrowRight,
-  PenLine,
-  BookOpenText,
-  Code2,
-  Play,
-  MessagesSquare,
-  Library,
-  GalleryHorizontal,
-  Columns3,
-  PanelsTopLeft,
-} from 'lucide-react';
-import { newer } from '../../src/lib/recipe';
-import { catalog, launch, marketURL, onlineCatalog } from '../../src/lib/catalog';
-import { readLibrary } from '../../src/lib/presets';
+import { ArrowRight, Check, Copy, Store, BookOpen } from 'lucide-react';
+import { marketURL } from '../../src/lib/catalog';
 import './style.css';
 
-const icons: Record<string, typeof Store> = {
-  'x-reader': BookOpenText,
-  'x-creator': PenLine,
-  'github-focus': Code2,
-  'youtube-focus': Play,
-  'reddit-focus': MessagesSquare,
-  'x-library': Library,
-  'x-gallery-duo': GalleryHorizontal,
-  'x-free-wide': Columns3,
-  'x-premium-studio': PanelsTopLeft,
-};
-const source = new URLSearchParams(location.search).get('site');
-const short = (host: string) => host.replace(/^www\./, '');
-function Market() {
-  const [entries, setEntries] = useState(catalog);
-  const hosts = [...new Set(entries.map((item) => item.host))];
-  const current = hosts.find((h) => h === source);
-  const [network, setNetwork] = useState('正在刷新…');
-  const [favorites, setFavorites] = useState<string[]>(() =>
-    JSON.parse(localStorage.getItem('capx-stars') || '[]'),
-  );
-  const [onlyStars, setOnlyStars] = useState(false);
-  const [updates, setUpdates] = useState<string[]>([]);
-  async function sync() {
-    setNetwork('正在刷新…');
-    try {
-      setEntries(await onlineCatalog());
-      setNetwork('在线目录');
-    } catch {
-      setEntries(catalog);
-      setNetwork('离线 · 内置配方');
-    }
-  }
-  useEffect(() => {
-    void sync();
-  }, []);
-  const [host, choose] = useState('');
-  const [query, search] = useState('');
-  const [status, show] = useState('');
-  const [active, setActive] = useState<Record<string, string | null>>({});
-  useEffect(() => {
-    async function refresh() {
-      const libraries = await Promise.all(
-        [...new Set(entries.map((e) => e.host))].map(async (h) => [h, await readLibrary(h)] as const),
-      );
-      const pairs = libraries.map(([h, lib]) => [h, lib.active]);
-      setUpdates(
-        libraries.flatMap(([h, lib]) =>
-          lib.items
-            .filter((p) =>
-              entries.some((e) => e.host === h && e.preset.id === p.id && newer(e.preset.version, p.version)),
-            )
-            .map((p) => p.id),
-        ),
-      );
-      setActive(Object.fromEntries(pairs));
-    }
-    void refresh();
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, [entries]);
-  const items = entries.filter(
-    (c) =>
-      (!onlyStars || favorites.includes(c.preset.id)) &&
-      (!host || c.host === host) &&
-      [c.host, c.preset.name, c.description].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  return (
-    <main>
-      <div className="heading">
-        <div>
-          <h1>配方市场</h1>
-          <p>点「去网站试用」，再打开目标页的 Capx，点「预览效果」。</p>
-        </div>
-        <label>
-          <Search size={17} />
-          <input
-            type="search"
-            aria-label="搜索配方"
-            placeholder="搜索网站或配方"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-      </div>
-      <div className="filters">
-        {['', ...hosts].map((h) => (
-          <button key={h} aria-pressed={h === host} onClick={() => choose(h)}>
-            {h ? short(h) : '全部'}
-            {h && current === h ? ' · 本站' : ''}
-          </button>
-        ))}
-        <button aria-pressed={onlyStars} onClick={() => setOnlyStars(!onlyStars)}>
-          我的收藏
-        </button>
-        <small>
-          {items.length} 款 · {network}
-        </small>
-        <button disabled={network === '正在刷新…'} onClick={() => void sync()}>
-          刷新
-        </button>
-        <a href={marketURL + '/submit'} target="_blank" rel="noreferrer">
-          投稿 ↗
-        </a>
-      </div>
-      {status && <p role="status">{status}</p>}
-      <section className="grid">
-        {items.map((item) => {
-          const { preset: p, host: h, color, description } = item;
-          const Icon = icons[p.id] ?? Store;
-          return (
-            <article key={p.id} style={{ '--tint': color } as CSSProperties}>
-              <div className="top">
-                <i>
-                  <Icon size={24} />
-                </i>
-                <span>{short(h)}</span>
-                {active[h] === p.id && <small>已启用</small>}
-                {updates.includes(p.id) && <small>新版 v{p.version}</small>}
-                <button
-                  aria-pressed={favorites.includes(p.id)}
-                  onClick={() => {
-                    const next = favorites.includes(p.id)
-                      ? favorites.filter((id) => id !== p.id)
-                      : [...favorites, p.id];
-                    localStorage.setItem('capx-stars', JSON.stringify(next));
-                    setFavorites(next);
-                  }}
-                >
-                  {favorites.includes(p.id) ? '★ 已收藏' : '☆ 收藏'}
-                </button>
-              </div>
-              <h2>{p.name.replace(/^.*? · /, (m) => (p.base === 'web' ? '' : m))}</h2>
-              <p>{description}</p>
-              <div className="actions">
-                <button
-                  onClick={async () => {
-                    try {
-                      await launch(item);
-                      show('已打开 ' + h + '。请在目标标签页点 Capx → 预览效果，10 分钟内有效。');
-                    } catch {
-                      show('无法切换到目标页。可下载配方后在目标网站导入。');
-                    }
-                  }}
-                >
-                  去网站试用 <ArrowUpRight size={15} />
-                </button>
-                <a href={marketURL + '/' + p.id} target="_blank" rel="noreferrer">
-                  详情
-                </a>
-                <a
-                  download={p.id + '.capx.json'}
-                  href={
-                    'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(p, null, 2))
-                  }
-                  title="下载配方文件"
-                  aria-label={'下载' + p.name}
-                >
-                  <Download size={16} />
-                </a>
-              </div>
-            </article>
-          );
-        })}
-      </section>
-      {!items.length && (
-        <div className="empty">
-          没有匹配的配方。
-          <button
-            onClick={() => {
-              search('');
-              choose('');
-              setOnlyStars(false);
-            }}
-          >
-            显示全部
-          </button>
-        </div>
-      )}
-      <footer>
-        到达目标网站后，点浏览器工具栏的 Capx，首次使用先启用本站，再点「预览效果」。离线时可使用内置配方。
-      </footer>
-    </main>
-  );
-}
 function Snippet({ text, code = false }: { text: string; code?: boolean }) {
   const [state, set] = useState('复制');
   return (
@@ -240,7 +35,7 @@ function Guide() {
       <section>
         <h2>先试用一款配方</h2>
         <p>
-          从<a href="#market">配方市场</a>点「去网站试用」。在打开的网站上，点工具栏里的
+          从<a href={marketURL}>配方市场</a>点「去网站试用」。在打开的网站上，10 分钟内点工具栏里的
           Capx。首次使用点「启用本站」并允许访问，接着点「预览效果」。
         </p>
         <p>
@@ -334,41 +129,21 @@ function Guide() {
           </p>
         </details>
       </section>
-      <a className="back" href="#market">
+      <a className="back" href={marketURL}>
         去配方市场 <ArrowRight size={16} />
       </a>
     </main>
   );
 }
-function Hub() {
-  const [guide, set] = useState(location.hash === '#guide');
-  useEffect(() => {
-    function change() {
-      set(location.hash === '#guide');
-      window.scrollTo(0, 0);
-    }
-    window.addEventListener('hashchange', change);
-    return () => window.removeEventListener('hashchange', change);
-  }, []);
-  return (
-    <>
-      <header>
-        <nav>
-          <b>
-            <img src="/icon/32.png" width="26" height="26" alt="" /> Capx
-          </b>
-          <a aria-current={!guide ? 'page' : undefined} href="#market">
-            <Store size={17} />
-            配方市场
-          </a>
-          <a aria-current={guide ? 'page' : undefined} href="#guide">
-            <BookOpen size={17} />
-            使用说明
-          </a>
-        </nav>
-      </header>
-      {guide ? <Guide /> : <Market />}
-    </>
-  );
-}
-createRoot(document.getElementById('root')!).render(<Hub />);
+createRoot(document.getElementById('root')!).render(
+  <>
+    <header>
+      <nav>
+        <b><img src="/icon/32.png" width="26" height="26" alt="" /> Capx</b>
+        <a href={marketURL}><Store size={17} />配方市场</a>
+        <a href="https://capx.iamwilllee.com/guide"><BookOpen size={17} />在线指南</a>
+      </nav>
+    </header>
+    <Guide />
+  </>,
+);

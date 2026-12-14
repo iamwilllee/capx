@@ -11,6 +11,7 @@ interface Creator {
   cover?: string;
   bio?: string;
   verified?: boolean;
+  protected?: boolean;
 }
 interface Gallery {
   rows: Creator[];
@@ -38,6 +39,7 @@ export function normalizeGallery(raw: unknown): Creator[] {
     const cover = mediaKey(row.cover_url, 'covers');
     if (avatar) person.avatar = avatar;
     if (cover) person.cover = cover;
+    if (row.protected === true || row.protected === 1) person.protected = true;
     if (row.verified === 1 || row.verified === true) person.verified = true;
     if (typeof row.description === 'string')
       person.bio = row.description

@@ -1,7 +1,7 @@
-import libraryExample from '../../../../skills/capx/assets/x-library.capx.json';
+import { blockPrefix, blockedCreators } from '../lib/galleryBlocks';
 import { AgentPresets, useLibrary } from './AgentPresets';
 import { selected, parseForHost } from '../lib/presets';
-import { widgetSource, parsePreset, type Preset } from '../lib/recipe';
+import { widgetSource, type Preset } from '../lib/recipe';
 import { SidebarTools } from './XOptions';
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, Upload } from 'lucide-react';
@@ -24,13 +24,11 @@ interface Site {
 }
 
 export function Recipes({
-  discover,
   site,
   flash,
   granted,
 }: {
   granted?: boolean;
-  discover: boolean;
   site: Site | null;
   flash: (msg: string, warn?: boolean) => void;
 }) {
@@ -113,24 +111,13 @@ export function Recipes({
     setInputs((m) => ({ ...m, [r.id]: '' }));
   };
 
-  const active = draft || (!discover && current);
+  const active = draft || current;
   const sources = active ? active.widgets.map(widgetSource) : [];
   const r = allRecipes(store).find((r) => r.id === 'x');
   const st = stateOf(store, 'x');
   return (
     <>
-      {discover && !draft && granted && site?.host === 'x.com' && (
-        <section className="card">
-          <div className="card-head">
-            <strong>X Library</strong>
-            <button className="link" onClick={() => setDraft(parsePreset(libraryExample))}>
-              试用阅读清单
-            </button>
-          </div>
-          <p className="rule-hint">左侧阅读清单，右侧话题卡片。试用时可导入清单和添加话题。</p>
-        </section>
-      )}
-      {site && (!discover || draft) && (
+      {site && (
         <AgentPresets
           review={setDraft}
           host={site.host}
@@ -141,6 +128,8 @@ export function Recipes({
           flash={flash}
         />
       )}
+
+      {site?.host === 'x.com' && !draft && <GalleryBlacklist />}
 
       {active && active.base === 'x' && r && !!sources.length && (
         <details className="card" key={active.id}>
@@ -186,7 +175,7 @@ export function Recipes({
           <SidebarTools state={st} sources={sources} flash={flash} />
         </details>
       )}
-      {!draft && !discover && (
+      {!draft && (
         <>
           <section className="card">
             <div className="card-head">
@@ -217,5 +206,37 @@ export function Recipes({
         </>
       )}
     </>
+  );
+}
+
+function GalleryBlacklist() {
+  const [keys, setKeys] = useState<string[]>([]);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const refresh = () => blockedCreators().then(items => setKeys(items.sort())).catch(() => setError(true));
+    const listen = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && Object.keys(changes).some(k => k.startsWith(blockPrefix))) void refresh();
+    };
+    chrome.storage.onChanged.addListener(listen);
+    void refresh();
+    return () => chrome.storage.onChanged.removeListener(listen);
+  }, []);
+  if (!keys.length && !error) return null;
+  return (
+    <details className="card">
+      <summary>画廊黑名单 · {keys.length}</summary>
+      <p>{error ? '读取或恢复失败，请重新打开插件。' : '仅在本机画廊隐藏，不影响 X 账号。'}</p>
+      <div className="x-follow-list">
+        {keys.map(key => (
+          <span className="x-follow" key={key}>
+            @{key}
+            <button type="button" aria-label={'恢复 @' + key}
+              onClick={() => chrome.storage.local.remove(blockPrefix + key).catch(() => setError(true))}>
+              恢复
+            </button>
+          </span>
+        ))}
+      </div>
+    </details>
   );
 }

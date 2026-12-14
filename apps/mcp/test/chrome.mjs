@@ -60,7 +60,7 @@ try {
   await context.route('https://x.com/**', (r) =>
     r.fulfill({
       contentType: 'text/html',
-      body: '<header role="banner"><nav><a href="/i/premium_sign_up">Premium</a></nav></header><div data-testid="primaryColumn"><article data-testid="tweet"><div data-testid="tweetText">Feed</div></article></div><div data-testid="sidebarColumn"><div>Search</div><aside>Topics</aside></div>',
+      body: '<style>body, .native-panel { background-color: rgb(255, 255, 255) }</style><header role="banner"><nav><a href="/i/premium_sign_up">Premium</a></nav></header><div data-testid="primaryColumn"><article data-testid="tweet"><div data-testid="tweetText">Feed</div></article></div><div data-testid="sidebarColumn"><div>Search</div><aside>Topics</aside></div>',
     }),
   );
   const page = context.pages()[0];
@@ -78,31 +78,47 @@ try {
       .first()
       .evaluate((el) => el.click());
   await popup.getByText('连接我的 Agent', { exact: true }).waitFor();
+  const quiet = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-reader.capx.json'));
+  delete quiet.reading;
+  const oldPreset = { ...quiet, id: 'test-legacy', name: '旧版测试' };
+  const oldLibrary = {
+    active: oldPreset.id,
+    items: [{ schema: 2 }, oldPreset],
+    previous: { items: [oldPreset], active: null },
+  };
+  await sw.evaluate(capxPresetsV2 => chrome.storage.local.set({ capxPresetsV2 }), oldLibrary);
+  await click('切换配方');
+  await click('找回旧配方');
+  assert.equal(await popup.getByText('查看配方', { exact: true }).count(), 1);
+  await click('查看配方');
+  await click('预览效果');
+  await popup.getByText('查看原样', { exact: true }).waitFor();
+  await click('安装并启用');
+  await popup.getByText('停用', { exact: true }).first().waitFor();
+  await page.reload();
+  await popup.reload();
+  await popup.getByText('已启用', { exact: true }).waitFor();
+  const recovered = await sw.evaluate(() => chrome.storage.local.get(['capxPresetsV2', 'capxPresetsV3:x.com']));
+  assert.deepEqual(recovered.capxPresetsV2, oldLibrary);
+  assert.deepEqual(recovered['capxPresetsV3:x.com'].items, [oldPreset]);
+  await sw.evaluate(() => chrome.storage.local.remove(['capxPresetsV2', 'capxPresetsV3:x.com']));
+  await popup.reload();
+  await popup.getByText('连接我的 Agent', { exact: true }).waitFor();
+  console.log('PASS recover legacy X library, confirm and reload');
   if (process.env.CAPX_UI_QA)
     await popup.locator('.wrap').screenshot({ path: process.env.CAPX_UI_QA + '-home.png' });
+  await context.route('https://capx.iamwilllee.com/**', r => r.fulfill({status: 503, body: 'Offline'}));
   const [hub] = await Promise.all([context.waitForEvent('page'), click('配方市场')]);
-  await hub.waitForURL('**/hub.html?site=x.com#market');
-  await hub.locator('article').first().waitFor();
-  assert.equal(await hub.locator('article').count(), 9);
-  await hub.setViewportSize({ width: 1216, height: 640 });
-  if (process.env.CAPX_UI_QA) await hub.screenshot({ path: process.env.CAPX_UI_QA + '-market.png' });
-  await hub.getByLabel('搜索配方').fill('创作者版');
-  assert.equal(await hub.locator('article').count(), 1);
-  const [file] = await Promise.all([hub.waitForEvent('download'), hub.getByLabel('下载创作者版').click()]);
-  assert.equal(JSON.parse(readFileSync(await file.path())).id, 'x-creator');
-  await hub.getByRole('button', { name: '去网站试用' }).click();
-  await hub.getByRole('status').waitFor();
-  await popup.reload();
-  await popup
-    .getByText(/创作者版/)
-    .first()
-    .waitFor();
+  await hub.waitForURL('https://capx.iamwilllee.com/market#site=x.com');
+  await hub.close();
+  await click('本站推荐配方');
+  await popup.getByText('离线 · 内置配方').waitFor();
+  await click('X Quiet');
   await click('预览效果');
   await popup.getByText('查看原样', { exact: true }).waitFor();
   await click('取消');
   await popup.reload();
   await popup.getByText('连接我的 Agent', { exact: true }).waitFor();
-  await hub.close();
   const [guide] = await Promise.all([context.waitForEvent('page'), click('使用说明')]);
   await guide.getByRole('heading', { name: '用本地 Agent 改配方' }).waitFor();
   await guide.setViewportSize({ width: 1000, height: 640 });
@@ -123,14 +139,12 @@ try {
   await setup.locator('summary').click();
   assert.deepEqual(await setup.locator('pre').allTextContents(), ['curl -fsSL https://capx.iamwilllee.com/install.sh | bash -s -- --id ' + id,'capx doctor']);
   await guide.setViewportSize({ width: 375, height: 730 });
-  for (const hash of ['guide', 'market']) {
-    await guide.locator('nav a[href="#' + hash + '"]').click();
-    await guide.locator('nav a[aria-current][href="#' + hash + '"]').waitFor();
-    assert(await guide.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  }
+  assert.equal(await guide.locator('article').count(), 0);
+  assert.equal(await guide.locator('nav a[href="https://capx.iamwilllee.com/market"]').count(), 1);
+  assert(await guide.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await guide.close();
   await page.bringToFront();
-  console.log('PASS offline catalog, download, trial, guide and responsive layout');
+  console.log('PASS official market link, offline recommendations, trial, guide and responsive layout');
   await sw.evaluate(() => {
     globalThis.savedNative = chrome.runtime.connectNative;
     chrome.runtime.connectNative = undefined;
@@ -186,7 +200,10 @@ try {
   await page.locator('[data-testid=tweetText]').click();
   await page.getByText('交给 Agent', { exact: true }).click();
   assert.equal((await call('inspect_page')).selected, 'postText');
-  const paper = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-paper.capx.json'));
+  const paper = {
+    ...quiet, id: 'test-styles', layout: { feedWidth: 700 },
+    styles: { postText: { fontSize: 18, font: 'serif' }, post: { radius: 14 } },
+  };
   await call('validate_preset', { preset: paper });
   await call('preview_preset', { preset: paper });
   const design = await call('inspect_page');
@@ -197,11 +214,19 @@ try {
   await page.waitForFunction(
     () => getComputedStyle(document.querySelector('article')).borderRadius !== '14px',
   );
-  const library = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-library.capx.json'));
+  const library = {
+    ...quiet, id: 'test-list', name: '清单测试',
+    widgets: [
+      { type: 'list', source: 'collection', title: '阅读清单', position: 'left', limit: 6, sort: 'default', search: true },
+      { type: 'gallery', source: 'topics', title: '话题探索', position: 'right', limit: 3, sort: 'random' },
+    ],
+  };
   assert((await call('list_widgets')).panels.sources.includes('collection'));
-  await click('本站推荐配方');
-  await click('试用阅读清单');
-  await click('X Library · 本机内容');
+  await click('切换配方');
+  await popup.locator('input[type=file]').first().setInputFiles({
+    name: 'test-list.capx.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(library)),
+  });
+  await click(library.name + ' · 本机内容');
   await popup.getByPlaceholder('话题或链接名称').fill('AI & Design');
   await click('添加');
   await popup.getByText('# AI & Design', { exact: true }).waitFor();
@@ -257,13 +282,34 @@ try {
       },
     }),
   );
-  const muse = JSON.parse(readFileSync(cwd + '../../recipes/x-muse-library.capx.json'));
+  const muse = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-gallery.capx.json'));
   await page.setViewportSize({ width: 1920, height: 1049 });
   const edgeStyle = await page.addStyleTag({ content: `
     header nav{position:absolute;left:336px;width:259px}
+    [data-testid=primaryColumn]{margin-inline:auto;width:600px}
     [data-testid=sidebarColumn]{position:absolute;left:1233px;width:350px}
   ` });
   await call('preview_preset', { preset: muse });
+  // Simulate X's search preferences dialog on top of an already marked surface.
+  await page.evaluate(() => {
+    const wrapper = document.createElement('div');
+    wrapper.id = 'search-settings-test';
+    wrapper.className = 'native-panel';
+    wrapper.innerHTML = '<div role="dialog" aria-modal="true"><section class="native-panel">搜索设置</section><div style="background-color: rgb(255, 255, 255)">隐藏敏感内容</div></div>';
+    document.body.append(wrapper);
+  });
+  const dialogColors = () => page.locator('#search-settings-test [role=dialog] > *')
+    .evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backgroundColor));
+  await page.locator('#capx-skin-style').waitFor({ state: 'attached' });
+  assert.deepEqual(await dialogColors(), Array(2).fill('rgb(255, 255, 255)'));
+  await call('preview_preset', { preset: { ...muse, theme: { bg: '#101622', surface: '#212936' } } });
+  await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(16, 22, 34)');
+  assert.deepEqual(await dialogColors(), Array(2).fill('rgb(33, 41, 54)'));
+  await call('preview_preset', { preset: muse });
+  await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)');
+  assert.deepEqual(await dialogColors(), Array(2).fill('rgb(255, 255, 255)'));
+  await page.locator('#search-settings-test').evaluate(el => el.remove());
+  console.log('PASS opaque native and themed search dialog surfaces');
   for (const side of ['left', 'right']) {
     const body = page.locator('[data-capx-edge="' + side + '"] .cg-body');
     const cards = body.locator('.cg-entry');
@@ -279,6 +325,34 @@ try {
     assert(await cards.nth(4).evaluate(el => el.getBoundingClientRect().bottom <= innerHeight - 28));
   }
   console.log('PASS five full cards per rail at 1920x1049');
+  const sidePreview = page.locator('[data-testid=sidebarColumn] .cg-side');
+  const topCreator = page.locator('[data-capx-edge=left] .cg-entry > a').first();
+  const topKey = await topCreator.getAttribute('data-creator');
+  await topCreator.click();
+  await sidePreview.locator('.cg-detail').waitFor({timeout: 4000});
+  assert.equal(await sidePreview.locator('.cg-detail').getAttribute('data-handle'), topKey);
+  assert(!(await sidePreview.innerText()).includes('null'));
+  if (process.env.CAPX_SIDE_QA) await sidePreview.screenshot({path: process.env.CAPX_SIDE_QA});
+  await sidePreview.getByText('最近看过').click();
+  await sidePreview.locator('.cg-shortcuts button').first().waitFor();
+  await sidePreview.getByText('画廊拉黑').click();
+  await sidePreview.locator('.cg-detail').waitFor({state:'detached'});
+  assert.equal(await page.locator('[data-creator="' + topKey + '"]').count(), 0);
+  assert.equal(await sidePreview.locator('.cg-shortcuts button').count(), 0);
+  for (const rail of await page.locator('.capx-gallery').all()) {
+    await rail.getByLabel('搜索博主').click();
+    await rail.getByRole('searchbox').fill('@' + topKey);
+    await rail.getByText('没有匹配结果').waitFor();
+    await rail.getByLabel('关闭搜索').click();
+  }
+  await popup.reload();
+  await click('切换配方');
+  await click('画廊黑名单 · 1');
+  await popup.getByLabel('恢复 @' + topKey).click();
+  await popup.getByLabel('返回本站').evaluate(el => el.click());
+  await page.locator('[data-capx-edge=left] [data-creator="' + topKey + '"]').waitFor();
+  await page.bringToFront();
+  console.log('PASS wide gallery preview, blacklist and popup recovery');
   const drawers = page.locator('.capx-muse[data-capx-edge]');
   const handles = drawers.locator('.cg-title button[aria-expanded]');
   const settle = () => drawers.evaluateAll(nodes =>
@@ -300,6 +374,43 @@ try {
   await handles.last().click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   console.log('PASS mirrored drawer handles, reopening and reduced motion');
+  const firstLinks = () => drawers.locator('.cg-entry:first-child > a').evaluateAll(links => links.map(a => a.href));
+  const beforeAuto = await firstLinks();
+  await drawers.first().getByLabel('开启两侧自动翻页').click();
+  await drawers.last().getByLabel('暂停两侧自动翻页').waitFor();
+  await page.mouse.move(960, 350);
+  await page.waitForFunction(previous => {
+    const links = document.querySelectorAll('.capx-muse .cg-entry:first-child > a');
+    return links.length === 2 && [...links].every((a, i) => a.href !== previous[i]);
+  }, beforeAuto, { timeout: 20000 });
+  const secondPage = await firstLinks();
+  await drawers.first().getByLabel('搜索博主').click();
+  const search = drawers.first().getByRole('searchbox');
+  assert(await search.evaluate(el => document.activeElement === el));
+  assert(await search.evaluate(el => getComputedStyle(el.parentElement).backgroundColor !== 'rgba(0, 0, 0, 0)'));
+  const bounds = await search.boundingBox();
+  const cover = await drawers.first().locator('.cg-entry').first().boundingBox();
+  assert(bounds.y + bounds.height < cover.y && cover.y === 54);
+  if (process.env.CAPX_SEARCH_QA)
+    await drawers.first().screenshot({path: process.env.CAPX_SEARCH_QA});
+  await page.mouse.move(960, 350);
+  await page.waitForTimeout(15600);
+  assert.deepEqual(await firstLinks(), secondPage);
+  await drawers.last().getByLabel('暂停两侧自动翻页').click();
+  await drawers.last().getByLabel('开启两侧自动翻页').waitFor();
+  await search.fill('@author11');
+  assert.equal(await drawers.first().locator('.cg-entry').count(), 1);
+  await search.press('Escape');
+  assert.equal(await search.inputValue(), '');
+  await search.press('Escape');
+  assert(await search.isHidden());
+  assert.deepEqual(await firstLinks(), secondPage);
+  await drawers.last().getByLabel('搜索博主').click();
+  await drawers.last().getByRole('searchbox').fill('missing-name');
+  await drawers.last().getByText('没有匹配结果').waitFor();
+  await drawers.last().getByLabel('关闭搜索').click();
+  assert.deepEqual(await firstLinks(), secondPage);
+  console.log('PASS timed paging on both rails and pause during search');
   const firstCard = await drawers.first().locator('.cg-entry > a').first().elementHandle();
   for (const folded of [false, true]) {
     if (folded) await handles.first().click();
@@ -320,13 +431,13 @@ try {
   await call('undo_preview');
   await edgeStyle.evaluate(el => el.remove());
   await page.setViewportSize({ width: 1280, height: 720 });
-  const duo = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-gallery.capx.json'));
+  const duo = muse;
   await call('preview_preset', { preset: duo });
   const originalURL = page.url();
   const tabs = context.pages().length;
-  for (const kind of ['gallery-rank', 'gallery-discover']) {
-    const rail = page.locator('[data-gallery="' + kind + '"]');
-    await rail.getByLabel(kind === 'gallery-rank' ? '下一页' : '换一批').click();
+  for (const label of ['下一页', '换一批']) {
+    const rail = page.locator('.capx-gallery').filter({has: page.getByLabel(label)});
+    await rail.getByLabel(label).click();
     const entry = rail.locator('.cg-entry > a').first();
     const href = await entry.getAttribute('href');
     await entry.click();
@@ -347,6 +458,22 @@ try {
     await dialog.waitFor({ state: 'detached' });
   }
   const rails = page.locator('.capx-gallery[data-source="creators"]');
+  const narrowEntry = rails.first().locator('.cg-entry > a').first();
+  const narrowKey = await narrowEntry.getAttribute('data-creator');
+  await narrowEntry.click();
+  await page.getByRole('dialog').getByText('画廊拉黑').click();
+  await page.locator('.cg-detail').waitFor({state:'detached'});
+  await call('undo_preview');
+  await rails.first().waitFor({state:'detached'});
+  await call('preview_preset', {preset:duo});
+  await narrowEntry.waitFor();
+  await rails.first().getByLabel('搜索博主').click();
+  await rails.first().getByRole('searchbox').fill('@' + narrowKey);
+  await rails.first().getByText('没有匹配结果').waitFor();
+  await sw.evaluate(key => chrome.storage.local.remove('capx:muse:blocked:' + key), narrowKey);
+  await rails.first().locator('[data-creator="' + narrowKey + '"]').waitFor();
+  await rails.first().getByLabel('关闭搜索').click();
+  console.log('PASS modal blacklist survives remount and restores');
   await rails.first().getByLabel('收起全部画廊').click();
   assert.equal(await rails.locator('.cg-body:visible, .cg-title strong:visible').count(), 0);
   await rails.last().getByLabel('展开全部画廊').click();
@@ -382,7 +509,7 @@ try {
       @media(max-width:1500px){header nav{left:10px}[data-testid=sidebarColumn]{left:auto;right:10px}}
     `,
     });
-    const sample = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/reading-list.json'));
+    const sample = [{ title: 'MDN Web Docs', url: 'https://developer.mozilla.org/' }, ...data];
     await sw.evaluate(async (rows) => {
       const { capxRecipes } = await chrome.storage.local.get('capxRecipes');
       capxRecipes.state.x.collection = rows;
@@ -406,8 +533,8 @@ try {
     const right = page.locator('[data-capx-edge="right"] .capx-gallery');
     await left.locator('a').first().waitFor({ timeout: 15000 });
     await right.locator('a').first().waitFor();
-    assert.equal(await left.locator('a').count(), 8);
-    assert.equal(await right.locator('a').count(), 4);
+    assert.equal(await left.locator('a').count(), 5);
+    assert.equal(await right.locator('a').count(), 5);
     await left.locator('.cg-avatar img[src]').first().waitFor({ timeout: 15000 });
     await right.locator('.cg-cover img[src]').first().waitFor({ timeout: 15000 });
     await page.waitForFunction(
@@ -449,16 +576,16 @@ try {
     await left.getByLabel('下一页').click();
     assert.notEqual(await left.locator('small').first().textContent(), handle);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.locator('[data-testid="sidebarColumn"] [data-gallery="gallery-rank"] a').first().waitFor();
+    await page.locator('[data-testid="sidebarColumn"] [data-gallery="gallery-discover"] a').first().waitFor();
     assert.equal(await page.locator('.capx-gallery').count(), 2);
     await page.addStyleTag({ content: 'body{background:#101622;color:#e6edf6}' });
     await page
-      .locator('[data-gallery="gallery-discover"]')
+      .locator('[data-gallery="gallery-discover"]').last()
       .screenshot({ path: process.env.CAPX_GALLERY_QA + '-dark.png' });
     await call('undo_preview');
     await page.locator('.capx-gallery').first().waitFor({ state: 'detached' });
   }
-  const preset = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-free.capx.json'));
+  const preset = { ...quiet, id: 'test-width', name: '宽度测试', layout: { feedWidth: 760 } };
   await call('preview_preset', { preset });
   assert.equal((await call('inspect_layout')).feed.width, 760);
   assert.deepEqual(await call('export_preset'), preset);

@@ -349,3 +349,138 @@ html {
     transition: none;
   }
 }
+.manual {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: 56px 7%;
+  margin: 60px auto;
+  max-width: 1050px;
+  line-height: 1.8;
+}
+.manual-intro {
+  grid-column: 1/-1;
+}
+.manual-intro p {
+  font-size: 18px;
+  margin-top: 18px;
+}
+.manual nav {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+}
+.manual nav a {
+  padding: 13px 0;
+  border-bottom: 1px solid #dedbd6;
+  font-weight: 600;
+}
+.manual nav span {
+  color: #963557;
+  font: 14px monospace;
+  margin-right: 5px;
+}
+.manual nav a:hover {
+  color: #963557;
+}
+.manual section {
+  scroll-margin-top: 32px;
+  overflow-wrap: anywhere;
+}
+.manual section + section {
+  margin-top: 40px;
+  padding-top: 40px;
+  border-top: 1px solid #dedbd6;
+}
+.manual h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 750;
+  line-height: 1.35;
+}
+.manual h2 svg {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  background: var(--pink);
+  border-radius: 14px;
+  flex: none;
+}
+.manual ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.manual li {
+  margin: 10px 0;
+}
+.manual li::marker {
+  font-weight: 700;
+  color: #963557;
+}
+.manual section > * + * {
+  margin-top: 20px;
+}
+.manual section a {
+  width: fit-content;
+}
+.manual p,
+.manual li {
+  color: #504c54;
+}
+.manual blockquote,
+.guide-command {
+  background: #fff0f5;
+  border-radius: 16px;
+  padding: 18px 22px;
+}
+.guide-command {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: white;
+  border: 1px solid #dedbd6;
+}
+.manual code {
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .manual {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin: 32px auto;
+  }
+  .manual nav {
+    position: static;
+    display: flex;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+  .manual nav a {
+    padding: 5px 0;
+    gap: 2px;
+    border: 0;
+  }
+  .manual-intro p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 430px) {
+  .store header {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .store header [data-language] svg {
+    display: none;
+  }
+  .store header [data-slot='button'] {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .store .brand img {
+    width: 26px;
+  }
+}

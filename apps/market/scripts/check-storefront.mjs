@@ -17,11 +17,14 @@ try {
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     for (const path of [
+      '/guide',
+      '/en/guide',
       '/market',
       '/market/github-focus',
       '/market/submit',
       '/en/market',
-      '/en/market/x-free-wide',
+      '/en/market/x-gallery-duo',
+      '/market/x-reader',
       '/en/market/submit',
     ]) {
       const res = await page.goto(base + path)
@@ -36,11 +39,40 @@ try {
       )
     }
   }
-  await page.goto(base + '/market')
+  await page.goto(base + '/guide')
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => {
+      window.copied = text
+    }
+  })
+  await page.locator('[data-copy-command]').click()
+  assert.equal(
+    await page.evaluate(() => window.copied),
+    'curl -fsSL https://capx.iamwilllee.com/install.sh | bash',
+  )
+  await page.locator('[data-language]').click()
+  assert.equal(page.url(), base + '/en/guide')
+  await page.locator('.manual a[href="/en/market/github-focus"]').click()
+  assert.equal(page.url(), base + '/en/market/github-focus')
+  await page.goto(base + '/market#site=unknown.example')
+  assert.equal(await page.locator('[data-filter=""]').getAttribute('aria-pressed'), 'true')
   const catalogResponse = await context.request.get(base + '/market/catalog.json')
   assert.equal(catalogResponse.headers()['access-control-allow-origin'], '*')
   const entries = await catalogResponse.json()
   assert.equal(await page.locator('article').count(), entries.length)
+  const quiet = entries.find((e) => e.preset.id === 'x-reader').preset
+  const muse = entries.find((e) => e.preset.id === 'x-gallery-duo').preset
+  assert(quiet.reading && muse.reading && !('extends' in muse))
+  assert.deepEqual(muse.hide, quiet.hide)
+  assert.deepEqual(muse.styles, quiet.styles)
+  assert.deepEqual(
+    muse.widgets.map((w) => w.type),
+    ['gallery', 'gallery'],
+  )
+  assert.deepEqual(
+    await (await context.request.get(base + '/market/files/x-gallery-duo.capx.json')).json(),
+    muse,
+  )
   await page.locator('[data-filter="github.com"]').click()
   assert(await page.locator('article[data-id="github-focus"]').isVisible())
   await page.locator('[data-filter=""]').click()
@@ -97,19 +129,31 @@ try {
       }),
     fixture,
   )
-  const hub = await context.newPage()
-  hub.setDefaultTimeout(6500)
-  hub.on('pageerror', (e) => console.log('Hub', e.message))
-  await hub.goto('chrome-extension://' + id + '/hub.html#market')
-  await hub.getByText('配方市场', { exact: true }).first().waitFor()
-  await hub.getByText(/在线目录/).waitFor()
-  assert.equal(await hub.locator('article').count(), entries.length)
-  await hub.getByText('新版 v' + fixture.version).waitFor()
-  await hub.locator('article').first().getByText('☆ 收藏').click()
-  await hub.reload()
-  await hub.getByText('我的收藏').click()
-  assert.equal(await hub.locator('article').count(), 1)
-  console.log('Extension updates and favorites passed')
+  const popup = await context.newPage()
+  popup.setDefaultTimeout(6500)
+  await popup.addInitScript(() => {
+    chrome.tabs.query = async () => [{ id: 123, url: 'https://github.com/private/path?query=test' }]
+    chrome.permissions.getAll = async () => ({ origins: ['https://github.com/*'] })
+  })
+  await popup.goto('chrome-extension://' + id + '/popup.html')
+  const [market] = await Promise.all([
+    context.waitForEvent('page'),
+    popup.getByText('配方市场', { exact: true }).click(),
+  ])
+  market.setDefaultTimeout(5000)
+  await market.waitForURL('https://capx.iamwilllee.com/market#site=github.com')
+  // A chrome.tabs.create navigation may bypass Playwright routing. Exercise the local build.
+  const opened = new URL(market.url())
+  await market.goto(base + opened.pathname + opened.hash)
+  await market.locator('[data-filter="github.com"][aria-pressed=true]').waitFor()
+  assert.equal(await market.locator('article:visible').count(), 1)
+  await market.locator('[data-language]').click()
+  await market.locator('[data-filter="github.com"][aria-pressed=true]').waitFor()
+  await market.close()
+  await popup.getByText('本站推荐配方', { exact: true }).click()
+  await popup.getByText('在线目录').waitFor()
+  await popup.getByText('新版 v' + fixture.version).waitFor()
+  console.log('Extension updates and filtered market passed')
   await page.goto('https://capx.iamwilllee.com/market/github-focus')
   const trial = page.locator('[data-trial]')
   await trial.click()
@@ -121,9 +165,9 @@ try {
   await context.route('https://capx.iamwilllee.com/market/catalog.json', (r) =>
     r.fulfill({ json: [{ preset: { script: 'invalid' } }] }),
   )
-  await hub.reload()
-  await hub.getByText(/离线 · 内置配方/).waitFor()
-  assert((await hub.locator('article').count()) >= 9)
+  await popup.getByText('刷新', { exact: true }).click()
+  await popup.getByText('离线 · 内置配方').waitFor()
+  assert.equal(await popup.locator('.sample').count(), 1)
   console.log('Invalid catalog fallback passed')
 } finally {
   await context.close()

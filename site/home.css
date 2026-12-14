@@ -477,3 +477,12 @@ code {
 }
 
 @media(max-width:550px){header .github{display:none}}
+@media (max-width: 460px) {
+  header .github {
+    display: none;
+  }
+  header {
+    font-size: 13px;
+    gap: 12px;
+  }
+}

@@ -7,8 +7,8 @@ test('Skill 与扩展共享同一校验逻辑', () => {
   assert.equal(read('../src/preset.ts'), read('../../../skills/capx/scripts/preset.mts'));
 });
 test('拒绝额外字段、跨域、私有数据与不可渲染的输入', () => {
-  const example = JSON.parse(read('../../../skills/capx/assets/x-free.capx.json'));
-  const widget = example.widgets[0];
+  const example = JSON.parse(read('../../../skills/capx/assets/x-reader.capx.json'));
+  const widget = { type: 'favorites', position: 'left' };
   for (const patch of [
     { schema: 1 },
     { schema: 2 },
@@ -35,7 +35,8 @@ test('拒绝额外字段、跨域、私有数据与不可渲染的输入', () =>
   }
 });
 test('v3 region styles are bounded and never accept selectors, scripts or arbitrary CSS', () => {
-  const paper = JSON.parse(read('../../../skills/capx/assets/x-paper.capx.json'));
+  const paper = JSON.parse(read('../../../skills/capx/assets/x-reader.capx.json'));
+  paper.styles.post = { radius: 14 };
   assert.equal(parsePreset(paper).styles.post.radius, 14);
   assert.throws(() => parsePreset({ ...paper, schema: 2 }));
   for (const styles of [

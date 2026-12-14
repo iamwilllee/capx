@@ -1,3 +1,4 @@
+import { Guide } from './guide'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
   ArrowLeft,
@@ -42,19 +43,27 @@ const tones = [
   '#d1e8ec',
   '#e6dcf9',
 ]
-export function renderMarket(entries: Entry[], page: Entry | 'submit' | null, zh: boolean) {
+export function renderMarket(
+  entries: Entry[],
+  page: Entry | 'submit' | 'guide' | null,
+  zh: boolean,
+) {
   const t = (cn: string, en: string) => (zh ? cn : en)
   const root = zh ? '/market' : '/en/market'
   const home = zh ? '/' : '/en'
   const name = (entry: Entry) =>
     zh ? entry.preset.name.replace(/^(GitHub|Reddit|YouTube) · /, '') : entry.title
   const desc = (entry: Entry) => (zh ? entry.description : entry.english)
-  const path = page ? '/' + (page === 'submit' ? page : page.preset.id) : ''
-  const title = page
-    ? page === 'submit'
-      ? t('提交配方', 'Submit a recipe')
-      : name(page)
-    : t('配方市场', 'Recipe market')
+  const path = page ? '/' + (typeof page === 'string' ? page : page.preset.id) : ''
+  const guide = zh ? '/guide' : '/en/guide'
+  const title =
+    page === 'guide'
+      ? t('使用说明', 'User guide')
+      : page
+        ? page === 'submit'
+          ? t('提交配方', 'Submit a recipe')
+          : name(page)
+        : t('配方市场', 'Recipe market')
   const save = (id: string) => (
     <StaticButton
       variant="outline"
@@ -304,15 +313,23 @@ export function renderMarket(entries: Entry[], page: Entry | 'submit' | null, zh
           <meta
             name="description"
             content={
-              page && page !== 'submit'
-                ? desc(page)
-                : t(
-                    '发现适合常用网站的 Capx 配方。',
-                    'Discover Capx recipes for your favorite sites.',
+              page === 'guide'
+                ? t(
+                    '安装 Capx、试用配方、恢复原站与连接本机 Agent。',
+                    'Install Capx, try recipes, restore a site and connect your local agent.',
                   )
+                : page && typeof page !== 'string'
+                  ? desc(page)
+                  : t(
+                      '发现适合常用网站的 Capx 配方。',
+                      'Discover Capx recipes for your favorite sites.',
+                    )
             }
           />
-          <link rel="canonical" href={'https://capx.iamwilllee.com' + root + path} />
+          <link
+            rel="canonical"
+            href={'https://capx.iamwilllee.com' + (page === 'guide' ? guide : root + path)}
+          />
           <link rel="icon" href="/site/favicon.png" />
           <link rel="stylesheet" href="/site/market.css" />
           <script type="module" src="/site/market.js" />
@@ -329,7 +346,21 @@ export function renderMarket(entries: Entry[], page: Entry | 'submit' | null, zh
             <a href={home + '#install'} className="install">
               {t('安装插件', 'Install')}
             </a>
-            <a href={(zh ? '/en/market' : '/market') + path}>
+            {page === 'guide' ? (
+              <a href={root}>{t('配方市场', 'Recipes')}</a>
+            ) : (
+              <a href={guide}>{t('使用说明', 'Guide')}</a>
+            )}
+            <a
+              data-language=""
+              href={
+                page === 'guide'
+                  ? zh
+                    ? '/en/guide'
+                    : '/guide'
+                  : (zh ? '/en/market' : '/market') + path
+              }
+            >
               <Globe2 size={16} />
               {zh ? 'EN' : '中文'}
             </a>
@@ -338,7 +369,19 @@ export function renderMarket(entries: Entry[], page: Entry | 'submit' | null, zh
               {t('提交配方', 'Submit')}
             </a>
           </header>
-          <Main>{page ? (page === 'submit' ? submit() : detail(page)) : listing()}</Main>
+          <Main>
+            {page === 'guide' ? (
+              <Guide zh={zh} market={root} />
+            ) : page ? (
+              page === 'submit' ? (
+                submit()
+              ) : (
+                detail(page)
+              )
+            ) : (
+              listing()
+            )}
+          </Main>
           <footer>
             <a href={home}>Capx</a>
             <a href="/privacy">{t('隐私政策', 'Privacy')}</a>

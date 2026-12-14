@@ -1,6 +1,6 @@
 import {marketURL} from '../lib/catalog';
 import React, { useState, useEffect, useRef } from 'react';
-import { validHost, widgetSource, parsePreset, type Preset } from '../lib/recipe';
+import { derivePreset, validHost, widgetSource, parsePreset, type Preset } from '../lib/recipe';
 import { labels } from '../lib/xProfile';
 import {
   changePreset,
@@ -8,6 +8,8 @@ import {
   libraryKey,
   PREVIEW_PORT,
   readLibrary,
+  readLegacyXPresets,
+  samePreset,
   selected,
   type Change,
   type Library,
@@ -101,6 +103,69 @@ export function MissingRegions({ keys }: { keys?: string[] }) {
       预览时未找到{keys.map((k) => webLabels[k] ?? (k.includes(':') ? '指定元素' : k)).join('、')}
       。这些设置将在匹配的页面生效。
     </p>
+  );
+}
+
+function LegacyXPresets({ library, review }: { library: Library; review: (p: Preset) => void }) {
+  const [items, setItems] = useState<Awaited<ReturnType<typeof readLegacyXPresets>>>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void readLegacyXPresets().then(setItems, () => setFailed(true));
+  }, []);
+  if (failed) return <p className="rule-hint warn">无法读取旧配方，请重新打开弹窗。</p>;
+  const available = items.filter(({ preset }) =>
+    !library.items.some(p => p.id === preset.id && samePreset(p, preset)));
+  if (!available.length) return null;
+  return (
+    <details>
+      <summary>找回旧配方</summary>
+      <p className="rule-hint">以下来自本机旧库。预览后确认启用，或导出文件备份。</p>
+      {available.map(({ preset, source }, index) => (
+        <div className="market-item" key={index}>
+          <div className="market-text">
+            <strong>{preset.name} · v{preset.version}</strong>
+            <div className="rule-hint">{source} · {preset.id}</div>
+          </div>
+          <button className="link" onClick={() => review(preset)}>查看配方</button>
+          <button className="link" onClick={() => download(preset)}>导出</button>
+        </div>
+      ))}
+    </details>
+  );
+}
+
+function ForkPreset({ parent, review }: { parent: Preset; review: (p: Preset) => void }) {
+  const [error, setError] = useState('');
+  return (
+    <details className="fork-preset">
+      <summary>基于当前配方改造</summary>
+      <p className="rule-hint">继承 {parent.name} 的设置，另存为独立配方。原配方和后续更新互不影响。</p>
+      <form onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const size = data.get('size');
+        try {
+          review(derivePreset(parent, {
+            extends: parent.id,
+            id: 'local-' + crypto.randomUUID(),
+            name: String(data.get('name')).trim(),
+            version: '1.0.0',
+            layout: { feedWidth: Number(data.get('width')) },
+            ...(size ? { styles: { postText: { fontSize: Number(size) } } } : {}),
+            ...(data.has('removeWidgets') ? { widgets: [] } : {}),
+          }));
+        } catch (err) {
+          setError((err as Error).message);
+        }
+      }}>
+        <label>新配方名称<input className="text-input" name="name" required maxLength={64} defaultValue={parent.name.slice(0, 57) + ' · 我的版'} /></label>
+        <label>内容宽度 (px)<input className="text-input" name="width" type="number" required min={480} max={1200} defaultValue={parent.layout.feedWidth} /></label>
+        <label>正文字号 (px)<input className="text-input" name="size" type="number" min={12} max={26} placeholder="沿用原设置" defaultValue={parent.styles?.postText?.fontSize} /></label>
+        {!!parent.widgets.length && <label>移除附加组件<input type="checkbox" name="removeWidgets" /></label>}
+        {error && <p role="alert" className="rule-hint warn">{error}</p>}
+        <button type="submit" className="action-btn">生成新配方</button>
+      </form>
+    </details>
   );
 }
 
@@ -206,6 +271,11 @@ export function AgentPresets({
             {draft.hosts[0]} · {draft.id}
             {draft.author ? ' · ' + draft.author : ''}
           </p>
+          {draft.reading && (
+            <p className="rule-hint">
+              启用后进入 X 首页会优先打开「{draft.timeline === 'for-you' ? '为你推荐' : '正在关注'}」。可隐藏转帖，标记首条可见帖子。阅读标记仅保存在本机。
+            </p>
+          )}
           <ElementSummary preset={draft} />
           {draft.elements?.length ? (
             <details>
@@ -331,6 +401,8 @@ export function AgentPresets({
               ? '点导出即可分享配方，本机内容不会写入文件。'
               : '本站还没有已保存的配方。可以导入文件，或从首页查看本站推荐配方。'}
           </p>
+          {host === 'x.com' && review && <LegacyXPresets library={library} review={review} />}
+          {active && review && <ForkPreset key={active.id} parent={active} review={review} />}
           {library.items.map((p) => (
             <React.Fragment key={p.id}>
               <div className="market-item">
