@@ -1,9 +1,9 @@
 /// <reference types="chrome" />
 // Capx background service worker
+import { launch, onlineCatalog } from '../src/lib/catalog';
 import { loadGallery, galleryImage } from '../src/lib/gallery';
 import { setupBridge } from '../src/lib/mcpBridge';
 import { defineBackground } from 'wxt/utils/define-background';
-import { MARKET_ORIGIN, migrateLegacyHideRules } from '../src/lib/recipe';
 
 /** 动态注册脚本的稳定 id（origin 含特殊字符，做安全化） */
 function hideScriptId(originPattern: string): string {
@@ -22,8 +22,7 @@ async function syncHideScripts() {
   try { origins = (await chrome.permissions.getAll()).origins || []; } catch { return; }
 
   const registrations = origins
-    // 配方市场域名只用来下载配方，不需要注入脚本
-    .filter((o) => /^https?:\/\//.test(o) && o !== MARKET_ORIGIN)
+    .filter((o) => /^https?:\/\//.test(o))
     .map((o) => ({
       id: hideScriptId(o),
       matches: [o],
@@ -53,48 +52,6 @@ async function syncHideScripts() {
   }
 }
 
-// ---------- 原图缓存 IndexedDB（扩展 origin，content 与 popup 都通过本 worker 访问） ----------
-const IMG_DB = 'capx-images';
-const IMG_STORE = 'images';
-
-function openImageDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IMG_DB, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IMG_STORE)) db.createObjectStore(IMG_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function getImage(id: string): Promise<string | null> {
-  try {
-    const db = await openImageDB();
-    return await new Promise<string | null>((resolve) => {
-      const tx = db.transaction(IMG_STORE, 'readonly');
-      const req = tx.objectStore(IMG_STORE).get(id);
-      req.onsuccess = () => resolve((req.result as string) || null);
-      req.onerror = () => resolve(null);
-    });
-  } catch {
-    return null;
-  }
-}
-
-async function clearImages(): Promise<void> {
-  try {
-    const db = await openImageDB();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(IMG_STORE, 'readwrite');
-      tx.objectStore(IMG_STORE).clear();
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } catch { /* 忽略 */ }
-}
-
 export default defineBackground(() => {
   setupBridge();
   // 授权 / 撤销授权时同步动态注册的隐藏脚本
@@ -103,11 +60,23 @@ export default defineBackground(() => {
 
   // service worker 每次启动都校准一次（防止注册丢失）
   void syncHideScripts();
-  // 旧版「隐藏元素」规则搬进各站点的本机配方（幂等，没有旧数据时什么都不做）
-  void migrateLegacyHideRules().catch((e) => console.warn('[capx] migrate hide rules failed', e));
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || !msg.type) return;
+
+    if (msg.type === 'capx:trial') {
+      if (sender.id !== chrome.runtime.id || sender.origin !== 'https://capx.iamwilllee.com' ||
+          sender.frameId !== 0 || !sender.url) return;
+      const id = new URL(sender.url).pathname.match(/^\/(?:en\/)?market\/([a-z][a-z0-9-]{1,47})(?:\.html)?$/)?.[1];
+      if (!id) return;
+      void onlineCatalog().then(async items => {
+        const item = items.find(c => c.preset.id === id && c.preset.version === msg.version);
+        if (!item) return false;
+        await launch(item);
+        return true;
+      }).then(sendResponse, () => sendResponse(false));
+      return true;
+    }
 
     if (msg.type === 'capx:gallery') {
       if (sender.id !== chrome.runtime.id || sender.origin !== 'https://x.com' || sender.frameId !== 0) return;
@@ -118,16 +87,6 @@ export default defineBackground(() => {
 
     if (msg.type === 'capx:sync-hide-scripts') {
       syncHideScripts().then(() => sendResponse({ ok: true }));
-      return true;
-    }
-
-    if (msg.type === 'capx:get-image') {
-      getImage(msg.id).then((dataUrl) => sendResponse({ ok: true, dataUrl }));
-      return true;
-    }
-
-    if (msg.type === 'capx:clear-images') {
-      clearImages().then(() => sendResponse({ ok: true }));
       return true;
     }
 

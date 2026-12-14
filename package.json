@@ -8,7 +8,11 @@
     "ext:zip": "pnpm --filter capx zip",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "market:dev": "pnpm --dir apps/market dev",
-    "market:check": "pnpm --dir apps/market check"
+    "market:dev": "pnpm --dir apps/market home:build && apps/market/node_modules/.bin/wrangler dev --config wrangler.home.jsonc --ip 127.0.0.1 --port 8793 --local --compatibility-date 2026-11-25",
+    "market:check": "pnpm --dir apps/market check",
+    "capx": "node apps/mcp/build.mjs",
+    "release:build": "pnpm capx:pack && node apps/mcp/release.mjs",
+    "capx:pack": "node apps/mcp/build.mjs pack",
+    "skill:install": "npx --yes skills add ./skills/capx --agent codex --global --yes"
   }
 }

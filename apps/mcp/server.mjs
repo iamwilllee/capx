@@ -77,7 +77,7 @@ const style = z.strictObject({
   shadow: z.boolean().optional(),
 });
 const preset = z.strictObject({
-  schema: z.union([z.literal(2), z.literal(3)]),
+  schema: z.literal(3),
   elements: z
     .array(
       z.strictObject({
@@ -142,14 +142,14 @@ const tools = {
     'Read viewport, feed and sidebar geometry of the connected page. No page text or account data.',
   list_widgets: 'List web region capabilities, X widgets, positions and hide options. Works offline.',
   get_preset: 'Read active, preview and latest local draft for the connected host. Use draft only when asked to resume. No personal lists, links or notes.',
-  validate_preset: 'Validate a complete Capx Recipe v2/v3 preset offline.',
+  validate_preset: 'Validate a complete Capx Recipe v3 preset offline.',
   preview_preset:
-    'Temporarily preview a complete v2/v3 preset on the connected tab. On success replaces this host’s local draft. Does not activate it.',
+    'Temporarily preview a complete v3 preset on the connected tab. On success replaces this host’s local draft. Does not activate it.',
   undo_preview: 'Discard the current preview and any pending save request. Does not uninstall presets.',
   save_preset:
     'Request user confirmation in the Capx popup for the current preview. Pending does not mean installed.',
   export_preset:
-    'Return the current preview or installed v2/v3 preset as portable JSON. No filesystem writes.',
+    'Return the current preview or installed v3 preset as portable JSON. No filesystem writes.',
 };
 for (const [name, description] of Object.entries(tools)) {
   const inputSchema = ['validate_preset', 'preview_preset'].includes(name) ? { preset } : {};

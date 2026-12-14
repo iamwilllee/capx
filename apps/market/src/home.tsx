@@ -68,6 +68,9 @@ export function renderHome(locale: Locale) {
           </a>
           <header>
             {logo}
+            <a className="market-link" href={zh ? '/market' : '/en/market'}>
+              {t('配方市场', 'Recipes')}
+            </a>
             <nav>
               <a href="#examples">{t('使用场景', 'Examples')}</a>
               <a href="#agent">MCP</a>
@@ -202,8 +205,8 @@ export function renderHome(locale: Locale) {
                 <h2>{t('说出你想要的布局。', 'Describe your ideal layout.')}</h2>
                 <p>
                   {t(
-                    '通过本机 MCP 连接 Codex。让它生成配方，在网页上预览，满意后再保存。',
-                    'Connect Codex through local MCP. Ask for a recipe, preview it on the page and decide whether to save it.',
+                    '通过本机 MCP 连接 Codex 或 Claude Code。让它生成配方，在网页上预览，满意后再保存。',
+                    'Connect Codex or Claude Code through local MCP. Ask for a recipe, preview it on the page and decide whether to save it.',
                   )}
                 </p>
                 <a href={repo + '/tree/HEAD/apps/mcp'}>
@@ -222,33 +225,46 @@ export function renderHome(locale: Locale) {
               <h2>{t('在 Chrome 中安装', 'Install in Chrome')}</h2>
               <p>
                 {t(
-                  '当前提供源码安装，需要 Node.js 和 pnpm。',
-                  'Build from source with Node.js and pnpm.',
+                  '使用市场配方无需账号或 Agent。',
+                  'Market recipes work without an account or an agent.',
                 )}
               </p>
               <ol>
                 <li>
-                  <a href={repo}>
-                    {t('从 GitHub 获取源码', 'Get the source on GitHub')} <ArrowUpRight size={16} />
+                  <a href={repo + '/releases/latest/download/capx-chrome.zip'}>
+                    {t('下载 Chrome 扩展 ZIP', 'Download the Chrome extension ZIP')}{' '}
+                    <ArrowUpRight size={16} />
                   </a>
-                  {t('，在项目根目录运行', ' and run in the project root')}
-                  <pre>pnpm install{'\n'}pnpm ext:build</pre>
+                  {t('，解压到固定目录。', ' and unzip it into a permanent folder.')}
                 </li>
                 <li>
                   {t('打开', 'Open')} <code>chrome://extensions</code>
                   {t('，启用「开发者模式」。', ' and enable Developer mode.')}
                 </li>
                 <li>
-                  {t('点「加载已解压的扩展程序」，选择', 'Click Load unpacked and select')}{' '}
-                  <code>apps/extension/.output/chrome-mv3</code>
-                </li>
-                <li>
                   {t(
-                    '打开常用网站，点击 Capx → 启用本站，选择配方并预览。',
-                    'Open a site, enable Capx for that site, then choose a recipe to preview.',
+                    '点「加载已解压的扩展程序」，选择解压后的目录。',
+                    'Click Load unpacked and select the extracted folder.',
                   )}
                 </li>
               </ol>
+              <h3>{t('用 Agent 创建配方', 'Create recipes with an agent')}</h3>
+              <p>
+                {t(
+                  'macOS · Google Chrome · Node.js 22.18+ · Codex CLI 或 Claude Code。首次安装可直接运行下方命令，包含扩展、Skill 和 MCP。已有扩展请从插件「使用说明」复制带 ID 的命令。',
+                  'Requires macOS, Google Chrome, Node.js 22.18+ and Codex CLI or Claude Code. This installs the extension files, skill and MCP. Already have the extension? Copy the command with its ID from the extension guide.',
+                )}
+              </p>
+              <pre>curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
+              <p>
+                {t(
+                  '在 Chrome 加载终端提示的目录，在目标网站点击「连接我的 Agent」。',
+                  'Load the printed folder in Chrome, then connect your agent on the target site.',
+                )}
+              </p>
+              <a href="/install.sh">{t('查看安装脚本', 'Review script')}</a>
+              {' · '}
+              <a href={repo + '/releases/latest'}>{t('版本与校验值', 'Release and checksums')}</a>
             </section>
           </Main>
           <footer>

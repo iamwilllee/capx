@@ -19,7 +19,8 @@ import {
   Columns3,
   PanelsTopLeft,
 } from 'lucide-react';
-import { catalog, pendingKey } from '../../src/lib/catalog';
+import { newer } from '../../src/lib/recipe';
+import { catalog, launch, marketURL, onlineCatalog } from '../../src/lib/catalog';
 import { readLibrary } from '../../src/lib/presets';
 import './style.css';
 
@@ -34,43 +35,59 @@ const icons: Record<string, typeof Store> = {
   'x-free-wide': Columns3,
   'x-premium-studio': PanelsTopLeft,
 };
-const hosts = [...new Set(catalog.map((item) => item.host))];
 const source = new URLSearchParams(location.search).get('site');
-const current = hosts.find((h) => h === source);
 const short = (host: string) => host.replace(/^www\./, '');
-type Entry = (typeof catalog)[number];
-async function launch(item: Entry) {
-  const { host, preset } = item;
-  const origin = 'https://' + host;
-  // Only reuse a matching site when Chrome exposes its URL to the extension.
-  const tabs = await chrome.tabs.query({ currentWindow: true });
-  const candidates = tabs.filter((t) => t.url?.startsWith(origin + '/'));
-  const existing = candidates.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
-  const tab =
-    existing ??
-    (await chrome.tabs.create({ active: false, url: origin + (host === 'x.com' ? '/home' : '/') }));
-  if (!tab.id) throw Error('无法打开站点');
-  await chrome.storage.session.set({
-    [pendingKey(tab.id)]: { id: preset.id, until: Date.now() + 10 * 60_000 },
-  });
-  await chrome.tabs.update(tab.id, { active: true });
-}
 function Market() {
+  const [entries, setEntries] = useState(catalog);
+  const hosts = [...new Set(entries.map((item) => item.host))];
+  const current = hosts.find((h) => h === source);
+  const [network, setNetwork] = useState('正在刷新…');
+  const [favorites, setFavorites] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem('capx-stars') || '[]'),
+  );
+  const [onlyStars, setOnlyStars] = useState(false);
+  const [updates, setUpdates] = useState<string[]>([]);
+  async function sync() {
+    setNetwork('正在刷新…');
+    try {
+      setEntries(await onlineCatalog());
+      setNetwork('在线目录');
+    } catch {
+      setEntries(catalog);
+      setNetwork('离线 · 内置配方');
+    }
+  }
+  useEffect(() => {
+    void sync();
+  }, []);
   const [host, choose] = useState('');
   const [query, search] = useState('');
   const [status, show] = useState('');
   const [active, setActive] = useState<Record<string, string | null>>({});
   useEffect(() => {
     async function refresh() {
-      const pairs = await Promise.all(hosts.map(async (h) => [h, (await readLibrary(h)).active]));
+      const libraries = await Promise.all(
+        [...new Set(entries.map((e) => e.host))].map(async (h) => [h, await readLibrary(h)] as const),
+      );
+      const pairs = libraries.map(([h, lib]) => [h, lib.active]);
+      setUpdates(
+        libraries.flatMap(([h, lib]) =>
+          lib.items
+            .filter((p) =>
+              entries.some((e) => e.host === h && e.preset.id === p.id && newer(e.preset.version, p.version)),
+            )
+            .map((p) => p.id),
+        ),
+      );
       setActive(Object.fromEntries(pairs));
     }
     void refresh();
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
-  }, []);
-  const items = catalog.filter(
+  }, [entries]);
+  const items = entries.filter(
     (c) =>
+      (!onlyStars || favorites.includes(c.preset.id)) &&
       (!host || c.host === host) &&
       [c.host, c.preset.name, c.description].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -99,7 +116,18 @@ function Market() {
             {h && current === h ? ' · 本站' : ''}
           </button>
         ))}
-        <small>{items.length} 款内置配方</small>
+        <button aria-pressed={onlyStars} onClick={() => setOnlyStars(!onlyStars)}>
+          我的收藏
+        </button>
+        <small>
+          {items.length} 款 · {network}
+        </small>
+        <button disabled={network === '正在刷新…'} onClick={() => void sync()}>
+          刷新
+        </button>
+        <a href={marketURL + '/submit'} target="_blank" rel="noreferrer">
+          投稿 ↗
+        </a>
       </div>
       {status && <p role="status">{status}</p>}
       <section className="grid">
@@ -114,6 +142,19 @@ function Market() {
                 </i>
                 <span>{short(h)}</span>
                 {active[h] === p.id && <small>已启用</small>}
+                {updates.includes(p.id) && <small>新版 v{p.version}</small>}
+                <button
+                  aria-pressed={favorites.includes(p.id)}
+                  onClick={() => {
+                    const next = favorites.includes(p.id)
+                      ? favorites.filter((id) => id !== p.id)
+                      : [...favorites, p.id];
+                    localStorage.setItem('capx-stars', JSON.stringify(next));
+                    setFavorites(next);
+                  }}
+                >
+                  {favorites.includes(p.id) ? '★ 已收藏' : '☆ 收藏'}
+                </button>
               </div>
               <h2>{p.name.replace(/^.*? · /, (m) => (p.base === 'web' ? '' : m))}</h2>
               <p>{description}</p>
@@ -130,6 +171,9 @@ function Market() {
                 >
                   去网站试用 <ArrowUpRight size={15} />
                 </button>
+                <a href={marketURL + '/' + p.id} target="_blank" rel="noreferrer">
+                  详情
+                </a>
                 <a
                   download={p.id + '.capx.json'}
                   href={
@@ -152,6 +196,7 @@ function Market() {
             onClick={() => {
               search('');
               choose('');
+              setOnlyStars(false);
             }}
           >
             显示全部
@@ -159,8 +204,7 @@ function Market() {
         </div>
       )}
       <footer>
-        到达目标网站后，点浏览器工具栏的
-        Capx，首次使用先启用本站，再点「预览效果」。市场随插件更新，支持离线浏览。
+        到达目标网站后，点浏览器工具栏的 Capx，首次使用先启用本站，再点「预览效果」。离线时可使用内置配方。
       </footer>
     </main>
   );
@@ -187,12 +231,7 @@ function Snippet({ text, code = false }: { text: string; code?: boolean }) {
     </div>
   );
 }
-const setup = [
-  'pnpm install --frozen-lockfile',
-  'pnpm ext:build',
-  'node apps/mcp/install.mjs ' + chrome.runtime.id,
-  'codex mcp add capx -- "$(command -v node)" "$PWD/apps/mcp/server.mjs"',
-].join(' &&\n');
+const setup = 'curl -fsSL https://capx.iamwilllee.com/install.sh | bash -s -- --id ' + chrome.runtime.id;
 function Guide() {
   return (
     <main className="guide">
@@ -210,18 +249,23 @@ function Guide() {
       </section>
       <section>
         <h2>用本地 Agent 改配方</h2>
-        <p>用 Codex 对话描述需求，Capx 负责在浏览器里预览。MCP 是两者之间的本机连接。</p>
+        <p>用 Codex 或 Claude Code 描述需求，Capx 负责在浏览器里预览。MCP 是两者之间的本机连接。</p>
+        <details>
+          <summary>只生成配方文件（可选）</summary>
+          <p>在终端运行以下命令，为 Codex 安装配方说明、示例和校验工具。需要 Node.js 和 npm。安装后打开新对话。</p>
+          <Snippet code text="npx --yes skills add iamwilllee/capx --skill capx --agent codex --global --yes" />
+          <p>生成配方文件不需要连接浏览器。要直接预览，使用下方的一键配置即可，包含 Skill。</p>
+        </details>
         <details>
           <summary>首次配置本机连接 · 已配置可跳过</summary>
           <p>
-            当前安装脚本适用于 macOS 和 Google Chrome。需要 Capx 项目源码、Node 22.18+、pnpm 和 Codex
-            CLI。先在终端进入项目根目录。下面的命令会安装依赖、构建插件、注册当前扩展 ID 和 Codex MCP 服务。
+            在终端运行。需要 macOS、Google Chrome 和 Node 22.18+。自动为检测到的 Codex CLI 和 Claude Code 安装 Skill、注册 MCP，并绑定当前扩展。
           </p>
           <Snippet code text={setup} />
           <p>
-            在 Chrome 扩展管理页重新加载 Capx，刷新目标网页，打开新的 Codex 对话。移动项目或更换扩展 ID
-            后需重新配置。其他支持 stdio 的客户端可用 Node 运行项目里的 apps/mcp/server.mjs。
+            打开新对话。在目标网站点击「连接我的 Agent」后，可运行以下命令检查连接。更换扩展 ID 后，请重新复制上面的命令。
           </p>
+          <Snippet code text="capx doctor" />
         </details>
         <ol>
           <li>
@@ -252,12 +296,18 @@ function Guide() {
         <h2>常见问题</h2>
         <details>
           <summary>刷新后去哪找 Agent 草稿？</summary>
-          <p>每个域名只保留最近一次成功的 MCP 预览。刷新或撤销会结束页面效果，草稿仍留在本机。打开 Capx，点「继续预览 → 预览效果」，确认启用后会清除对应草稿。也可以直接删除草稿。</p>
+          <p>
+            每个域名只保留最近一次成功的 MCP 预览。刷新或撤销会结束页面效果，草稿仍留在本机。打开
+            Capx，点「继续预览 → 预览效果」，确认启用后会清除对应草稿。也可以直接删除草稿。
+          </p>
           <Snippet text="请用 capx MCP 读取当前站点 get_preset 的 draft，基于草稿继续调整并预览。如果没有草稿，请先告诉我。" />
         </details>
         <details>
           <summary>怎么恢复配方旧版？</summary>
-          <p>点「切换配方」，在对应配方下展开「版本历史」，选择「预览旧版 → 预览效果 → 替换并启用」。每个配方最多保留 10 个不同的旧版，恢复前的版本也会留下。组件清单不会回退。</p>
+          <p>
+            点「切换配方」，在对应配方下展开「版本历史」，选择「预览旧版 → 预览效果 →
+            替换并启用」。每个配方最多保留 10 个不同的旧版，恢复前的版本也会留下。组件清单不会回退。
+          </p>
         </details>
         <details>
           <summary>连接失败或 Codex 找不到 capx</summary>
@@ -279,7 +329,7 @@ function Guide() {
         <details>
           <summary>怎么分享配方或管理组件数据？</summary>
           <p>
-            导出配方文件发给朋友即可。市场只展示内置配方，没有在线投稿。启用带组件的 X
+            导出配方文件发给朋友即可。也可以通过官网投稿，提交前请检查公开内容。启用带组件的 X
             配方后，在「切换配方」里展开「本机内容」管理。名单和链接不会随配方导出，但显示在网页上的内容可被网站读取。
           </p>
         </details>

@@ -35,7 +35,8 @@
   <body id="top">
     <a class="skip" href="#main-content">跳到正文</a>
     <header>
-      <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a>
+      <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a
+      ><a class="market-link" href="/market">配方市场</a>
       <nav><a href="#examples">使用场景</a><a href="#agent">MCP</a><a href="#install">安装指南</a></nav>
       <a href="en.html"
         ><svg
@@ -323,7 +324,7 @@
       <section id="agent">
         <div>
           <h2>说出你想要的布局。</h2>
-          <p>通过本机 MCP 连接 Codex。让它生成配方，在网页上预览，满意后再保存。</p>
+          <p>通过本机 MCP 连接 Codex 或 Claude Code。让它生成配方，在网页上预览，满意后再保存。</p>
           <a href="https://github.com/iamwilllee/capx/tree/HEAD/apps/mcp"
             >查看 MCP 配置指南
             <svg
@@ -365,11 +366,11 @@
       </section>
       <section id="install">
         <h2>在 Chrome 中安装</h2>
-        <p>当前提供源码安装，需要 Node.js 和 pnpm。</p>
+        <p>使用市场配方无需账号或 Agent。</p>
         <ol>
           <li>
-            <a href="https://github.com/iamwilllee/capx"
-              >从 GitHub 获取源码
+            <a href="https://github.com/iamwilllee/capx/releases/latest/download/capx-chrome.zip"
+              >下载 Chrome 扩展 ZIP
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="16"
@@ -385,15 +386,21 @@
               >
                 <path d="M7 7h10v10"></path>
                 <path d="M7 17 17 7"></path></svg></a
-            >，在项目根目录运行
-            <pre>
-pnpm install
-pnpm ext:build</pre>
+            >，解压到固定目录。
           </li>
           <li>打开 <code>chrome://extensions</code>，启用「开发者模式」。</li>
-          <li>点「加载已解压的扩展程序」，选择 <code>apps/extension/.output/chrome-mv3</code></li>
-          <li>打开常用网站，点击 Capx → 启用本站，选择配方并预览。</li>
+          <li>点「加载已解压的扩展程序」，选择解压后的目录。</li>
         </ol>
+        <h3>用 Agent 创建配方</h3>
+        <p>
+          macOS · Google Chrome · Node.js 22.18+ · Codex CLI 或 Claude
+          Code。首次安装可直接运行下方命令，包含扩展、Skill 和 MCP。已有扩展请从插件「使用说明」复制带 ID
+          的命令。
+        </p>
+        <pre>curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
+        <p>在 Chrome 加载终端提示的目录，在目标网站点击「连接我的 Agent」。</p>
+        <a href="/install.sh">查看安装脚本</a> ·
+        <a href="https://github.com/iamwilllee/capx/releases/latest">版本与校验值</a>
       </section>
     </main>
     <footer>

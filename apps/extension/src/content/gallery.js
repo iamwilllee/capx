@@ -95,7 +95,7 @@ function initFold() {
   });
   window.addEventListener('keydown', e => {
     if (e.code !== 'KeyG' || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey ||
-        e.isComposing || !e.isTrusted || !creatorPanels().length) return;
+        e.isComposing || !e.isTrusted || !creatorPanels().some(root => root.getClientRects().length)) return;
     e.preventDefault();
     e.stopPropagation();
     if (!e.repeat) setCollapsed(!collapsed, true);

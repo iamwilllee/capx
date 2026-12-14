@@ -1,0 +1,61 @@
+name: Capx recipes
+on:
+  issues:
+    types: [opened, edited, reopened]
+  pull_request:
+    paths:
+      - 'recipes/**'
+      - 'packages/recipe-core/**'
+      - 'skills/capx/assets/**'
+      - 'apps/market/src/storefront/**'
+      - 'apps/market/scripts/*home.mjs'
+      - 'apps/market/scripts/market-data.mjs'
+      - '.github/workflows/recipes.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'recipes/**'
+      - 'skills/capx/assets/**'
+      - 'apps/market/src/storefront/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submission:
+    if: github.event_name == 'issues' && startsWith(github.event.issue.title, '[Recipe] ')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node recipes/issue.mjs
+
+  catalog:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/market/package.json
+      - run: node --test packages/recipe-core/test/*.test.mjs
+      - run: pnpm --dir apps/market install --frozen-lockfile
+      - run: pnpm --dir apps/market home:build
+      - run: apps/market/node_modules/.bin/wrangler deploy --dry-run --config wrangler.home.jsonc
+      - name: Publish reviewed catalog and site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CAPX_AUTO_DEPLOY == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: apps/market/node_modules/.bin/wrangler deploy --config wrangler.home.jsonc

@@ -25,27 +25,21 @@ test('entrances animate in order, settle without text transforms and reveal scro
       })
     })
   })
-  await page.goto('/')
-  const heading = page.locator('h1')
-  const copy = page
-    .locator('main [data-reveal="enter"]')
-    .filter({ hasText: 'A considered starting point' })
-  await expect.poll(async () => (await heading.evaluate(observedMotion)).count).toBe(1)
-  await expect.poll(async () => (await copy.evaluate(observedMotion)).count).toBe(1)
-  const headingDelay = (await heading.evaluate(observedMotion)).delay
-  const copyDelay = (await copy.evaluate(observedMotion)).delay
-  expect(copyDelay).toBeGreaterThan(headingDelay)
-  const actions = page.locator('main [data-reveal-step="3"]')
-  const display = page.locator('main [data-reveal="enter"]').last()
-  await expect.poll(async () => (await actions.evaluate(observedMotion)).count).toBe(1)
-  await expect.poll(async () => (await display.evaluate(observedMotion)).count).toBe(1)
-  const actionDelay = (await actions.evaluate(observedMotion)).delay
-  const displayDelay = (await display.evaluate(observedMotion)).delay
-  expect(actionDelay).toBeGreaterThan(copyDelay)
-  expect(displayDelay).toBeGreaterThan(actionDelay)
-  await expect(heading).toHaveCSS('opacity', '1')
-  await expect(heading).toHaveCSS('transform', 'none')
-  const row = page.locator('main [data-reveal="scroll"]').first()
+  await page.goto('/zh/dev/ui')
+  await page.getByRole('tab', { name: '视觉方向', exact: true }).click()
+  const preview = page.getByRole('region', { name: '动效与阅读节奏', exact: true })
+  const cards = preview.locator('[data-reveal="enter"]')
+  await expect(cards).toHaveCount(3)
+  let previousDelay = -1
+  for (const card of await cards.all()) {
+    await expect.poll(async () => (await card.evaluate(observedMotion)).count).toBe(1)
+    const { delay } = await card.evaluate(observedMotion)
+    expect(delay).toBeGreaterThan(previousDelay)
+    previousDelay = delay
+    await expect(card).toHaveCSS('opacity', '1')
+    await expect(card).toHaveCSS('transform', 'none')
+  }
+  const row = preview.locator('[data-reveal="scroll"]')
   await expect(row).toHaveAttribute('data-reveal-state', 'pending')
   await expect(row).toHaveCSS('opacity', '0')
   await row.scrollIntoViewIfNeeded()
@@ -64,19 +58,22 @@ test('reduced motion and live preference changes immediately expose every sectio
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/zh/?_style=catalog')
-  const row = page.locator('main [data-reveal="scroll"]').first()
+  await page.goto('/zh/dev/ui?_style=catalog')
+  await page.getByRole('tab', { name: '视觉方向', exact: true }).click()
+  const row = page.locator('[data-reveal="scroll"]').first()
   await expect(row).toHaveAttribute('data-reveal-state', 'pending')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(row).not.toHaveAttribute('data-reveal-state', 'pending')
-  for (const target of [page.locator('h1'), row]) {
+  for (const target of [page.locator('[data-reveal="enter"]').first(), row]) {
     await expect(target).toHaveCSS('opacity', '1')
     await expect(target).toHaveCSS('transform', 'none')
     await expect(target).toHaveCSS('animation-name', 'none')
   }
   await page.reload()
+  await page.getByRole('tab', { name: '视觉方向', exact: true }).click()
+  await expect(row).toBeVisible()
   await expect(page.locator('[data-reveal-state="pending"]')).toHaveCount(0)
-  await expect(page.locator('h1')).toHaveCSS('animation-name', 'none')
+  await expect(row).toHaveCSS('animation-name', 'none')
 })
 
 test('no-script, missing observer and observer initialization failure preserve readable content', async ({
@@ -94,9 +91,9 @@ test('no-script, missing observer and observer initialization failure preserve r
     await plain.goto('/zh/')
     await expect(plain.locator('h1')).toHaveCSS('opacity', '1')
     await expect(plain.locator('h1')).toHaveCSS('transform', 'none')
-    const rows = plain.locator('[data-reveal="scroll"]')
-    await expect(rows).toHaveCount(3)
-    await expect(rows.first()).toHaveCSS('opacity', '1')
+    const market = plain.locator('main a')
+    await expect(market).toHaveAttribute('href', 'https://capx.iamwilllee.com/market')
+    await expect(market).toBeVisible()
     await expect(plain.locator('[data-reveal-state="pending"]')).toHaveCount(0)
   } finally {
     await context.close()
@@ -115,8 +112,8 @@ test('no-script, missing observer and observer initialization failure preserve r
               },
       })
     }, mode)
-    await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Toggle theme', exact: true })).toBeEnabled()
+    await page.goto('/zh/dev/ui')
+    await page.getByRole('tab', { name: '视觉方向', exact: true }).click()
     await expect(page.locator('[data-reveal-state="pending"]')).toHaveCount(0)
     await expect(page.locator('[data-reveal="scroll"]').first()).toHaveCSS('opacity', '1')
   }

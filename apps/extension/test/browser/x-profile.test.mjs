@@ -173,7 +173,6 @@ try {
     await click('取消');
     await page.locator('#topics').waitFor();
   }
-  // Existing site settings survive the removal of the old manual editor.
   const patch = (changes) =>
     page.evaluate(async (changes) => {
       const { capxRecipes } = window.inspectStore();
@@ -181,19 +180,11 @@ try {
       await chrome.storage.local.set({ capxRecipes });
     }, changes);
   await patch({
-    xProfile: 'free',
-    xHidden: { free: ['premium', 'grok', 'subscribe'] },
     topics: ['AI & Design'],
   });
-  await page.locator('header nav a').first().waitFor({ state: 'hidden' });
+  await page.locator('header nav a').first().waitFor({ state: 'visible' });
   assert(await page.locator('article a').isVisible());
   assert(await page.locator('aside').first().isHidden());
-  await page.waitForSelector('html[data-capx-x-hide~="grok"]');
-  await patch({ xProfile: 'premium' });
-  await page.locator('header nav a').first().waitFor({ state: 'visible' });
-  assert(await page.locator('aside').first().isHidden());
-  await patch({ xProfile: 'free' });
-  await page.waitForSelector('html[data-capx-x-hide~="grok"]');
   await page.locator('.capx-r-shortcuts a').waitFor();
   assert.equal(await page.locator('.capx-r-shortcuts a').getAttribute('href'), '/search?q=AI%20%26%20Design');
 
@@ -229,18 +220,20 @@ try {
   await page.setViewportSize({ width: 1800, height: 900 });
   await loadFile('x-free');
   await width(760);
+  assert(await page.locator('header nav a').first().isHidden());
+  assert(await page.locator('article a').isVisible());
   const popup = ui.locator('#root');
   assert(await popup.evaluate((el) => el.scrollWidth <= el.clientWidth), '预览不应横向溢出');
   if (process.env.CAPX_PREVIEW) await popup.screenshot({ path: process.env.CAPX_PREVIEW });
   assert.equal(await page.locator('.capx-r-widget').count(), 2);
-  assert.equal(await page.evaluate(() => window.inspectStore().capxPresetsV2), undefined);
+  assert.equal(await page.evaluate(() => window.inspectStore()['capxPresetsV3:x.com']), undefined);
   await click('查看原样');
-  await page.waitForSelector('html[data-capx-x-hide~="grok"]');
+  await page.waitForSelector('html[data-capx-x-hide="subscribe"]');
   await click('预览效果');
   await width(760);
   await ui.getByLabel('返回本站').click();
-  await page.waitForSelector('html[data-capx-x-hide~="grok"]');
-  assert.equal(await page.evaluate(() => window.inspectStore().capxPresetsV2), undefined);
+  await page.waitForSelector('html[data-capx-x-hide="subscribe"]');
+  assert.equal(await page.evaluate(() => window.inspectStore()['capxPresetsV3:x.com']), undefined);
   await click('切换配方');
   await loadFile('x-free');
   await click('安装并启用');
@@ -262,13 +255,13 @@ try {
   await click('回滚上次操作');
   await width(680);
   await click('停用');
-  await page.waitForSelector('html[data-capx-x-hide~="grok"]');
+  await page.waitForSelector('html[data-capx-x-hide="subscribe"]');
   const saved = await page.evaluate(() => window.inspectStore());
   assert.equal(saved.capxRecipes.state.x.follows[0].key, 'alice');
-  assert.equal(saved.capxPresetsV2.items.length, 2);
-  assert(!JSON.stringify(saved.capxPresetsV2).includes('alice'));
-  console.log('v2 预览、对比、双侧组件、安装、切换、回滚和本机数据隔离通过');
-  console.log('X 预设切换、导航隔离、独立开关、名单及话题通过');
+  assert.equal(saved['capxPresetsV3:x.com'].items.length, 2);
+  assert(!JSON.stringify(saved['capxPresetsV3:x.com']).includes('alice'));
+  console.log('v3 预览、对比、双侧组件、安装、切换、回滚和本机数据隔离通过');
+  console.log('X 预设切换、导航隔离、名单及话题通过');
 } finally {
   await browser.close();
 }

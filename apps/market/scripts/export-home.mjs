@@ -1,4 +1,6 @@
-import { createServer } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
+import { entries } from './market-data.mjs'
+import { build, createServer } from 'vite'
 import { resolve } from 'node:path'
 import { writeFile, copyFile, mkdir, rm } from 'node:fs/promises'
 import { format } from 'prettier'
@@ -11,6 +13,8 @@ const server = await createServer({
   resolve: { alias: { '@': resolve('src') } },
   esbuild: { jsx: 'automatic' },
 })
+const output = resolve('../../.output/home')
+const items = entries()
 try {
   const { renderHome } = await server.ssrLoadModule('/src/home.tsx')
   for (const lang of ['zh', 'en']) {
@@ -18,13 +22,50 @@ try {
     await writeFile(lang === 'zh' ? '../../index.html' : '../../en.html', html)
   }
   await copyFile('public' + brand.favicon.href, '../../site/favicon.png')
+  const { renderMarket } = await server.ssrLoadModule('/src/storefront/pages.tsx')
+  await rm(output, { recursive: true, force: true })
+  for (const zh of [true, false]) {
+    const base = output + (zh ? '/market' : '/en/market')
+    await mkdir(base, { recursive: true })
+    await writeFile(base + '.html', renderMarket(items, null, zh))
+    await writeFile(base + '/submit.html', renderMarket(items, 'submit', zh))
+    for (const item of items)
+      await writeFile(base + '/' + item.preset.id + '.html', renderMarket(items, item, zh))
+  }
 } finally {
   await server.close()
 }
 
 // Only these public assets belong on the static Worker.
-const output = resolve('../../.output/home')
-await rm(output, { recursive: true, force: true })
+await mkdir(output + '/market/files', { recursive: true })
+for (const { preset } of items)
+  await writeFile(
+    output + '/market/files/' + preset.id + '.capx.json',
+    JSON.stringify(preset, null, 2),
+  )
+await writeFile(
+  output + '/market/catalog.json',
+  JSON.stringify(items.map(({ preset, color, description }) => ({ preset, color, description }))),
+)
+await writeFile(
+  output + '/_headers',
+  '/install.sh\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: no-cache\n  X-Content-Type-Options: nosniff\n/market/catalog.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n',
+)
+await build({
+  publicDir: false,
+  configFile: false,
+  plugins: [tailwindcss()],
+  build: {
+    outDir: output + '/site',
+    emptyOutDir: false,
+    lib: {
+      entry: resolve('src/storefront/client.ts'),
+      formats: ['es'],
+      fileName: () => 'market.js',
+      cssFileName: 'market',
+    },
+  },
+})
 await mkdir(output + '/site', { recursive: true })
 for (const file of [
   'index.html',
@@ -37,3 +78,5 @@ for (const file of [
 ]) {
   await copyFile('../../' + file, output + '/' + file)
 }
+
+await copyFile('../../site/install.sh', output + '/install.sh')

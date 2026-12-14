@@ -1,3 +1,4 @@
+import {marketURL} from '../lib/catalog';
 import React, { useState, useEffect, useRef } from 'react';
 import { validHost, widgetSource, parsePreset, type Preset } from '../lib/recipe';
 import { labels } from '../lib/xProfile';
@@ -53,8 +54,6 @@ const sourceNames = {
   'quick-links': '快捷链接',
 };
 const types = {
-  'gallery-rank': '热门',
-  'gallery-discover': '发现',
   favorites: '常看博主',
   topics: '关注话题',
   'quick-links': '快捷链接',
@@ -192,7 +191,7 @@ export function AgentPresets({
     <section className="card agent-presets">
       <div className="card-head">
         <h2 className="card-title">{draft ? '配方详情' : '已保存的配方'}</h2>
-        {library.previous && !draft && (
+        {!!library.history?.length && !draft && (
           <button className="link" onClick={() => apply('undo')}>
             回滚上次操作
           </button>
@@ -310,7 +309,7 @@ export function AgentPresets({
               取消
             </button>
             <button
-              className="ai-btn"
+              className="action-btn"
               disabled={!tabId || preview === 'loading'}
               onClick={preview === 'shown' ? stop : show}
             >
@@ -354,6 +353,10 @@ export function AgentPresets({
                   <button className="link" onClick={() => download(p)}>
                     导出
                   </button>
+                  <button className="link" title="导出文件后在官网检查并投稿" onClick={() => {
+                    download(p);
+                    void chrome.tabs.create({url:marketURL+'/submit'});
+                  }}>投稿</button>
                   <button className="link" onClick={() => apply({ remove: p.id })}>
                     移除
                   </button>

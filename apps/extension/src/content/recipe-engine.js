@@ -4,12 +4,11 @@ import {regionStyles, inspector, targets, missingRegions} from './regions.js';
 // 原则：只读已渲染的 DOM，不请求页面的任何接口；隐藏只加一个属性，可随时还原；
 // 页面是 SPA 时用 MutationObserver 反复校准，每次校准都幂等。
 
-import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, localRecipeId, skinImageKey, validHost, asPanel } from '../lib/recipe';
+import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, validHost, asPanel } from '../lib/recipe';
 import { libraryKey, parseForHost, PREVIEW_PORT, readLibrary, selected } from '../lib/presets';
-import { hiddenOnX, webLink } from '../lib/xProfile';
+import { webLink } from '../lib/xProfile';
 import { galleryPanel } from './gallery.js';
 import { createSkin } from './skin.js';
-import { createMasonry } from './masonry.js';
 
 (() => {
   if (window.__capxRecipeEngine) return;
@@ -25,12 +24,8 @@ import { createMasonry } from './masonry.js';
   let scheduled = false;
   let store = null;
   const skinApi = createSkin();
-  // 瀑布流（实验）：目前只给内置 X 配方用
-  const masonry = createMasonry();
-  /** 换肤上下文：{ skin（站点知识，可能为空对象）, theme（含 css / image） }；没有启用换肤时为 null */
   let skinCtx = null;
   let lastSkinAt = 0;
-  let imageCache = { key: '', url: '' };
 
   // ---------- DOM 小工具 ----------
   function h(tag, props = {}, ...children) {
@@ -421,6 +416,15 @@ import { createMasonry } from './masonry.js';
     }
   }
 
+  // Keep the gallery DOM and its paging state while X overlays its media viewer.
+  function syncMediaViewer() {
+    const viewing = /\/(?:photo|video)\/\d+\/?$/.test(location.pathname)
+      || /^\/[^/]+\/(?:photo|header_photo)\/?$/.test(location.pathname);
+    document.documentElement.toggleAttribute('data-capx-x-media', viewing);
+    if (viewing) document.querySelector('.capx-gallery dialog.cg-detail[open]')?.close();
+    return viewing;
+  }
+
   // ---------- 调度 ----------
   function run() {
     scheduled = false;
@@ -428,7 +432,7 @@ import { createMasonry } from './masonry.js';
       try {
         processItems(inst);
         processBlocks(inst);
-        renderWidgets(inst);
+        if (inst.recipe.id !== 'x' || !syncMediaViewer()) renderWidgets(inst);
       } catch (e) {
         console.warn('[capx] recipe error', inst.recipe.id, e);
       }
@@ -438,53 +442,6 @@ import { createMasonry } from './masonry.js';
       lastSkinAt = Date.now();
       try { skinApi.apply(skinCtx.skin, skinCtx.theme); } catch (e) { console.warn('[capx] skin error', e); }
     }
-    const xInst = active.find((a) => a.recipe.id === 'x');
-    try {
-      if (xInst && xInst.st.masonry && !masonry.userStopped) { if (masonry.on) masonry.tick(); else masonry.start(); }
-      else if (masonry.on) masonry.stop();
-    } catch (e) { console.warn('[capx] masonry error', e); }
-  }
-
-  // ---------- 站点原生明暗（站点自己的 cookie，如 X 的 night_mode） ----------
-  function applyNativeMode(recipe, theme) {
-    const nm = recipe && recipe.skin && recipe.skin.nativeMode;
-    if (!nm || !theme || !theme.enabled || !theme.mode) return;
-    const want = nm.options[theme.mode];
-    if (!want) return;
-    const cur = (document.cookie.match(new RegExp('(?:^|; )' + nm.cookie + '=([^;]*)')) || [])[1];
-    if (cur === want) return;
-    // 防止站点把 cookie 改回去导致无限刷新：同一个值 30 秒内只尝试一次
-    const guardKey = 'capx-native-mode';
-    try {
-      const last = JSON.parse(sessionStorage.getItem(guardKey) || 'null');
-      if (last && last.want === want && Date.now() - last.at < 30_000) return;
-      sessionStorage.setItem(guardKey, JSON.stringify({ want, at: Date.now() }));
-    } catch { /* sessionStorage 不可用时只设置，不刷新 */ return; }
-    const host = location.hostname.toLowerCase();
-    const base = recipe.hosts.find((h) => host === h || host.endsWith('.' + h)) || host;
-    document.cookie = `${nm.cookie}=${want}; domain=.${base}; path=/; max-age=31536000; secure; samesite=lax`;
-    location.reload();
-  }
-
-  async function loadImage(recipeId) {
-    const key = skinImageKey(recipeId);
-    if (imageCache.key === key && imageCache.url) return imageCache.url;
-    const r = await chrome.storage.local.get(key);
-    const url = typeof r[key] === 'string' && r[key].startsWith('data:image/') ? r[key] : '';
-    imageCache = { key, url };
-    return url;
-  }
-
-  /** 读取本站的换肤设置：取值在本机配方里，站点知识来自带 skin 的配方 */
-  async function buildSkinCtx(recipes) {
-    const localId = localRecipeId(location.hostname);
-    const local = recipes.find((r) => r.id === localId);
-    const theme = local && local.theme;
-    if (!theme || !theme.enabled) return null;
-    const skinRecipe = recipes.find((r) => r.skin && stateOf(store, r.id).enabled);
-    applyNativeMode(skinRecipe, theme);
-    const image = theme.image ? await loadImage(localId) : '';
-    return { skin: (skinRecipe && skinRecipe.skin) || {}, theme: { ...theme, image, css: local.css || '' } };
   }
 
   function schedule() {
@@ -494,6 +451,8 @@ import { createMasonry } from './masonry.js';
   }
 
   function clearAll() {
+    window.navigation?.removeEventListener('currententrychange', syncMediaViewer);
+    document.documentElement.removeAttribute('data-capx-x-media');
     document.querySelectorAll('[' + HIDE_ATTR + ']').forEach((n) => n.removeAttribute(HIDE_ATTR));
     document.querySelectorAll('.capx-r-widget').forEach((n) => n.remove());
     for (const inst of active) { inst.cards.clear(); }
@@ -531,7 +490,6 @@ import { createMasonry } from './masonry.js';
     document.documentElement.removeAttribute('data-capx-x-hide');
     skinCtx = null;
     skinApi.remove();
-    masonry.stop();
     clearAll();
     active = [];
     document.documentElement.removeAttribute('data-capx-recipes');
@@ -550,10 +508,10 @@ import { createMasonry } from './masonry.js';
     const prev = new Map(active.map((a) => [a.recipe.id, a]));
     const next = [];
     const hereRecipes = recipesForHost(store, location.hostname);
-    const ctx = preset?.base==='web' ? null : preset ? {
+    const ctx = preset?.base === 'x' ? {
       skin: hereRecipes.find(r=>r.id==='x').skin,
       theme: {...preset.theme, enabled:true, width:preset.layout.feedWidth}
-    } : await buildSkinCtx(hereRecipes);
+    } : null;
     if (rev !== revision) return;
     applyRegions(preset);
     skinCtx = ctx;
@@ -562,7 +520,7 @@ import { createMasonry } from './masonry.js';
     for (const recipe of hereRecipes) {
       const st = stateOf(store, recipe.id);
       const usePreset = recipe.id === 'x' && preset?.base==='x' && preset;
-      if (usePreset) Object.assign(st,{enabled:true, hideAds:preset.hide.includes('ads'), masonry:false});
+      if (usePreset) Object.assign(st,{enabled:true, hideAds:preset.hide.includes('ads')});
       if (!st.enabled) continue;
       // 只含隐藏规则的配方由 hide.js 应用，引擎不用为它监听 DOM
       if (!recipe.item && !recipe.hideBlocks?.length && !recipe.slot) continue;
@@ -579,7 +537,11 @@ import { createMasonry } from './masonry.js';
     active = next;
     window.addEventListener('resize', schedule);
     const x = active.find(inst => inst.recipe.id === 'x');
-    if (x) document.documentElement.setAttribute('data-capx-x-hide', (x.preset?.hide ?? hiddenOnX(x.st)).join(' '));
+    if (x) {
+      window.navigation?.addEventListener('currententrychange', syncMediaViewer);
+      syncMediaViewer();
+    }
+    if (x) document.documentElement.setAttribute('data-capx-x-hide', (x.preset?.hide ?? (x.st.hideAds ? ['subscribe'] : [])).join(' '));
     else document.documentElement.removeAttribute('data-capx-x-hide');
     if (active.length) document.documentElement.setAttribute('data-capx-recipes', active.map((a) => a.recipe.id).join(','));
     else document.documentElement.removeAttribute('data-capx-recipes');
@@ -600,9 +562,7 @@ import { createMasonry } from './masonry.js';
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    const imgKey = skinImageKey(localRecipeId(location.hostname));
-    if (changes[imgKey]) imageCache = { key: '', url: '' };
-    if (changes[RECIPES_KEY] || changes[imgKey] || (key && changes[key])) void reload();
+    if (changes[RECIPES_KEY] || (key && changes[key])) void reload();
   });
 
   // 每个预览只属于发起它的弹窗或 MCP 连接。

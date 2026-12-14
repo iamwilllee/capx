@@ -1,5 +1,5 @@
 {
-  "database": true,
+  "database": false,
   "auth": false,
   "emailPassword": false,
   "google": false,

@@ -122,7 +122,7 @@ export function SidebarTools({
                 placeholder={hasTopics ? '网址留空时添加为 X 搜索话题' : 'https://'}
               />
             )}
-            <button className="ai-btn x-add-btn">添加</button>
+            <button className="action-btn x-add-btn">添加</button>
           </div>
           {hasTopics &&
             topics.map((t) => (

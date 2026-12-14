@@ -41,7 +41,6 @@
     "docs:check": "node scripts/check-docs.mjs",
     "project:usage": "node scripts/agent-usage.mjs",
     "flatpack:sync": "node scripts/flatpack-sync.mjs",
-    "market:seed": "node scripts/seed-market.mjs",
     "home:build": "node scripts/export-home.mjs"
   },
   "dependencies": {

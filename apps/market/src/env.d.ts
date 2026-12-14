@@ -2,11 +2,6 @@
 declare namespace Cloudflare {
   interface Env {
     BETTER_AUTH_SECRET: string
-    /** 配方市场管理员令牌（Worker 密钥）。未设置时管理接口关闭。 */
-    ADMIN_TOKEN?: string
-    /** Cloudflare Turnstile：密钥（secret）与站点键（公开，可放 vars） */
-    TURNSTILE_SECRET?: string
-    TURNSTILE_SITE_KEY?: string
     GOOGLE_CLIENT_ID?: string
     GOOGLE_CLIENT_SECRET?: string
     STRIPE_SECRET_KEY?: string

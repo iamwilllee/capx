@@ -1,4 +1,4 @@
-// 隐藏规则并入站点配方后的读写与旧数据迁移。
+// 隐藏规则并入站点配方后的读写。
 // 运行：pnpm --filter capx test（先用 vite 把 TS 打成一个 ESM 文件，再在 Node 里跑，chrome.storage 用内存桩）
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -66,34 +66,4 @@ test('停用配方后其规则不再生效', async () => {
   // 再拾取一条：本机配方自动重新启用
   await lib.addHideRule(rule('calls'));
   assert.equal((await lib.getRulesForHost('x.com')).length, 2);
-});
-
-test('旧版 capxHideRules 迁移：搬进各站点本机配方、去重、删除旧键、可重复执行', async () => {
-  reset();
-  mem.capxHideRules = {
-    'x.com': [rule('chat'), rule('calls', { enabled: false })],
-    'www.bilibili.com': [{ ...rule('ad'), host: 'www.bilibili.com', scope: 'shadow' }],
-  };
-  await lib.addHideRule(rule('chat')); // 已经存在的不重复
-  assert.equal(await lib.migrateLegacyHideRules(), 2);
-  assert.equal(mem.capxHideRules, undefined);
-  assert.equal(await lib.migrateLegacyHideRules(), 0);
-  const x = await lib.getRulesForHost('x.com');
-  assert.deepEqual(x.map((r) => [r.id, r.enabled]), [['chat', true], ['calls', false]]);
-  const b = await lib.getRulesForHost('www.bilibili.com');
-  assert.equal(b[0].scope, 'shadow');
-});
-
-test('导出本机配方：换掉 my- 前缀、去掉本机统计，且能通过校验', async () => {
-  reset();
-  await lib.addHideRule(rule('chat'));
-  const local = mem.capxRecipes.installed[0];
-  const out = lib.shareable(local);
-  assert.ok(!out.id.startsWith('my-'));
-  assert.equal(out.hide[0].createdAt, undefined);
-  assert.equal(out.hide[0].matches, undefined);
-  const v = lib.validateRecipe(out, { checkSelector: lib.looksLikeSelector });
-  assert.equal(v.ok, true, JSON.stringify(v));
-  // 导入时 my- 前缀被拒绝，防止覆盖别人本机的配方
-  assert.equal(lib.validateRecipe({ ...out, id: 'my-x-com' }).ok, false);
 });

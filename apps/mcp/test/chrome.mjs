@@ -45,7 +45,12 @@ try {
     .slice(0, 32)
     .replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
   assert.equal(id, expected);
-  execFileSync(process.execPath, ['install.mjs', id], { cwd, env });
+  const cli = process.env.CAPX_TEST_CLI;
+  const isolated = { ...env, CODEX_HOME: home + '/.codex', CLAUDE_CONFIG_DIR: home + '/.claude' };
+  if (cli) {
+    mkdirSync(isolated.CODEX_HOME);
+    execFileSync(process.execPath, [cli, 'setup','--agent','codex','--id',id], { cwd, env:isolated });
+  } else execFileSync(process.execPath, ['install.mjs', id], { cwd, env });
   mkdirSync(home + '/profile/NativeMessagingHosts', { recursive: true });
   const dir = home + '/Library/Application Support/Google/';
   const native = '/NativeMessagingHosts/com.capx.bridge.json';
@@ -110,8 +115,13 @@ try {
   });
   await guide.getByRole('button', { name: '复制', exact: true }).first().click();
   assert.match(await guide.evaluate(() => window.copied), /capx MCP.*不要保存/);
-  await guide.getByText(/首次配置本机连接/).click();
-  assert((await guide.locator('pre').first().textContent()).includes(id));
+  const skill = guide.locator('details').filter({ hasText: '只生成配方文件' });
+  await skill.locator('summary').click();
+  await skill.getByRole('button', { name: '复制', exact: true }).click();
+  assert.equal(await guide.evaluate(() => window.copied), 'npx --yes skills add iamwilllee/capx --skill capx --agent codex --global --yes');
+  const setup = guide.locator('details').filter({ hasText: '首次配置本机连接' });
+  await setup.locator('summary').click();
+  assert.deepEqual(await setup.locator('pre').allTextContents(), ['curl -fsSL https://capx.iamwilllee.com/install.sh | bash -s -- --id ' + id,'capx doctor']);
   await guide.setViewportSize({ width: 375, height: 730 });
   for (const hash of ['guide', 'market']) {
     await guide.locator('nav a[href="#' + hash + '"]').click();
@@ -131,8 +141,14 @@ try {
     chrome.runtime.connectNative = globalThis.savedNative;
   });
   await click('连接我的 Agent');
+  if (cli) {
+    await popup.getByText('Agent 已连接').waitFor();
+    const check = execFileSync(process.execPath,[cli,'doctor','--agent','codex'],{cwd,env:isolated,encoding:'utf8'});
+    assert.match(check,/Chrome 已连接 x\.com/);
+    console.log('PASS CLI setup and doctor with live Chrome');
+  }
   await client.connect(
-    new StdioClientTransport({ command: process.execPath, args: ['server.mjs'], cwd, env: { HOME: home } }),
+    new StdioClientTransport({ command: process.execPath, args: [cli ? home + '/Library/Application Support/Capx/server.mjs' : 'server.mjs'], cwd, env: { HOME: home } }),
   );
   const call = async (name, args = {}) => {
     const result = await client.callTool({ name, arguments: args });
@@ -284,6 +300,23 @@ try {
   await handles.last().click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   console.log('PASS mirrored drawer handles, reopening and reduced motion');
+  const firstCard = await drawers.first().locator('.cg-entry > a').first().elementHandle();
+  for (const folded of [false, true]) {
+    if (folded) await handles.first().click();
+    await page.evaluate(() => history.pushState({}, '', '/author/status/123/photo/1'));
+    await drawers.first().waitFor({ state: 'hidden' });
+    assert.equal(await drawers.locator('button:visible').count(), 0);
+    await page.keyboard.press('Alt+Shift+g');
+    await page.evaluate(() => history.replaceState({}, '', '/author/status/123/photo/2'));
+    assert.equal(await drawers.last().isVisible(), false);
+    await page.goBack();
+    await handles.first().waitFor();
+    assert.equal(await handles.first().getAttribute('aria-expanded'), String(!folded));
+    assert(await firstCard.evaluate(el => el.isConnected));
+  }
+  await handles.last().click();
+  await settle();
+  console.log('PASS native photo viewer, photo changes and preserved drawer state');
   await call('undo_preview');
   await edgeStyle.evaluate(el => el.remove());
   await page.setViewportSize({ width: 1280, height: 720 });

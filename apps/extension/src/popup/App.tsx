@@ -1,4 +1,4 @@
-import { catalog, openHub, pendingKey } from '../lib/catalog';
+import { openHub, pendingKey } from '../lib/catalog';
 import github from '../../../../skills/capx/assets/github-focus.capx.json';
 import youtube from '../../../../skills/capx/assets/youtube-focus.capx.json';
 import reddit from '../../../../skills/capx/assets/reddit-focus.capx.json';
@@ -7,7 +7,7 @@ import creator from '../../../../skills/capx/assets/x-creator.capx.json';
 import { validHost, parsePreset, type Preset } from '../lib/recipe';
 import { McpPanel } from './McpPanel';
 import { AgentPresets, useLibrary } from './AgentPresets';
-import { selected } from '../lib/presets';
+import { parseForHost, selected } from '../lib/presets';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Store,
@@ -27,7 +27,6 @@ import {
   Power,
   PowerOff,
 } from 'lucide-react';
-import { type HistoryItem, getFullImage, clearFullImages } from '../lib/history';
 import {
   type HideRule,
   type HideRuleMap,
@@ -47,14 +46,6 @@ import {
   type RuleProbe,
 } from '../lib/hideInject';
 import { Recipes } from './Recipes';
-import {
-  MARKET_ORIGIN,
-  editsForHost,
-  removeEdit,
-  setEditEnabled,
-  clearEdits,
-  type EditSpec,
-} from '../lib/recipe';
 import { DesignCard } from './DesignCard';
 
 interface Site {
@@ -66,7 +57,6 @@ interface Site {
 
 export function App() {
   const [view, setView] = useState('本站');
-  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [toast, setToast] = useState<{ msg: string; warn?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState('');
@@ -78,14 +68,6 @@ export function App() {
   const [probes, setProbes] = useState<Record<string, RuleProbe | null>>({});
   const [showAll, setShowAll] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [editsOff, setEditsOff] = useState(false);
-  const [edits, setEdits] = useState<EditSpec[]>([]);
-  const [editInfo, setEditInfo] = useState<{
-    applied: number;
-    paused?: number;
-    error?: string | null;
-  } | null>(null);
-
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
@@ -102,31 +84,10 @@ export function App() {
     window.setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const refreshHistory = useCallback(async () => {
-    const store = (await browser.storage.local.get({ capxHistory: [] })) as {
-      capxHistory: HistoryItem[];
-    };
-    setHistory(store.capxHistory || []);
-  }, []);
-
-  /** 问页面：当前有多少改造真的生效了、有没有被站点顶掉 */
-  const refreshEditStatus = useCallback(async (tabId: number) => {
-    try {
-      const r = await browser.tabs.sendMessage(tabId, { type: 'capx:edit-status' });
-      if (r?.ok) {
-        setEditsOff(!!r.off);
-        setEditInfo({ applied: r.applied || 0, paused: r.paused || 0, error: r.error || null });
-      }
-    } catch {
-      setEditInfo(null);
-    } // 页面没注入，说不了状态
-  }, []);
-
   const refreshRules = useCallback(async (host: string) => {
     const list = await getRulesForHost(host);
     setRules(list);
     setAllRules(await getAllRules());
-    setEdits(await editsForHost(host));
     return list;
   }, []);
 
@@ -160,7 +121,6 @@ export function App() {
         const all = (await browser.permissions.getAll()).origins || [];
         ok = all.some(
           (o) =>
-            o !== MARKET_ORIGIN &&
             (o.startsWith(u.protocol + '//') || o.startsWith('*://')) &&
             originCovers(o, s.host),
         );
@@ -177,20 +137,17 @@ export function App() {
           /* ignore */
         }
         void probeRules(s.tabId, list);
-        void refreshEditStatus(s.tabId);
       }
     } catch {
       setSite(null);
     }
-  }, [refreshRules, probeRules, refreshEditStatus]);
+  }, [refreshRules, probeRules]);
 
   useEffect(() => {
-    refreshHistory();
     setVersion(browser.runtime.getManifest().version);
     void loadSite();
 
     const onChanged = (changes: any, area: string) => {
-      if (area === 'local' && changes.capxHistory) refreshHistory();
       if (area === 'local' && changes.capxRecipes) {
         void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
           try {
@@ -204,13 +161,7 @@ export function App() {
     };
     browser.storage.onChanged.addListener(onChanged);
     return () => browser.storage.onChanged.removeListener(onChanged);
-  }, [refreshHistory, refreshRules, loadSite]);
-  const clearHistory = async () => {
-    await browser.storage.local.set({ capxHistory: [] } as any);
-    await clearFullImages();
-    await refreshHistory();
-    flash('历史记录已清空');
-  };
+  }, [refreshRules, loadSite]);
   // ---------- 隐藏 ----------
   const onEnableSite = async () => {
     if (!site) return;
@@ -251,7 +202,7 @@ export function App() {
   const onDisableSite = async () => {
     if (!site) return;
     // 配方市场的授权不跟着撤销
-    const { ok, removed } = await disableSite(site.tabId, site.host, [MARKET_ORIGIN]);
+    const { ok, removed } = await disableSite(site.tabId, site.host);
     try {
       await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' });
     } catch {
@@ -270,9 +221,7 @@ export function App() {
 
   const comparePort = useRef<chrome.runtime.Port | null>(null);
   const [original, setOriginal] = useState(false);
-  const [note, setNote] = useState('');
   useEffect(() => {
-    void chrome.storage.local.get('capxXNote').then((data) => setNote(String(data?.capxXNote ?? '')));
     return () => comparePort.current?.disconnect();
   }, []);
   function restore() {
@@ -327,19 +276,6 @@ export function App() {
       setPicking(false);
     }
   };
-  const toggleEditsOff = async () => {
-    if (!site) return;
-    const next = !editsOff;
-    try {
-      await browser.tabs.sendMessage(site.tabId, { type: 'capx:edit-off', off: next });
-      setEditsOff(next);
-      if (!next) void refreshEditStatus(site.tabId);
-      flash(next ? '已关闭本站全部改造，页面恢复原样' : '已恢复本站改造');
-    } catch {
-      flash('当前页面未注入，刷新后再试', true);
-    }
-  };
-
   const deleteRule = async (host: string, id: string) => {
     await removeHideRule(host, id);
     if (site) {
@@ -402,21 +338,17 @@ export function App() {
     const key = pendingKey(site.tabId);
     let cancelled = false;
     void chrome.storage.session.get(key).then((data) => {
-      const trial = data[key] as { id: string; until: number } | undefined;
+      const trial = data[key] as { preset: unknown; until: number } | undefined;
       if (cancelled || !trial) return;
-      const item = catalog.find((c) => c.host === site.host && c.preset.id === trial.id);
-      if (item && trial.until > Date.now()) setDraft(item.preset);
+      if (trial.until > Date.now()) {
+        try { setDraft(parseForHost(trial.preset,site.host)); } catch { /* stale or mismatched trial */ }
+      }
       void chrome.storage.session.remove(key);
     });
     return () => {
       cancelled = true;
     };
   }, [site?.tabId, site?.host, eligible, granted]);
-  const [legacyKey, setLegacyKey] = useState(false);
-  useEffect(() => {
-    void chrome.storage.local.get('capxAiConfig').then((data) => setLegacyKey(Boolean(data?.capxAiConfig)));
-  }, []);
-
   const home = view === '本站';
   const current = eligible ? selected(library) : undefined;
   const allHosts = Object.keys(allRules).filter((h) => allRules[h]?.length);
@@ -546,9 +478,9 @@ export function App() {
       {(view === '我的配方' || view === '本站推荐配方') && (
         <Recipes discover={view === '本站推荐配方'} granted={granted} site={site} flash={flash} />
       )}
-      {view === '我的配方' && site && (rules.length > 0 || edits.length > 0 || allHosts.length > 0) && (
+      {view === '我的配方' && site && (rules.length > 0 || allHosts.length > 0) && (
         <details className="saved-rules">
-          <summary>本机改造 · {rules.length + edits.length} 项</summary>
+          <summary>本机改造 · {rules.length} 项</summary>
           <section className="card">
             <div className="card-head">
               <h2 className="card-title">本站隐藏规则</h2>
@@ -626,93 +558,6 @@ export function App() {
               </div>
             )}
           </section>
-          {edits.length > 0 && (
-            <section className="card">
-              <div className="card-head">
-                <h2 className="card-title">本站改造</h2>
-                <span className="head-actions">
-                  <button className="link" type="button" onClick={toggleEditsOff}>
-                    {editsOff ? '恢复改造' : '全部关闭'}
-                  </button>
-                  <button
-                    className="link"
-                    type="button"
-                    onClick={async () => {
-                      if (!site) return;
-                      await clearEdits(site.host);
-                      await refreshRules(site.host);
-                      void refreshEditStatus(site.tabId);
-                      flash('本站改造已清空');
-                    }}
-                  >
-                    清空
-                  </button>
-                </span>
-              </div>
-              <div className="rule-list">
-                {edits.map((e) => (
-                  <div key={e.id} className={'rule-item' + (e.enabled === false ? ' off' : '')}>
-                    <button
-                      className="rule-power"
-                      type="button"
-                      title={e.enabled === false ? '启用' : '临时禁用'}
-                      aria-label={e.enabled === false ? '启用' : '临时禁用'}
-                      onClick={async () => {
-                        if (!site) return;
-                        await setEditEnabled(site.host, e.id, e.enabled === false);
-                        await refreshRules(site.host);
-                        void refreshEditStatus(site.tabId);
-                      }}
-                    >
-                      {e.enabled === false ? (
-                        <ShieldOff size={13} aria-hidden />
-                      ) : (
-                        <ShieldCheck size={13} aria-hidden />
-                      )}
-                    </button>
-                    <div className="rule-main">
-                      <code className="rule-selector" title={e.selector || '整页样式'}>
-                        {{ remove: '删除', style: '改样式', replace: '替换', insert: '插入' }[e.action]} ·{' '}
-                        {e.selector || '整页'}
-                      </code>
-                      <span className="rule-meta">
-                        {e.reason || e.label}
-                        {e.origin === 'ai' ? ' · AI' : ''}
-                        {e.enabled === false ? ' · 已禁用' : ''}
-                      </span>
-                    </div>
-                    <button
-                      className="rule-del"
-                      type="button"
-                      title="删除并还原"
-                      aria-label="删除并还原"
-                      onClick={async () => {
-                        if (!site) return;
-                        await removeEdit(site.host, e.id);
-                        await refreshRules(site.host);
-                        void refreshEditStatus(site.tabId);
-                        flash('已删除，对应改动已还原');
-                      }}
-                    >
-                      <Trash2 size={13} aria-hidden />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              {editInfo && (
-                <p className={'rule-hint' + (editInfo.error ? ' warn' : '')}>
-                  {editsOff
-                    ? '当前已全部关闭，页面是原样。点「恢复改造」重新生效。'
-                    : `页面上生效 ${editInfo.applied} 处${editInfo.paused ? ` · ${editInfo.paused} 条被页面顶掉已暂停` : ''}`}
-                  {editInfo.error ? ` · ${editInfo.error}` : ''}
-                </p>
-              )}
-              {!editInfo && edits.length > 0 && (
-                <p className="rule-hint">当前页面未注入，看不到实际生效情况。刷新页面后再打开弹窗。</p>
-              )}
-            </section>
-          )}
-
           <section className="card">
             <div className="card-head">
               <h2 className="card-title">所有站点</h2>
@@ -762,60 +607,6 @@ export function App() {
               停用本站
             </button>
           )}
-          {note && (
-            <details className="card">
-              <summary>旧版笔记</summary>
-              <pre style={{ whiteSpace: 'pre-wrap' }}>{note}</pre>
-            </details>
-          )}
-          {legacyKey && (
-            <section className="card">
-              <p>内置 AI 已停用，旧版连接配置仍存于本机。</p>
-              <button
-                className="link"
-                onClick={async () => {
-                  if (!confirm('确定移除本机保存的旧版 AI 连接配置和密钥？')) return;
-                  await chrome.storage.local.remove('capxAiConfig');
-                  setLegacyKey(false);
-                }}
-              >
-                移除旧版 AI 配置
-              </button>
-            </section>
-          )}
-          {history.length > 0 && (
-            <details className="card">
-              <summary>旧版截图 · 导出原图（{history.length}）</summary>
-              <p>卸载前请逐张保存。清空记录不会删除已下载的文件。</p>
-              {history.map((item) => (
-                <button
-                  className="link"
-                  key={item.id}
-                  onClick={async () => {
-                    const url = await getFullImage(item.id);
-                    if (!url?.startsWith('data:image/')) return flash('原图不可用', true);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download =
-                      item.name.split('/').pop() ||
-                      'capx-' + item.at + (url.startsWith('data:image/jpeg') ? '.jpg' : '.png');
-                    a.click();
-                  }}
-                >
-                  <img width="90" src={item.thumb} alt="下载原图" />
-                </button>
-              ))}
-              <button
-                className="link"
-                onClick={() => {
-                  if (confirm('确定清空所有旧版截图？此操作不可撤销。')) void clearHistory();
-                }}
-              >
-                清空记录
-              </button>
-            </details>
-          )}
-
           <footer className="ft">Capx · v{version}</footer>
         </>
       )}

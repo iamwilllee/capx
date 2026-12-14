@@ -1,7 +1,6 @@
 import { handleAdmin } from '@/modules/admin/admin.server'
 import { handleAdminContent, handlePublicContent } from '@/modules/content/content.server'
 import { handleFiles } from '@/modules/files/files.server'
-import { handleMarket, isMarketPath } from '@/modules/market/market.server'
 import { fileLimits } from '@/modules/files/policy'
 import { features } from '@/config/features'
 import { accountSecurity } from '@/modules/auth/security.server'
@@ -59,9 +58,6 @@ export async function handleApi(request: Request): Promise<Response> {
         billing: billingStatus().ready || dodoStatus().ready ? 'test' : 'unconfigured',
       })
     }
-    // 配方市场：公开读取、安装计数、匿名提交（Turnstile）与管理员接口（Bearer 令牌）自带校验，
-    // 不走下方的同源检查 / 用户会话（扩展发起的请求 Origin 是 chrome-extension://）。
-    if (isMarketPath(path)) return await handleMarket(request)
     if (path.startsWith('/api/content')) return await handlePublicContent(request)
     if (!features.content && path.startsWith('/api/admin/content'))
       throw new HttpError(404, 'error_api_missing')

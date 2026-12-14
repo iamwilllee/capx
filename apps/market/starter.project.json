@@ -1,25 +1,23 @@
 {
   "schemaVersion": 1,
-  "goal": "Capx 站点配方市场：公开浏览与搜索配方、提交配方（匿名，需人机验证）、管理员审核上架；扩展通过 JSON API 一键安装",
+  "goal": "从 GitHub 仓库生成双语官网与静态配方市场，无需账号系统",
   "audience": "Capx 浏览器扩展用户，以及想分享自己站点配方的用户",
   "coreFlow": [
-    "浏览与搜索已上架配方，查看详情",
-    "在扩展里通过 API 获取并安装配方",
-    "提交配方（从扩展带入或粘贴 JSON），进入待审队列",
-    "管理员用令牌登录后台，审核通过或拒绝、下架"
+    "浏览、搜索、收藏配方",
+    "下载或在扩展中试用，确认后安装",
+    "通过 GitHub Issue 或 PR 投稿，审核合并后构建目录"
   ],
   "outOfScope": [
     "用户账号与登录",
     "评分评论",
     "付费",
-    "AI 功能",
-    "云端部署（本阶段仅本地开发）"
+    "AI 功能"
   ],
   "modules": {
     "database": {
-      "selection": "required",
+      "selection": "deferred",
       "basis": "user",
-      "reason": "存放配方、提交记录与安装计数（D1）"
+      "reason": "从 GitHub 仓库构建静态目录"
     },
     "projects": {
       "selection": "deferred",
@@ -34,7 +32,7 @@
     "auth": {
       "selection": "deferred",
       "basis": "user",
-      "reason": "提交匿名；管理员用 Worker 密钥令牌，不做用户体系"
+      "reason": "通过 GitHub 投稿和审核，无站内账号"
     },
     "mail": {
       "selection": "deferred",
@@ -59,7 +57,7 @@
     "files": {
       "selection": "deferred",
       "basis": "context",
-      "reason": "配方是小 JSON，存数据库"
+      "reason": "配方 JSON 由 Git 管理"
     },
     "content": {
       "selection": "deferred",
@@ -92,6 +90,16 @@
         "src/config/brand.json",
         "public/brand/capx-icon.png",
         "src/home.tsx"
+      ]
+    },
+    {
+      "id": "static-market",
+      "title": "官网与扩展共用静态配方市场",
+      "status": "implemented",
+      "evidence": [
+        "scripts/export-home.mjs",
+        "src/storefront/pages.tsx",
+        "scripts/market-data.mjs"
       ]
     }
   ],
@@ -133,13 +141,31 @@
         "src/home.tsx",
         "scripts/check-home.mjs"
       ]
+    },
+    {
+      "id": "static-market",
+      "title": "无需登录的静态市场和本地扩展试用",
+      "kind": "business",
+      "steps": [
+        "pnpm home:build",
+        "本地启动 8793 预览，加载构建好的扩展",
+        "node scripts/check-storefront.mjs"
+      ],
+      "expected": "双语展示、筛选、收藏、对比、下载及投稿跳转，扩展接收试用，目录无效时回退",
+      "scope": "local",
+      "required": true,
+      "status": "passed",
+      "verification": "local",
+      "evidence": [
+        "scripts/check-storefront.mjs",
+        "PROJECT.md"
+      ]
     }
   ],
   "integrations": [],
   "handoff": {
     "next": [
-      "设计 D1 表与 API",
-      "实现市场页面与管理后台"
+      "发布静态目录后验证线上试用和 GitHub 投稿"
     ],
     "blockers": []
   },

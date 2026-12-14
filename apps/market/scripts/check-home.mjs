@@ -38,6 +38,10 @@ try {
       assert.equal(await page.locator(':checked').count(), 0)
       await page.locator('.cta').click()
       assert(page.url().endsWith('#install'))
+      assert.equal(
+        await page.locator('#install pre').last().textContent(),
+        'curl -fsSL https://capx.iamwilllee.com/install.sh | bash',
+      )
       await page.locator('footer a[href="privacy.html"]').click()
       await page.locator('a[href="index.html"]').click()
       if (lang === 'en') await page.locator('header>a[href="en.html"]').click()

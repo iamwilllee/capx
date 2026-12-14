@@ -15,7 +15,7 @@ test('同站多预设、版本替换、停用与移除均可撤销', () => {
   assert.equal(selected(updated).version, '2.0.0');
   const restored = changeLibrary(updated, 'undo');
   assert.equal(selected(restored), premium);
-  assert.equal(restored.items.find((p) => p.id === free.id).version, '1.0.0');
+  assert.equal(restored.items.find((p) => p.id === free.id).version, free.version);
   for (const action of [{ activate: null }, { remove: premium.id }]) {
     const paused = changeLibrary(both, action);
     assert.equal(selected(paused), undefined);

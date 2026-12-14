@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ContentRouteImport } from './routes/content'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -20,7 +19,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAdminRouteImport } from './routes/app.admin'
@@ -35,17 +33,11 @@ import { Route as ContentSlugRouteImport } from './routes/content.$slug'
 import { Route as DevBlueprintsRouteImport } from './routes/dev/blueprints'
 import { Route as DevInboxRouteImport } from './routes/dev/inbox'
 import { Route as DevUiRouteImport } from './routes/dev/ui'
-import { Route as RecipesIdRouteImport } from './routes/recipes.$id'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -91,11 +83,6 @@ const SignupRoute = SignupRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SubmitRoute = SubmitRouteImport.update({
-  id: '/submit',
-  path: '/submit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -168,11 +155,6 @@ const DevUiRoute = DevUiRouteImport.update({
   path: '/dev/ui',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RecipesIdRoute = RecipesIdRouteImport.update({
-  id: '/recipes/$id',
-  path: '/recipes/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -181,7 +163,6 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/app': typeof AppRouteWithChildren
   '/content': typeof ContentRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
@@ -191,7 +172,6 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/submit': typeof SubmitRoute
   '/api/$': typeof ApiSplatRoute
   '/app/admin': typeof AppAdminRoute
   '/app/billing': typeof AppBillingRoute
@@ -204,14 +184,12 @@ export interface FileRoutesByFullPath {
   '/dev/blueprints': typeof DevBlueprintsRoute
   '/dev/inbox': typeof DevInboxRoute
   '/dev/ui': typeof DevUiRoute
-  '/recipes/$id': typeof RecipesIdRoute
   '/app/': typeof AppIndexRoute
   '/content/': typeof ContentIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
@@ -219,7 +197,6 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/submit': typeof SubmitRoute
   '/api/$': typeof ApiSplatRoute
   '/app/admin': typeof AppAdminRoute
   '/app/billing': typeof AppBillingRoute
@@ -232,7 +209,6 @@ export interface FileRoutesByTo {
   '/dev/blueprints': typeof DevBlueprintsRoute
   '/dev/inbox': typeof DevInboxRoute
   '/dev/ui': typeof DevUiRoute
-  '/recipes/$id': typeof RecipesIdRoute
   '/app': typeof AppIndexRoute
   '/content': typeof ContentIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -240,7 +216,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/app': typeof AppRouteWithChildren
   '/content': typeof ContentRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
@@ -250,7 +225,6 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/submit': typeof SubmitRoute
   '/api/$': typeof ApiSplatRoute
   '/app/admin': typeof AppAdminRoute
   '/app/billing': typeof AppBillingRoute
@@ -263,7 +237,6 @@ export interface FileRoutesById {
   '/dev/blueprints': typeof DevBlueprintsRoute
   '/dev/inbox': typeof DevInboxRoute
   '/dev/ui': typeof DevUiRoute
-  '/recipes/$id': typeof RecipesIdRoute
   '/app/': typeof AppIndexRoute
   '/content/': typeof ContentIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -272,7 +245,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
     | '/app'
     | '/content'
     | '/forgot-password'
@@ -282,7 +254,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/signup'
     | '/sitemap.xml'
-    | '/submit'
     | '/api/$'
     | '/app/admin'
     | '/app/billing'
@@ -295,14 +266,12 @@ export interface FileRouteTypes {
     | '/dev/blueprints'
     | '/dev/inbox'
     | '/dev/ui'
-    | '/recipes/$id'
     | '/app/'
     | '/content/'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/forgot-password'
     | '/login'
     | '/pricing'
@@ -310,7 +279,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/signup'
     | '/sitemap.xml'
-    | '/submit'
     | '/api/$'
     | '/app/admin'
     | '/app/billing'
@@ -323,14 +291,12 @@ export interface FileRouteTypes {
     | '/dev/blueprints'
     | '/dev/inbox'
     | '/dev/ui'
-    | '/recipes/$id'
     | '/app'
     | '/content'
     | '/api/auth/$'
   id:
     | '__root__'
     | '/'
-    | '/admin'
     | '/app'
     | '/content'
     | '/forgot-password'
@@ -340,7 +306,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/signup'
     | '/sitemap.xml'
-    | '/submit'
     | '/api/$'
     | '/app/admin'
     | '/app/billing'
@@ -353,7 +318,6 @@ export interface FileRouteTypes {
     | '/dev/blueprints'
     | '/dev/inbox'
     | '/dev/ui'
-    | '/recipes/$id'
     | '/app/'
     | '/content/'
     | '/api/auth/$'
@@ -361,7 +325,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
   AppRoute: typeof AppRouteWithChildren
   ContentRoute: typeof ContentRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -371,12 +334,10 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  SubmitRoute: typeof SubmitRoute
   ApiSplatRoute: typeof ApiSplatRoute
   DevBlueprintsRoute: typeof DevBlueprintsRoute
   DevInboxRoute: typeof DevInboxRoute
   DevUiRoute: typeof DevUiRoute
-  RecipesIdRoute: typeof RecipesIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -387,13 +348,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -457,13 +411,6 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/submit': {
-      id: '/submit'
-      path: '/submit'
-      fullPath: '/submit'
-      preLoaderRoute: typeof SubmitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/$': {
@@ -564,13 +511,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevUiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/recipes/$id': {
-      id: '/recipes/$id'
-      path: '/recipes/$id'
-      fullPath: '/recipes/$id'
-      preLoaderRoute: typeof RecipesIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -620,7 +560,6 @@ const ContentRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
   AppRoute: AppRouteWithChildren,
   ContentRoute: ContentRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -630,12 +569,10 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  SubmitRoute: SubmitRoute,
   ApiSplatRoute: ApiSplatRoute,
   DevBlueprintsRoute: DevBlueprintsRoute,
   DevInboxRoute: DevInboxRoute,
   DevUiRoute: DevUiRoute,
-  RecipesIdRoute: RecipesIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

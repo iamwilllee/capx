@@ -4,7 +4,7 @@ import { selected, parseForHost } from '../lib/presets';
 import { widgetSource, parsePreset, type Preset } from '../lib/recipe';
 import { SidebarTools } from './XOptions';
 import React, { useCallback, useEffect, useState } from 'react';
-import { X, Upload, Trash2, Copy } from 'lucide-react';
+import { X, Upload } from 'lucide-react';
 
 import {
   type Recipe,
@@ -14,16 +14,8 @@ import {
   allRecipes,
   stateOf,
   updateState,
-  installRecipe,
-  uninstallRecipe,
-  validateRecipe,
-  isBuiltin,
-  isLocal,
-  hostOrigins,
   parseAuthorKey,
-  shareable,
 } from '../lib/recipe';
-import { ensureRecipeInjected } from '../lib/hideInject';
 
 interface Site {
   host: string;
@@ -62,66 +54,18 @@ export function Recipes({
     return () => browser.storage.onChanged.removeListener(onChanged);
   }, [refresh]);
 
-  /** 授权配方涉及的站点 → 注册脚本 → 让当前标签页立即生效。必须在点击事件里最先调用（用户手势）。 */
-  const authorize = async (recipe: Recipe): Promise<boolean> => {
-    let ok = false;
+  const importRaw = (raw: unknown) => {
     try {
-      ok = await browser.permissions.request({ origins: hostOrigins(recipe.hosts) });
-    } catch {
-      ok = false;
+      if (!site) throw Error('请在目标网站打开');
+      setDraft(parseForHost(raw, site.host));
+      return true;
+    } catch (e) {
+      flash((e as Error).message, true);
+      return false;
     }
-    if (!ok) return false;
-    try {
-      await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' });
-    } catch {
-      /* ignore */
-    }
-    return true;
   };
 
-  const injectIfHere = async (recipe: Recipe) => {
-    if (!site) return;
-    const h = site.host.toLowerCase();
-    if (recipe.hosts.some((x) => h === x || h.endsWith('.' + x))) await ensureRecipeInjected(site.tabId);
-  };
-
-  const importRaw = async (raw: unknown) => {
-    if ([2, 3].includes((raw as { schema: number })?.schema)) {
-      try {
-        if (!site) throw Error('请在目标网站打开');
-        setDraft(parseForHost(raw, site.host));
-        return true;
-      } catch (e) {
-        flash((e as Error).message, true);
-        return false;
-      }
-    }
-    // 先同步校验（保持用户手势），再请求授权，最后写入
-    const v = validateRecipe(raw);
-    if (!v.ok) {
-      flash(v.error, true);
-      return false;
-    }
-    if (isBuiltin(v.recipe.id)) {
-      flash('该 id 是内置配方，不能覆盖', true);
-      return false;
-    }
-    const ok = await authorize(v.recipe);
-    if (!ok) {
-      flash('未授权站点，配方已取消导入', true);
-      return false;
-    }
-    const res = await installRecipe(v.recipe);
-    if (!res.ok) {
-      flash(res.error, true);
-      return false;
-    }
-    await injectIfHere(res.recipe);
-    flash(`已导入「${res.recipe.name}」`);
-    return true;
-  };
-
-  const onPasteImport = async () => {
+  const onPasteImport = () => {
     let raw: unknown;
     if (new TextEncoder().encode(paste).length > 100000) {
       flash('文件过大', true);
@@ -133,7 +77,7 @@ export function Recipes({
       flash('不是合法的 JSON', true);
       return;
     }
-    if (await importRaw(raw)) setPaste('');
+    if (importRaw(raw)) setPaste('');
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -151,16 +95,7 @@ export function Recipes({
       flash('不是合法的 JSON', true);
       return;
     }
-    await importRaw(raw);
-  };
-
-  const onExport = async (r: Recipe) => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(shareable(r), null, 2));
-      flash('配方 JSON 已复制，可粘贴分享');
-    } catch {
-      flash('复制失败', true);
-    }
+    importRaw(raw);
   };
 
   const addFollow = async (r: Recipe) => {
@@ -182,7 +117,6 @@ export function Recipes({
   const sources = active ? active.widgets.map(widgetSource) : [];
   const r = allRecipes(store).find((r) => r.id === 'x');
   const st = stateOf(store, 'x');
-  const installedIds = new Set(allRecipes(store).map((r) => r.id));
   return (
     <>
       {discover && !draft && granted && site?.host === 'x.com' && (
@@ -224,7 +158,7 @@ export function Recipes({
                     if (e.key === 'Enter') void addFollow(r);
                   }}
                 />
-                <button className="ai-btn x-add-btn" type="button" onClick={() => addFollow(r)}>
+                <button className="action-btn x-add-btn" type="button" onClick={() => addFollow(r)}>
                   添加
                 </button>
               </div>
@@ -270,7 +204,7 @@ export function Recipes({
               rows={3}
             />
             <button
-              className="ai-btn x-add-btn recipe-import"
+              className="action-btn x-add-btn recipe-import"
               type="button"
               disabled={!paste.trim()}
               onClick={onPasteImport}
@@ -278,69 +212,8 @@ export function Recipes({
               导入
             </button>
 
-            <p className="rule-hint">v2 / v3 先预览，旧版 v1 配方授权后直接安装。</p>
+            <p className="rule-hint">仅支持 Capx v3 配方。预览满意后再安装。</p>
           </section>
-
-          <details>
-            <summary>旧版配方</summary>{' '}
-            <section className="card">
-              <div className="card-head">
-                <h2 className="card-title">已安装的旧版配方</h2>
-              </div>
-              <div className="market-list">
-                {allRecipes(store)
-                  .filter((r) => !isLocal(r.id) || r.hide?.length)
-                  .map((r) => (
-                    <div className="market-item" key={r.id}>
-                      <div className="market-text">
-                        <span className="recipe-name">
-                          {r.name}
-                          {isBuiltin(r.id) && <span className="tag-done">内置</span>}
-                          {isLocal(r.id) && <span className="tag-done">本机</span>}
-                        </span>
-                        <span className="rule-hint">
-                          {r.hosts.join('、')}
-                          {r.hide?.length ? ` · ${r.hide.length} 条隐藏规则` : ''}
-                        </span>
-                      </div>
-                      <span className="head-actions">
-                        <button
-                          className="link"
-                          type="button"
-                          title="复制配方 JSON"
-                          onClick={() => onExport(r)}
-                        >
-                          <Copy size={11} aria-hidden /> 导出
-                        </button>
-                        {!isBuiltin(r.id) && (
-                          <button
-                            className="link"
-                            type="button"
-                            title="卸载"
-                            onClick={() => {
-                              if (
-                                isLocal(r.id) &&
-                                !window.confirm(
-                                  `删除「${r.name}」？其中 ${r.hide?.length ?? 0} 条隐藏规则会一起删除。`,
-                                )
-                              )
-                                return;
-                              void uninstallRecipe(r.id);
-                              flash(isLocal(r.id) ? '已删除' : '已卸载');
-                            }}
-                          >
-                            <Trash2 size={11} aria-hidden />
-                          </button>
-                        )}
-                      </span>
-                    </div>
-                  ))}
-              </div>
-              <p className="rule-hint">
-                导入前会校验：只接受选择器与文字，不执行任何脚本；并需要你授权配方里列出的站点。
-              </p>
-            </section>
-          </details>
         </>
       )}
     </>

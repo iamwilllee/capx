@@ -1,5 +1,4 @@
 // 元素选择器工具：给「隐藏元素」功能生成可跨刷新复现的 CSS 选择器，并按作用域查找元素。
-// 与截图功能完全独立，只被隐藏内容脚本使用。
 
 export type SelectorScope = 'light' | 'shadow';
 

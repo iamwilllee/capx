@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { site } from '../../src/config/site'
 
 test('keyboard users can skip past the header, and each page has one main landmark', async ({
   page,
@@ -37,7 +38,7 @@ test('the skip link is hidden until it has focus and speaks the page language', 
 test('public pages carry link-preview tags and private pages do not', async ({ page }) => {
   await page.goto('/')
   const content = (selector: string) => page.locator(selector).getAttribute('content')
-  expect(await content('meta[property="og:title"]')).toContain('Aster')
+  expect(await content('meta[property="og:title"]')).toContain(site.name)
   expect(await content('meta[property="og:type"]')).toBe('website')
   expect(await content('meta[property="og:url"]')).toMatch(/^https?:\/\/[^/]+\/?$/)
   expect(await content('meta[name="twitter:card"]')).toMatch(/^summary/)

@@ -1,13 +1,11 @@
-// Capx 隐藏元素 content core —— 与截图功能完全独立。
+// Capx 隐藏元素 content core。
 // 两种状态：静默应用规则（页面加载自动）+ 拾取模式（用户从弹窗发起）。
 // 拾取模式交互：点击 = 立即从页面消失（所见即所得），可连续多选、逐项撤销；
 // 最后一次性保存为永久规则。未保存就退出则全部还原。
 
 import { addHideRule, getRulesForHost, newRuleId } from '../lib/hideRules';
-import { RECIPES_KEY, addEdits, newEditId } from '../lib/recipe';
+import { RECIPES_KEY } from '../lib/recipe';
 import { buildRuleSelector, queryAllScoped, makeAnchor, findByAnchor, isPageRoot } from '../lib/selector';
-import { findSimilar, scanNoise, buildSkeleton, dedupeNested } from '../lib/aiLocal';
-import { applyEdits, watchEdits, previewEdits, setEditsOff, editsStatus } from './edit-engine';
 
 const state = {
   host: location.hostname,
@@ -21,15 +19,12 @@ const state = {
   hoverIdx: 0,
   locked: null,
   pointEl: null,
-  aiCandidates: [],         // AI 预览候选 []
-  aiMode: null,             // 'similar' | 'scan' | 'llm'
-  aiMap: null,              // LLM 骨架 id -> Element
   ui: {},
 };
 
 const GUARD_LIMIT = 50;
 const PENDING_OWNER = '__pending__';
-const OWN_UI = '#capx-hide-bar, #capx-hide-hover, #capx-hide-label, #capx-hide-confirm, #capx-hide-toast, #capx-magic';
+const OWN_UI = '#capx-hide-bar, #capx-hide-hover, #capx-hide-label, #capx-hide-confirm, #capx-hide-toast';
 const CURSOR_ON = 'url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'26\' height=\'26\' viewBox=\'0 0 26 26\'><rect x=\'3\' y=\'3\' width=\'20\' height=\'20\' rx=\'4\' fill=\'rgba(240,151,107,0.15)\' stroke=\'%23f0976b\' stroke-width=\'2\'/><line x1=\'8\' y1=\'13\' x2=\'18\' y2=\'13\' stroke=\'%23f0976b\' stroke-width=\'2.4\' stroke-linecap=\'round\'/></svg>") 13 13, crosshair';
 
 // ---------- DOM 小工具 ----------
@@ -81,84 +76,6 @@ function toast(msg, warn = false) {
   state.ui.toast.className = 'capx-show' + (warn ? ' capx-warn' : '');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { state.ui.toast.className = ''; }, 2600);
-}
-
-// ---------- AI 施法遮罩：让「执行中 / 成功 / 失败」看得见 ----------
-const MAGIC_WAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 9-9"/><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="m4.2 4.2 1.2 1.2"/></svg>';
-const MAGIC_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-const MAGIC_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>';
-const MAGIC_MARKUP = `
-  <div class="capx-magic-box" role="status" aria-live="polite">
-    <div class="capx-magic-orb">
-      <div class="capx-magic-aura"></div>
-      <div class="capx-magic-ring"></div>
-      <div class="capx-magic-ring capx-magic-ring-2"></div>
-      <span class="capx-magic-spark s1">✦</span>
-      <span class="capx-magic-spark s2">✧</span>
-      <span class="capx-magic-spark s3">✦</span>
-      <span class="capx-magic-spark s4">✧</span>
-      <div class="capx-magic-core">${MAGIC_WAND}</div>
-    </div>
-    <div class="capx-magic-title">正在施法改造页面</div>
-    <div class="capx-magic-stage">正在理解你的要求…</div>
-    <div class="capx-magic-bar"><i></i></div>
-    <div class="capx-magic-hint">AI 正在生成改造指令，稍等片刻</div>
-  </div>`;
-
-/** 懒建遮罩层（与拾取 UI 分开，避免没用到 AI 时也插入节点） */
-function ensureMagic() {
-  if (state.ui.magic) return state.ui.magic;
-  const el = h('div', { id: 'capx-magic' });
-  el.innerHTML = MAGIC_MARKUP;
-  document.documentElement.append(el);
-  state.ui.magic = el;
-  return el;
-}
-
-/** 开始施法：阶段文案可随时用 magicStage() 推进 */
-function showMagic(stage) {
-  const el = ensureMagic();
-  clearTimeout(el._t);
-  el.className = '';
-  el.style.display = 'flex';
-  el.querySelector('.capx-magic-title').textContent = '正在施法改造页面';
-  el.querySelector('.capx-magic-stage').textContent = stage || '正在理解你的要求…';
-  el.querySelector('.capx-magic-hint').textContent = 'AI 正在生成改造指令，稍等片刻';
-  el.querySelector('.capx-magic-core').innerHTML = MAGIC_WAND;
-}
-
-function magicStage(text) {
-  const el = ensureMagic();
-  const node = el.querySelector('.capx-magic-stage');
-  if (node) node.textContent = text;
-}
-
-/** 施法成功：短暂展示成功态，随后隐藏并回调（用于接着展示预览卡片） */
-function magicDone(msg, cb) {
-  const el = ensureMagic();
-  clearTimeout(el._t);
-  el.className = 'capx-magic-done';
-  el.querySelector('.capx-magic-title').textContent = '改造方案已生成';
-  el.querySelector('.capx-magic-stage').textContent = msg;
-  el.querySelector('.capx-magic-hint').textContent = '正在展示预览，确认后才保存…';
-  el.querySelector('.capx-magic-core').innerHTML = MAGIC_CHECK;
-  el._t = setTimeout(() => {
-    el.style.display = 'none';
-    el.className = '';
-    if (typeof cb === 'function') cb();
-  }, 820);
-}
-
-/** 施法失败：明确告诉用户失败原因，并说明页面没被改动 */
-function magicFail(msg) {
-  const el = ensureMagic();
-  clearTimeout(el._t);
-  el.className = 'capx-magic-fail';
-  el.querySelector('.capx-magic-title').textContent = '改造没能完成';
-  el.querySelector('.capx-magic-stage').textContent = msg;
-  el.querySelector('.capx-magic-hint').textContent = '页面没有任何改动，换个说法再试一次';
-  el.querySelector('.capx-magic-core').innerHTML = MAGIC_WARN;
-  el._t = setTimeout(() => { el.style.display = 'none'; el.className = ''; }, 2400);
 }
 
 function renderBar() {
@@ -241,308 +158,6 @@ function openDetail() {
 function closeDetail() {
   state.detailOpen = false;
   if (state.ui.confirm) state.ui.confirm.style.display = 'none';
-}
-
-// ---------- AI 智能隐藏 ----------
-let aiHighlightStyle = null;
-function highlightCandidates(cands) {
-  clearCandidateHighlight();
-  aiHighlightStyle = document.createElement('style');
-  aiHighlightStyle.id = 'capx-ai-highlight-style';
-  const rules = cands.map((c, i) =>
-    `[data-capx-ai-mark="${i}"]{outline:2px dashed #a78bfa !important;outline-offset:2px;background:rgba(167,139,250,.08) !important;}`
-  ).join('\n');
-  aiHighlightStyle.textContent = rules;
-  (document.head || document.documentElement).appendChild(aiHighlightStyle);
-  cands.forEach((c, i) => { try { c.el.setAttribute('data-capx-ai-mark', String(i)); } catch (_) {} });
-}
-function clearCandidateHighlight() {
-  if (aiHighlightStyle) { aiHighlightStyle.remove(); aiHighlightStyle = null; }
-  document.querySelectorAll('[data-capx-ai-mark]').forEach((el) => el.removeAttribute('data-capx-ai-mark'));
-  document.querySelectorAll('[data-capx-ai-on]').forEach((el) => el.removeAttribute('data-capx-ai-on'));
-}
-
-function renderAiPanel() {
-  ensureUI();
-  state.ui.confirm.innerHTML = '';
-  const titleMap = { similar: '找到的同类元素', scan: '疑似干扰内容', llm: 'AI 分析结果' };
-  const box = h('div', { class: 'capx-hide-card' });
-  box.append(
-    h('div', { class: 'capx-hide-card-title' }, `${titleMap[state.aiMode] || 'AI 结果'} · ${state.aiCandidates.length} 项`),
-    h('div', { class: 'capx-hide-card-hint' }, '勾选要隐藏的项（页面已高亮预览），点「隐藏选中」加入本次操作。')
-  );
-  const list = h('div', { class: 'capx-hide-list' });
-  if (!state.aiCandidates.length) {
-    list.append(h('div', { class: 'capx-hide-card-hint' }, '没有找到候选元素，换个方式再试试。'));
-  }
-  state.aiCandidates.forEach((c) => {
-    const row = h('div', { class: 'capx-hide-list-row ai' });
-    const check = h('input', { type: 'checkbox', class: 'capx-ai-check' });
-    check.checked = c.checked !== false;
-    check.addEventListener('change', () => {
-      c.checked = check.checked;
-      try { if (check.checked) c.el.setAttribute('data-capx-ai-on', '1'); else c.el.removeAttribute('data-capx-ai-on'); } catch (_) {}
-    });
-    if (check.checked) { try { c.el.setAttribute('data-capx-ai-on', '1'); } catch (_) {} }
-    row.append(
-      check,
-      h('div', { class: 'capx-hide-list-main' },
-        h('code', { class: 'capx-hide-card-code', title: c.selector }, c.selector),
-        h('span', { class: 'capx-hide-list-meta' }, `${c.reason}${c.sample ? ' · ' + c.sample : ''}`)
-      )
-    );
-    list.append(row);
-  });
-  box.append(list);
-  box.append(
-    h('div', { class: 'capx-hide-card-actions' },
-      h('button', { type: 'button', class: 'capx-hide-btn', onClick: () => { clearAiPanel(); } }, '取消'),
-      h('button', { type: 'button', class: 'capx-hide-btn primary', onClick: applyAiSelection }, '隐藏选中')
-    )
-  );
-  state.ui.confirm.append(box);
-  state.ui.confirm.style.display = 'flex';
-  highlightCandidates(state.aiCandidates);
-}
-
-function clearAiPanel() {
-  clearCandidateHighlight();
-  state.aiCandidates = [];
-  state.aiMode = null;
-  state.aiMap = null;
-  state.detailOpen = false;
-  if (state.ui.confirm) state.ui.confirm.style.display = 'none';
-}
-
-function applyAiSelection() {
-  const chosen = state.aiCandidates.filter((c) => c.checked !== false);
-  if (!chosen.length) { toast('没有勾选任何元素', true); return; }
-  const bySel = new Map();
-  for (const c of chosen) {
-    const key = c.selector + '||' + c.scope;
-    if (!bySel.has(key)) bySel.set(key, { info: { selector: c.selector, scope: c.scope, label: c.label }, els: [] });
-    bySel.get(key).els.push(c.el);
-  }
-  for (const g of bySel.values()) {
-    const recs = [];
-    for (const el of g.els) {
-      const rec = hideElement(el, PENDING_OWNER);
-      if (rec) recs.push(rec);
-    }
-    if (recs.length) {
-      state.pending.push({ info: g.info, matches: recs.length, recs, tag: g.els[0].tagName.toLowerCase(), anchor: makeAnchor(g.els[0]) });
-    }
-  }
-  const n = state.pending.reduce((s, g) => s + g.recs.length, 0);
-  clearAiPanel();
-  // 注意：不能 exitPick()——那会还原 pending 里刚隐藏的元素。
-  // 留在拾取模式里，让用户继续补选或直接点「保存」。
-  renderBar();
-  toast(`已加入 ${n} 个元素 · 点顶部「保存」永久生效`);
-}
-
-function startSimilar() {
-  ensureUI();
-  enterPick();
-  state.aiMode = 'similar-pick';
-  toast('点一个元素作为样本 · 将找出同类供你勾选');
-}
-
-function startScan() {
-  ensureUI();
-  const cands = dedupeNested(scanNoise());
-  cands.forEach((c) => { c.checked = true; });
-  state.aiMode = 'scan';
-  state.aiCandidates = cands;
-  renderAiPanel();
-}
-
-async function startLlm() {
-  ensureUI();
-  showMagic('正在扫描页面结构…');
-  const { payload, map } = buildSkeleton();
-  if (!payload.length) { magicFail('页面没有可分析的元素'); return; }
-  state.aiMap = map;
-  magicStage('AI 正在找出疑似干扰内容…');
-  let res;
-  try {
-    res = await browser.runtime.sendMessage({ type: 'capx:ai-complete', nodes: payload });
-  } catch (e) {
-    magicFail('AI 调用失败：' + (e?.message || '未知错误'));
-    return;
-  }
-  if (!res?.ok) { magicFail(res?.error || 'AI 调用失败'); return; }
-  const cands = [];
-  for (const d of (res.decisions || [])) {
-    const el = map.get(d.id);
-    if (!el) continue;
-    const info = buildRuleSelector(el);
-    cands.push({
-      selector: info.selector, scope: info.scope, label: info.label,
-      reason: d.reason || 'AI 判定为干扰内容', matches: 1,
-      sample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40), el, checked: true,
-    });
-  }
-  if (!cands.length) { magicFail('AI 没有找到疑似干扰的元素'); return; }
-  magicDone(`找到 ${cands.length} 处疑似干扰`, () => {
-    state.aiMode = 'llm';
-    state.aiCandidates = dedupeNested(cands);
-    renderAiPanel();
-  });
-}
-
-// ---------- AI 改造：一句话 → 编辑指令 → 预览 → 确认 ----------
-let aiPreview = null;           // { undo, hits:Map }
-let aiEditDraft = [];
-let aiLastInstruction = '';
-
-/** 撤掉尚未保存的 AI 预览（不删已保存的改造） */
-function cancelAiPreview() {
-  if (aiPreview) { aiPreview.undo(); aiPreview = null; }
-  aiEditDraft = [];
-  if (state.ui.confirm) state.ui.confirm.style.display = 'none';
-}
-
-/** 重新预览：只应用勾选中的项，并把每项的命中数写回草稿 */
-function refreshAiPreview() {
-  cancelAiPreviewKeepDraft();
-  const on = aiEditDraft.filter((d) => d.enabled !== false);
-  aiPreview = previewEdits(on.map(({ _el, ...rest }) => rest)) || { undo() {}, hits: new Map() };
-  for (const d of aiEditDraft) d.hits = d.enabled === false ? 0 : (aiPreview.hits.get(d.id) || 0);
-}
-
-function cancelAiPreviewKeepDraft() {
-  if (aiPreview) { aiPreview.undo(); aiPreview = null; }
-}
-
-async function startAiEdit(instruction) {
-  ensureUI();
-  const text = String(instruction || '').trim();
-  if (!text) { toast('请先说明你想怎么改', true); return; }
-  if (state.picking) exitPick();     // 先还原未保存的手动拾取，避免两拨改动混在一起
-  cancelAiPreview();
-  aiLastInstruction = text;
-  showMagic('正在扫描页面结构…');
-  const { payload, map } = buildSkeleton(160);
-  if (!payload.length) { magicFail('页面没有可分析的元素'); return; }
-  magicStage('正在生成改造方案…');
-  let res;
-  try {
-    res = await browser.runtime.sendMessage({ type: 'capx:ai-complete', mode: 'edit', nodes: payload, instruction: text });
-  } catch (e) {
-    magicFail('AI 调用失败：' + (e?.message || '未知错误'));
-    return;
-  }
-  magicStage('正在套用改造方案…');
-  if (!res?.ok) { magicFail(res?.error || 'AI 调用失败'); return; }
-  const raw = res.edits || [];
-  if (!raw.length) { magicFail(res.note || 'AI 没有找到可以改的地方'); return; }
-
-  // 把骨架编号翻译成可持久化的选择器
-  const drafts = [];
-  for (const e of raw) {
-    const el = e.id >= 0 ? map.get(e.id) : null;
-    if (e.id >= 0 && !el) continue;
-    const info = el ? buildRuleSelector(el) : null;
-    drafts.push({
-      id: newEditId(),
-      action: e.action,
-      selector: info?.selector,
-      scope: info?.scope || 'light',
-      label: e.reason || (info?.label || '整页样式'),
-      reason: e.reason,
-      css: e.css,
-      html: e.html,
-      position: e.position,
-      tag: el?.tagName?.toLowerCase(),
-      anchor: el ? makeAnchor(el) : undefined,
-      createdAt: Date.now(),
-      origin: 'ai',
-      enabled: true,
-      hits: 0,
-      _el: el,
-    });
-  }
-  if (!drafts.length) { magicFail('AI 给的目标在页面上找不到'); return; }
-
-  aiEditDraft = drafts;
-  // 先预览：让用户看到真实效果再决定。成功态闪一下，再让出页面展示预览卡片。
-  magicDone(`已生成 ${drafts.length} 项改造`, () => {
-    refreshAiPreview();
-    renderAiEditPanel();
-  });
-}
-
-const ACTION_LABEL = { remove: '删除', style: '改样式', replace: '替换', insert: '插入' };
-
-function renderAiEditPanel() {
-  ensureUI();
-  state.ui.confirm.innerHTML = '';
-  const box = h('div', { class: 'capx-hide-card' });
-  const live = aiEditDraft.filter((d) => d.enabled !== false && d.hits > 0).length;
-  box.append(
-    h('div', { class: 'capx-hide-card-title' }, `AI 改造预览 · ${aiEditDraft.length} 项`),
-    h('div', { class: 'capx-hide-card-hint' },
-      `「${aiLastInstruction}」的效果已显示在页面上（生效 ${live} 项）。确认后保存，取消则还原。`)
-  );
-  const list = h('div', { class: 'capx-hide-list' });
-  aiEditDraft.forEach((d) => {
-    const off = d.enabled === false;
-    const row = h('div', { class: 'capx-hide-list-row ai' + (off ? ' off' : '') });
-    const check = h('input', { type: 'checkbox', class: 'capx-ai-check' });
-    check.checked = !off;
-    check.addEventListener('change', () => {
-      d.enabled = check.checked;
-      refreshAiPreview();       // 只应用勾选中的那些项
-      renderAiEditPanel();
-    });
-    const miss = !off && !d.hits;
-    const main = h('div', { class: 'capx-hide-list-main' },
-      h('code', { class: 'capx-hide-card-code', title: d.selector || '整页' },
-        `${ACTION_LABEL[d.action] || d.action} · ${d.selector || '整页样式'}`),
-      h('span', { class: 'capx-hide-list-meta' + (miss ? ' miss' : '') },
-        (d.reason || d.label) + (miss ? ' · 页面上没找到，不会生效' : ` · 影响 ${d.hits} 处`))
-    );
-    // 注入的是任意代码，展开给用户看清楚写了什么
-    const code = d.action === 'style' ? d.css : (d.html || '');
-    if (code) {
-      const more = h('details', { class: 'capx-hide-more' },
-        h('summary', {}, '看看 AI 写了什么'),
-        h('pre', { class: 'capx-hide-card-code ai-preview' }, code.slice(0, 2000) + (code.length > 2000 ? ' …' : ''))
-      );
-      main.append(more);
-    }
-    row.append(check, main);
-    list.append(row);
-  });
-  box.append(list);
-  box.append(
-    h('div', { class: 'capx-hide-card-actions' },
-      h('button', { type: 'button', class: 'capx-hide-btn', onClick: cancelAiEdit }, '取消还原'),
-      h('button', { type: 'button', class: 'capx-hide-btn primary', onClick: confirmAiEdit }, '保存改造')
-    )
-  );
-  state.ui.confirm.append(box);
-  state.ui.confirm.style.display = 'flex';
-}
-
-function cancelAiEdit() {
-  cancelAiPreview();
-  toast('已还原，未保存任何改造');
-}
-
-async function confirmAiEdit() {
-  const chosen = aiEditDraft.filter((d) => d.enabled !== false).map(({ _el, hits, ...rest }) => rest);
-  if (!chosen.length) { cancelAiEdit(); return; }
-  cancelAiPreview();
-  let n = 0;
-  try { n = await addEdits(state.host, chosen); } catch (e) {
-    toast('保存失败：' + (e?.message || '未知错误'), true);
-    return;
-  }
-  const r = await applyEdits();
-  if (r?.error) toast(`已保存 ${n} 项 · ${r.error}`, true);
-  else toast(`已保存 ${n} 项改造 · 以后打开本站自动生效`);
 }
 
 function setHoverHighlight(el) {
@@ -791,24 +406,6 @@ function onClick(e) {
   e.preventDefault();
   e.stopPropagation();
 
-  // A 模式的样本点击：不立即隐藏，找同类并预览
-  if (state.aiMode === 'similar-pick') {
-    const cands = findSimilar(el);
-    // 把样本自身也作为一项
-    const info = buildRuleSelector(el);
-    cands.unshift({
-      selector: info.selector, scope: info.scope, label: info.label,
-      reason: '作为样本的元素', matches: 1,
-      sample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40), el, checked: true,
-    });
-    state.aiMode = 'similar';
-    state.aiCandidates = dedupeNested(cands);
-    state.chain = []; state.pointEl = null; state.locked = null;
-    hideHover();
-    renderAiPanel();
-    return;
-  }
-
   stageHide(el);
 }
 
@@ -920,11 +517,8 @@ function onKey(e) {
 function enterPick() {
   ensureUI();
   if (state.picking) return;
-  cancelAiPreview();          // AI 改造预览和手动拾取不能同时存在
   state.picking = true;
   state.pending = [];
-  state.aiMode = null;
-  state.aiCandidates = [];
   state.chain = [];
   state.hoverIdx = 0;
   state.locked = null;
@@ -939,7 +533,6 @@ function enterPick() {
 
 function exitPick() {
   // 未保存的隐藏全部还原
-  clearAiPanel();
   state.pending.forEach((g) => g.recs.forEach(releaseRec));
   state.pending = [];
   state.picking = false;
@@ -960,8 +553,6 @@ function exitPick() {
 function teardown() {
   if (state.picking) exitPick();
   state.off = true;
-  state.editsWereOff = editsStatus().off;
-  void setEditsOff(true);
   for (const recs of state.hidden.values()) recs.forEach(releaseRec);
   state.hidden.clear();
   stopWatchDom();
@@ -969,7 +560,6 @@ function teardown() {
 
 function resume() {
     state.off = false;
-    if (!state.editsWereOff) void setEditsOff(false);
     watchDom();
     void applyRules();
 }
@@ -1014,51 +604,17 @@ browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     applyRules().then(() => sendResponse({ ok: true })).catch(() => sendResponse({ ok: false }));
     return true;
   }
-  if (msg.type === 'capx:ai-similar') {
-    startSimilar();
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === 'capx:ai-scan') {
-    startScan();
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === 'capx:ai-llm') {
-    void startLlm();
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === 'capx:ai-edit') {
-    void startAiEdit(msg.instruction);
-    sendResponse({ ok: true });
-    return false;
-  }
-  if (msg.type === 'capx:edit-apply') {
-    applyEdits().then((r) => sendResponse({ ok: true, ...r })).catch(() => sendResponse({ ok: false }));
-    return true;
-  }
-  if (msg.type === 'capx:edit-off') {
-    setEditsOff(msg.off).then((r) => sendResponse({ ok: true, ...r }));
-    return true;
-  }
-  if (msg.type === 'capx:edit-status') {
-    sendResponse({ ok: true, ...editsStatus() });
-    return false;
-  }
   return false;
 });
 
 // 规则在弹窗里变化（删除 / 禁用）时实时同步
 browser.storage.onChanged.addListener((changes, area) => {
   // 隐藏规则已并入站点配方：配方变化（规则增删、配方启停）时重新应用
-  if (area === 'local' && changes[RECIPES_KEY]) { void applyRules(); void applyEdits(); }
+  if (area === 'local' && changes[RECIPES_KEY]) { void applyRules(); }
 });
 
 // ---------- 启动：静默应用规则 ----------
 void applyRules();
 watchDom();
-void applyEdits();
-watchEdits();
 
 export { enterPick, exitPick };

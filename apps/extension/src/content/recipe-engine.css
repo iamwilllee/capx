@@ -60,105 +60,6 @@
 .capx-r-input:focus { border-color: #1d9bf0; }
 .capx-r-input.invalid { border-color: #f4212e; }
 
-/* ---------- 瀑布流（实验） ---------- */
-#capx-masonry {
-  position: fixed; inset: 0; z-index: 2; display: flex;
-  color: var(--capx-m-fg, inherit);
-  font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
-}
-#capx-masonry * { box-sizing: border-box; }
-.capx-m-rail {
-  flex: 0 0 72px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0;
-  background: var(--capx-m-solid, #fff); border-right: 1px solid rgba(128,128,128,.2); overflow-y: auto;
-}
-.capx-m-rail-item {
-  width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
-  color: inherit; text-decoration: none; transition: background .15s;
-}
-.capx-m-rail-item:hover { background: rgba(128,128,128,.15); }
-.capx-m-rail-item svg { width: 26px; height: 26px; fill: currentColor; }
-.capx-m-rail-item.on svg { filter: drop-shadow(0 0 0 currentColor); }
-.capx-m-rail-post {
-  margin-top: 8px; font-size: 20px; font-weight: 700;
-  background: var(--capx-m-fg, #0f1419); color: var(--capx-m-solid, #fff);
-}
-.capx-m-rail-post:hover { background: var(--capx-m-fg, #0f1419); opacity: .85; }
-.capx-m-main { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
-.capx-m-bar {
-  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 14px;
-  padding: 10px 20px; background: var(--capx-m-solid, #fff); border-bottom: 1px solid rgba(128,128,128,.2);
-}
-.capx-m-tabs { display: flex; gap: 6px; }
-.capx-m-tab {
-  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: inherit; opacity: .6;
-  background: transparent; border: 0; border-radius: 999px; padding: 6px 14px;
-}
-.capx-m-tab:hover { opacity: 1; background: rgba(128,128,128,.12); }
-.capx-m-tab.on { opacity: 1; background: rgba(128,128,128,.18); }
-.capx-m-search { flex: 0 1 360px; margin-left: auto; }
-.capx-m-search input {
-  width: 100%; font: inherit; font-size: 14px; color: inherit; outline: none;
-  background: rgba(128,128,128,.12); border: 1px solid transparent; border-radius: 999px; padding: 8px 16px;
-}
-.capx-m-search input:focus { border-color: rgba(29,155,240,.8); background: transparent; }
-.capx-m-count-label { font-size: 12px; opacity: .55; white-space: nowrap; }
-.capx-m-exit {
-  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; color: inherit; white-space: nowrap;
-  background: transparent; border: 1px solid rgba(128,128,128,.45); border-radius: 999px; padding: 6px 14px;
-}
-.capx-m-grid { padding: 18px 20px 24px; }
-.capx-m-section { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
-.capx-m-divider {
-  display: flex; align-items: center; justify-content: center; gap: 14px; margin: 8px 0 24px;
-  font-size: 13px; opacity: .9;
-}
-.capx-m-divider::before, .capx-m-divider::after { content: ''; flex: 1; height: 1px; background: rgba(128,128,128,.35); }
-.capx-m-skip {
-  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: #fff; background: rgb(29,155,240);
-  border: 0; border-radius: 999px; padding: 6px 14px;
-}
-.capx-m-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.capx-m-card {
-  display: block; color: inherit; text-decoration: none; overflow: hidden;
-  background: var(--capx-m-card); border-radius: 16px; border: 1px solid rgba(128,128,128,.16);
-  transition: transform .15s ease, box-shadow .15s ease;
-}
-.capx-m-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,.16); }
-.capx-m-media { position: relative; background: rgba(128,128,128,.15); }
-.capx-m-img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.capx-m-media:not([style*="aspect-ratio"]) .capx-m-img { height: auto; }
-.capx-m-badge {
-  position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 700; color: #fff;
-  background: rgba(0,0,0,.55); border-radius: 999px; padding: 2px 8px;
-}
-.capx-m-count { right: auto; left: 8px; }
-.capx-m-text {
-  padding: 10px 12px 2px; font-size: 14px; line-height: 1.5; font-weight: 500; white-space: pre-wrap; word-break: break-word;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.capx-m-text-only { font-size: 15px; font-weight: 400; -webkit-line-clamp: 7; padding-top: 14px; }
-.capx-m-foot { display: flex; align-items: center; gap: 6px; padding: 8px 12px 12px; font-size: 12px; }
-.capx-m-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: rgba(128,128,128,.3); }
-.capx-m-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
-.capx-m-likes { opacity: .55; white-space: nowrap; }
-.capx-m-pill {
-  position: sticky; top: 64px; z-index: 2; display: block; margin: 8px auto -36px; cursor: pointer;
-  font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: rgb(29,155,240);
-  border: 0; border-radius: 999px; padding: 7px 16px; box-shadow: 0 6px 18px rgba(29,155,240,.35);
-}
-.capx-m-pill[hidden] { display: none; }
-.capx-m-status {
-  display: block; width: fit-content; margin: 0 auto 48px; font: inherit; font-size: 13px; color: inherit; opacity: .6;
-  background: transparent !important; border: 0; cursor: default; padding: 8px 16px;
-}
-.capx-m-status:empty { display: none; }
-.capx-m-status[data-kind="error"] { opacity: 1; cursor: pointer; color: rgb(244,33,46); text-decoration: underline; }
-.capx-m-status[data-kind="loading"]::before {
-  content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -2px;
-  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: capx-m-spin .8s linear infinite;
-}
-@keyframes capx-m-spin { to { transform: rotate(360deg); } }
-
 /* X 导航只匹配侧栏链接，不影响帖子中的链接和账户设置。 */
 html[data-capx-x-hide~="premium"] header[role="banner"] nav :is(a[href^="/i/premium"], a[data-testid="AppTabBar_Premium_Link"]),
 html[data-capx-x-hide~="creator"] header[role="banner"] nav :is(a[href^="/i/monetization"], a[href^="/i/creator"], a[href^="/i/account_analytics"]),
@@ -184,6 +85,12 @@ html[data-capx-x-hide~="suggestions"] [data-testid="sidebarColumn"] aside:has([d
 }
 .capx-r-widget[data-capx-edge="left"] { left: 20px; }
 .capx-r-widget[data-capx-edge="right"] { right: 20px; }
+
+/* Native X media must own both the photo and the conversation column. */
+html[data-capx-x-media] .capx-r-widget,
+html[data-capx-x-hide]:has([role="dialog"][aria-modal="true"]:not([aria-hidden="true"])) .capx-r-widget[data-capx-edge] {
+  display:none!important;
+}
 
 /* X Muse */
 .capx-r-widget.capx-muse {

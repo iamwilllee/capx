@@ -1,10 +1,10 @@
 {
-  "schema": 2,
+  "schema": 3,
   "base": "x",
   "hosts": ["x.com"],
   "id": "x-premium-studio",
   "name": "会员 · 创作视图",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Capx",
   "hide": ["subscribe", "ads"],
   "layout": { "feedWidth": 680 },

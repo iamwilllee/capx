@@ -1,19 +1,18 @@
 import { validHost, parsePreset, type Preset } from '@capx/recipe-core';
 
-export const PRESETS_KEY = 'capxPresetsV2';
 export function libraryKey(host: string) {
   if (!validHost(host)) throw Error('无效站点');
-  return host === 'x.com' ? PRESETS_KEY : 'capxPresetsV3:' + host;
+  return 'capxPresetsV3:' + host;
 }
 export function parseForHost(raw: unknown, host: string) {
   const preset = parsePreset(raw);
   if (preset.hosts[0] !== host) throw Error('此配方仅适用于 ' + preset.hosts[0]);
   return preset;
 }
-export const PREVIEW_PORT = 'capx:v2-preview';
+export const PREVIEW_PORT = 'capx:preview';
 type Snapshot = { items: Preset[]; active: string | null };
 export type Revision = { preset: Preset; at: number };
-export type Library = Snapshot & { revisions?: Revision[]; previous?: Snapshot; history?: Snapshot[] };
+export type Library = Snapshot & { revisions?: Revision[]; history?: Snapshot[] };
 export const emptyLibrary: Library = { items: [], active: null };
 
 export function selected(library: Library) {
@@ -52,7 +51,7 @@ export function changeLibrary(current: Library, action: Change): Library {
     ];
   }
   // Release history once removal is no longer undoable.
-  const retained = [next, next.previous, ...(next.history ?? [])].flatMap(s => s?.items.map(p => p.id) ?? []);
+  const retained = [next, ...(next.history ?? [])].flatMap(s => s?.items.map(p => p.id) ?? []);
   return { ...next, revisions: revisions.filter(r => retained.includes(r.preset.id)) };
 }
 
@@ -60,16 +59,15 @@ function transition(current: Library, action: Change): Library {
   const previous = { items: current.items, active: current.active };
   const older = current.history ?? [];
   if (action === 'undo') {
-    if (!current.previous) return current;
-    return { ...current.previous, previous: older[0], history: older.slice(1) };
+    if (!older[0]) return current;
+    return { ...older[0], history: older.slice(1) };
   }
-  const history = current.previous ? [current.previous, ...older].slice(0, 9) : [];
+  const history = [previous, ...older].slice(0, 10);
   if ('install' in action) {
     const preset = parsePreset(action.install);
     return {
       items: [preset, ...current.items.filter((p) => p.id !== preset.id)],
       active: preset.id,
-      previous,
       history,
     };
   }
@@ -77,12 +75,11 @@ function transition(current: Library, action: Change): Library {
     return {
       items: current.items.filter((p) => p.id !== action.remove),
       active: current.active === action.remove ? null : current.active,
-      previous,
       history,
     };
   if (action.activate !== null && !current.items.some((p) => p.id === action.activate))
     throw Error('预设已被移除');
-  return { items: current.items, active: action.activate, previous, history };
+  return { items: current.items, active: action.activate, history };
 }
 
 export function draftKey(host: string) {

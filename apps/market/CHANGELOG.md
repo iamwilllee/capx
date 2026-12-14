@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build the bilingual Capx market from GitHub recipes. Replace the D1 submission and admin routes with GitHub review, local favorites and an explicit trial in the extension. Document the optional Codex Skill installation on both homepages.
+
 - Add an opt-in Dodo test buyout alongside the selected test subscription provider. Verify sandbox payments and refunds before granting or revoking lifetime Pro, and retain account-deletion reconciliation history.
 
 - Confirm Creem sandbox checkouts by retrieval when the creation response omits the request ID. Keep redirect responses from forwarding API credentials and document the localhost return URL for local testing.

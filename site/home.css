@@ -375,6 +375,8 @@ li {
   margin: 15px 0;
 }
 pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--ink);
   color: white;
   padding: 15px 22px;
@@ -473,3 +475,5 @@ code {
     padding: 26px;
   }
 }
+
+@media(max-width:550px){header .github{display:none}}

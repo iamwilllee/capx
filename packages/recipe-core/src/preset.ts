@@ -1,7 +1,7 @@
 // Standalone contract. The Capx skill ships the same file for offline validation.
 export const hideKeys = ['premium', 'creator', 'grok', 'subscribe', 'trends', 'suggestions', 'ads'] as const;
 const colors = ['bg', 'surface', 'text', 'muted', 'border', 'accent'] as const;
-export const widgets = ['favorites', 'quick-links', 'topics', 'gallery-rank', 'gallery-discover'] as const;
+export const widgets = ['favorites', 'quick-links', 'topics'] as const;
 const positions = ['sidebar', 'left', 'right'] as const;
 
 export const views = ['list', 'gallery'] as const;
@@ -20,27 +20,11 @@ export type Panel = {
 export type Widget = Panel | { type: (typeof widgets)[number]; position: WidgetPosition };
 
 export function widgetSource(widget: Widget) {
-  if ('source' in widget) return widget.source;
-  if (widget.type === 'gallery-rank' || widget.type === 'gallery-discover') return 'creators';
-  return widget.type;
+  return 'source' in widget ? widget.source : widget.type;
 }
 
 export function asPanel(widget: Widget): Panel | null {
-  if ('source' in widget) return widget;
-  const position = widget.position;
-  if (widget.type === 'gallery-rank')
-    return { type: 'list', source: 'creators', title: '热门', position, limit: 8, sort: 'followers' };
-  if (widget.type === 'gallery-discover')
-    return {
-      type: 'gallery',
-      source: 'creators',
-      title: '发现',
-      position,
-      limit: 4,
-      sort: 'random',
-      search: true,
-    };
-  return null;
+  return 'source' in widget ? widget : null;
 }
 
 export const webRegions = [
@@ -150,7 +134,7 @@ type ElementRule = {
 
 export interface Preset {
   elements?: ElementRule[];
-  schema: 2 | 3;
+  schema: 3;
   styles?: RegionStyles;
   base: 'x' | 'web';
   hosts: [string];
@@ -216,21 +200,17 @@ export function parsePreset(raw: unknown): Preset {
       'layout',
       'theme',
       'widgets',
-      ...(raw && typeof raw === 'object' && 'schema' in raw && raw.schema === 3
-        ? ['styles', 'elements']
-        : []),
+      'styles',
+      'elements',
     ],
     '预设',
   );
   if (!Array.isArray(raw.hosts) || raw.hosts.length !== 1 || !validHost(raw.hosts[0]))
     throw Error('hosts 需要一个精确小写域名');
   const web = raw.base === 'web';
-  if (
-    web
-      ? raw.schema !== 3 || raw.hosts[0] === 'x.com'
-      : raw.base !== 'x' || raw.hosts[0] !== 'x.com' || (raw.schema !== 2 && raw.schema !== 3)
-  )
-    throw Error('x.com 使用 base x，其他域名使用 v3 和 base web');
+  if (raw.schema !== 3) throw Error('仅支持 Capx v3 配方');
+  if (web ? raw.hosts[0] === 'x.com' : raw.base !== 'x' || raw.hosts[0] !== 'x.com')
+    throw Error('x.com 使用 base x，其他域名使用 base web');
   const allowedHide: readonly string[] = web ? webHide : hideKeys;
   if (typeof raw.id !== 'string' || !/^[a-z][a-z0-9-]{1,47}$/.test(raw.id))
     throw Error('id 需为 2–48 位小写字母、数字或短横线，以字母开头');
@@ -287,7 +267,7 @@ export function parsePreset(raw: unknown): Preset {
   if (raw.widgets.length > 6) throw Error('最多支持 6 个组件');
   const seen = new Set();
   for (const item of raw.widgets) {
-    if (raw.schema === 3 && views.some((t) => item?.type === t)) {
+    if (views.some((t) => item?.type === t)) {
       fields(item, ['type', 'position', 'source', 'title', 'limit', 'sort', 'search'], 'widget');
       if (!positions.some((k) => k === item.position)) throw Error('位置须为 left、right 或 sidebar');
       if (!sources.some((k) => k === item.source)) throw Error('不支持的数据源');

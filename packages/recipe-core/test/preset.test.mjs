@@ -11,6 +11,9 @@ test('拒绝额外字段、跨域、私有数据与不可渲染的输入', () =>
   const widget = example.widgets[0];
   for (const patch of [
     { schema: 1 },
+    { schema: 2 },
+    { html: '<div></div>' },
+    { widgets: [{ type: 'gallery-discover', position: 'right' }] },
     { hosts: ['x.com', 'example.com'] },
     { hosts: ['foo.x.com'] },
     { id: '../a' },
@@ -46,18 +49,12 @@ test('v3 region styles are bounded and never accept selectors, scripts or arbitr
   ])
     assert.throws(() => parsePreset({ ...paper, styles }));
 });
-test('v3 通用组件仅绑定指定来源，兼容旧版画廊', async () => {
+test('v3 通用组件仅绑定指定来源，支持画廊', async () => {
   const { asPanel, widgetSource } = await import('../src/preset.ts');
   const preset = JSON.parse(read('../../../skills/capx/assets/x-gallery.capx.json'));
   const [list, gallery] = parsePreset(preset).widgets;
   assert.equal(widgetSource(list), 'creators');
-  assert.deepEqual(asPanel({ type: 'gallery-discover', position: 'right' }), gallery);
-  assert.deepEqual(
-    parsePreset({ ...preset, schema: 2, widgets: [{ type: 'gallery-rank', position: 'left' }] }).widgets.map(
-      asPanel,
-    ),
-    [list],
-  );
+  assert.deepEqual(asPanel(gallery), gallery);
   for (const patch of [
     { source: 'https://example.com' },
     { source: 'collection' },

@@ -35,7 +35,8 @@
   <body id="top">
     <a class="skip" href="#main-content">Skip to content</a>
     <header>
-      <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a>
+      <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a
+      ><a class="market-link" href="/en/market">Recipes</a>
       <nav><a href="#examples">Examples</a><a href="#agent">MCP</a><a href="#install">Installation</a></nav>
       <a href="index.html"
         ><svg
@@ -327,8 +328,8 @@
         <div>
           <h2>Describe your ideal layout.</h2>
           <p>
-            Connect Codex through local MCP. Ask for a recipe, preview it on the page and decide whether to
-            save it.
+            Connect Codex or Claude Code through local MCP. Ask for a recipe, preview it on the page and
+            decide whether to save it.
           </p>
           <a href="https://github.com/iamwilllee/capx/tree/HEAD/apps/mcp"
             >Read the MCP guide
@@ -371,11 +372,11 @@
       </section>
       <section id="install">
         <h2>Install in Chrome</h2>
-        <p>Build from source with Node.js and pnpm.</p>
+        <p>Market recipes work without an account or an agent.</p>
         <ol>
           <li>
-            <a href="https://github.com/iamwilllee/capx"
-              >Get the source on GitHub
+            <a href="https://github.com/iamwilllee/capx/releases/latest/download/capx-chrome.zip"
+              >Download the Chrome extension ZIP
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="16"
@@ -392,15 +393,21 @@
                 <path d="M7 7h10v10"></path>
                 <path d="M7 17 17 7"></path></svg
             ></a>
-            and run in the project root
-            <pre>
-pnpm install
-pnpm ext:build</pre>
+            and unzip it into a permanent folder.
           </li>
           <li>Open <code>chrome://extensions</code> and enable Developer mode.</li>
-          <li>Click Load unpacked and select <code>apps/extension/.output/chrome-mv3</code></li>
-          <li>Open a site, enable Capx for that site, then choose a recipe to preview.</li>
+          <li>Click Load unpacked and select the extracted folder.</li>
         </ol>
+        <h3>Create recipes with an agent</h3>
+        <p>
+          Requires macOS, Google Chrome, Node.js 22.18+ and Codex CLI or Claude Code. This installs the
+          extension files, skill and MCP. Already have the extension? Copy the command with its ID from the
+          extension guide.
+        </p>
+        <pre>curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
+        <p>Load the printed folder in Chrome, then connect your agent on the target site.</p>
+        <a href="/install.sh">Review script</a> ·
+        <a href="https://github.com/iamwilllee/capx/releases/latest">Release and checksums</a>
       </section>
     </main>
     <footer>

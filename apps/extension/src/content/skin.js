@@ -4,9 +4,7 @@
 // 做法：
 // 1) 取色：按配方 skin.probes 读出「背景 / 正文 / 次要文字 / 边框 / 主题色」的实际颜色。
 // 2) 改写：扫描页面样式表的规则和元素行内样式，凡是用到这些颜色的，生成 !important 覆盖。
-//    背景色按「最外层」与「嵌套」区分：最外层的背景块（主栏、侧栏卡片）变成「卡片」，
-//    可半透明 + 毛玻璃；嵌套的同色背景变透明，避免半透明层层叠加越来越暗。
-// 3) 字体、内容宽度、自定义 CSS 依次追加。全部写在一个 <style> 里，关闭时整体移除，完全还原。
+//    背景色按「最外层」与「嵌套」区分：最外层的背景块（主栏、侧栏卡片）变成「卡片」，嵌套的同色背景变透明。
 
 const STYLE_ID = 'capx-skin-style';
 const SURFACE = 'data-capx-surface';
@@ -29,15 +27,6 @@ function hexRgb(hex) {
 
 function rgba(rgb, a) {
   return a >= 1 ? `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` : `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${+a.toFixed(3)})`;
-}
-
-/** 字体名白名单：字母、数字、空格、中日韩文字、连字符、引号和逗号 */
-function safeFont(f) {
-  return typeof f === 'string' && /^[\w\s,'"\-\u3040-\u30ff\u3400-\u9fff]{1,120}$/.test(f) ? f : null;
-}
-
-function cssEscapeAttr(v) {
-  return v.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
 /** 按配方的取色点读出当前主题各角色的颜色（每个角色可能有多个颜色） */
@@ -211,25 +200,19 @@ export function createSkin() {
     const out = [];
     const bgRgb = hexRgb(t.bg);
     const textRgb = hexRgb(t.text);
-    const bodyBg = t.image
-      ? `background: ${bgRgb ? rgba(bgRgb, 1) : 'transparent'} url("${cssEscapeAttr(t.image)}") center / cover fixed no-repeat !important`
-      : bgRgb ? `background: ${rgba(bgRgb, 1)} !important` : '';
+    const bodyBg = bgRgb ? `background: ${rgba(bgRgb, 1)} !important` : '';
     // :not(#…) 抬高优先级，压过站点写在 body 上的行内背景与样式表规则
     if (bodyBg) out.push(`html:not(#capx-none), body:not(#capx-none) { ${bodyBg} }`);
     if (textRgb) out.push(`body:not(#capx-none) { color: ${rgba(textRgb, 1)} !important }`);
-    // 最外层背景块 = 卡片：用卡片色（缺省时用背景色），可半透明 + 毛玻璃；弹层永远不透明，保证可读
+    // 最外层背景块 = 卡片：用卡片色（缺省时用背景色）；弹层永远不透明，保证可读
     const surf = hexRgb(t.surface || t.bg);
     if (surf) {
-      const alpha = typeof t.surfaceAlpha === 'number' ? Math.max(0.2, Math.min(1, t.surfaceAlpha)) : 1;
-      const blur = typeof t.blur === 'number' ? Math.max(0, Math.min(40, t.blur)) : 0;
       // Capx 自己插入的名单卡片（.capx-r-widget）也按卡片处理
-      out.push(`[${SURFACE}][${SURFACE}], .capx-r-widget.capx-r-widget { background-color: ${rgba(surf, alpha)} !important;${blur && alpha < 1 ? ` backdrop-filter: blur(${blur}px) saturate(1.2) !important; -webkit-backdrop-filter: blur(${blur}px) saturate(1.2) !important;` : ''} }`);
+      out.push(`[${SURFACE}][${SURFACE}], .capx-r-widget.capx-r-widget { background-color: ${rgba(surf, 1)} !important; }`);
       const bd = hexRgb(t.border);
       if (bd) out.push(`.capx-r-widget.capx-r-widget, .capx-r-widget .capx-r-input { border-color: ${rgba(bd, 1)} !important }`);
       out.push(`[${SURFACE}="solid"][${SURFACE}="solid"] { background-color: ${rgba(surf, 1)} !important; backdrop-filter: none !important }`);
     }
-    const font = safeFont(t.font);
-    if (font) out.push(`body, body *:not(svg):not(path):not(g) { font-family: ${font} !important }`);
     if (typeof t.width === 'number' && skin.content) {
       const w = Math.round(Math.max(480, Math.min(1200, t.width)));
       for (const sel of [].concat(skin.content)) out.push(`${sel} { width: ${w}px !important; max-width: ${w}px !important }`);
@@ -250,8 +233,8 @@ export function createSkin() {
     const solidSel = (skin.solid || []).join(', ');
     const keep = new Set();
     for (const n of set) {
-      // Capx 自己的界面（瀑布流、名单卡片）不参与站点的卡片标记
-      if (n.closest('#capx-masonry, .capx-r-widget')) continue;
+      // Capx 自己的界面（名单卡片）不参与站点的卡片标记
+      if (n.closest('.capx-r-widget')) continue;
       let p = n.parentElement;
       let nested = false;
       while (p && p !== document.body) { if (set.has(p)) { nested = true; break; } p = p.parentElement; }
@@ -282,7 +265,7 @@ export function createSkin() {
         styleEl.id = STYLE_ID;
         (document.head || document.documentElement).appendChild(styleEl);
       }
-      styleEl.textContent = [colors.css, baseCss(skin, theme), typeof theme.css === 'string' ? theme.css : ''].join('\n');
+      styleEl.textContent = [colors.css, baseCss(skin, theme)].join('\n');
     } else if (styleEl && styleEl.parentNode && styleEl !== styleEl.parentNode.lastElementChild) {
       // 站点追加了新的 <style>：把我们的移到最后，保证覆盖顺序
       styleEl.parentNode.appendChild(styleEl);

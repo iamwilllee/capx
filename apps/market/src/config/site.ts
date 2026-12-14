@@ -1,5 +1,5 @@
 export const site = {
-  name: 'Capx Market',
+  name: 'Capx',
   description: {
     en: 'Share and install site recipes for the Capx browser extension: hide ads, keep your own lists, focus on what you follow.',
     zh: '为 Capx 浏览器扩展分享和安装站点配方：隐藏广告、保留自己的名单、只看关注的内容。',

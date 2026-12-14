@@ -1,10 +1,10 @@
 {
-  "schema": 2,
+  "schema": 3,
   "base": "x",
   "hosts": ["x.com"],
   "id": "x-free-wide",
   "name": "非会员 · 宽屏阅读",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Capx",
   "hide": ["premium", "creator", "subscribe", "trends", "suggestions", "ads"],
   "layout": { "feedWidth": 760 },
