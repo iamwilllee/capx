@@ -1,3 +1,4 @@
+import { bindInspiration, inspirationCard } from './inspiration.js';
 import { blockPrefix, blockedCreators } from '../lib/galleryBlocks';
 import { webLink } from '../lib/xProfile';
 import { loadStore, stateOf, updateState } from '../lib/recipe';
@@ -24,27 +25,6 @@ function icon(kind) {
   return svg;
 }
 
-// Fetch only visible media. Shared requests also cover cards moving between rails.
-const pending = new Map();
-const media = new WeakMap();
-function loadVisible(entries, observer) {
-  for (const { target, isIntersecting } of entries) {
-    if (!isIntersecting || !target.isConnected) continue;
-    observer.unobserve(target);
-    const image = media.get(target);
-    if (!pending.has(image))
-      pending.set(
-        image,
-        chrome.runtime
-          .sendMessage({ type: 'capx:gallery', image })
-          .catch(() => null)
-          .finally(() => pending.delete(image)),
-      );
-    pending.get(image).then((url) => {
-      if (url && target.isConnected) target.src = url;
-    });
-  }
-}
 function localRows(source, state) {
   switch (source) {
     case 'favorites':
@@ -117,7 +97,7 @@ function setCollapsed(value, persist = false) {
 
 let blocked = new Set();
 let blocksReady;
-let side, sideImages, selected, follows;
+let side, selected, follows;
 let recent = [];
 let showRecent = false;
 
@@ -139,7 +119,6 @@ function selectCreator(key) {
 
 function refreshSide() {
   if (!side) return;
-  sideImages.disconnect();
   const panel = creatorPanels().map(root => panels.get(root)).find(p => p.ready());
   panel?.renderSide();
   updateSelection();
@@ -148,7 +127,6 @@ function refreshSide() {
 export function syncGallerySidebar(h, state, slot) {
   if (!slot) {
     side?.remove();
-    sideImages?.disconnect();
     side = selected = follows = undefined;
     if (!state) {
       recent = [];
@@ -158,7 +136,6 @@ export function syncGallerySidebar(h, state, slot) {
   }
   if (!side) {
     side = h('section', { class: 'capx-r-widget cg-side', 'aria-label': '画廊速览' });
-    sideImages = new IntersectionObserver(loadVisible);
   }
   if (side.parentElement !== slot.parent || side.nextElementSibling !== slot.before)
     slot.parent.insertBefore(side, slot.before);
@@ -218,11 +195,12 @@ function initGalleryControls() {
 }
 
 export function galleryPanel(panel, h, inst, edge) {
-  const images = new IntersectionObserver(loadVisible);
   const { source, title, sort, limit: size, search: searchable } = panel;
   const isList = panel.type === 'list';
   const type = isList ? 'gallery-rank' : 'gallery-discover';
   const isArchive = source === 'creators';
+  const muse = source === 'inspiration' || source === 'rediscover';
+  let hint = '';
   const drawer = isArchive && edge;
   const random = sort === 'random';
   const root = h('section', { class: 'capx-gallery', 'data-gallery': type, 'data-source': source });
@@ -234,7 +212,8 @@ export function galleryPanel(panel, h, inst, edge) {
   const body = h('div', { class: 'cg-body' });
   const arrow = drawer === 'left' ? 'back' : drawer === 'right' ? 'next' : 'fold';
   const fold = button('收起' + title, arrow, () => {
-    if (isArchive) setCollapsed(!collapsed, true);
+    if (inst.compact) updateFold(root.dataset.drawer === 'open');
+    else if (isArchive) setCollapsed(!collapsed, true);
     else updateFold(!body.hidden);
   });
   function updateFold(hidden) {
@@ -249,8 +228,8 @@ export function galleryPanel(panel, h, inst, edge) {
       root.dataset.drawer = hidden ? 'closed' : 'open';
     } else body.hidden = hidden;
     fold.setAttribute('aria-expanded', String(!hidden));
-    const label = (hidden ? '展开' : '收起') + (isArchive ? '全部画廊' : title);
-    fold.title = label + (isArchive ? ' (Alt + Shift + G)' : '');
+    const label = (hidden ? '展开' : '收起') + (isArchive && !inst.compact ? '全部画廊' : title);
+    fold.title = label + (isArchive && !inst.compact ? ' (Alt + Shift + G)' : '');
     fold.setAttribute('aria-label', label);
   }
   const auto = button('自动翻页', 'play', () => {
@@ -266,13 +245,13 @@ export function galleryPanel(panel, h, inst, edge) {
   }
   if (isArchive) {
     initGalleryControls();
-    panels.set(root, { updateFold, updateAuto, render, renderSide, ready: () => rows.length, advance: () => turn(1) });
+    panels.set(root, { updateFold: inst.compact ? hidden => { if (hidden) updateFold(true); } : updateFold, updateAuto, render, renderSide, ready: () => rows.length, advance: () => turn(1) });
     updateAuto();
     root.addEventListener('pointerleave', restartTimer);
     root.addEventListener('click', restartTimer);
     root.addEventListener('focusout', restartTimer);
     // Avoid flashing thumbnails before the saved preference arrives.
-    updateFold(collapsed ?? true);
+    updateFold(inst.compact || (collapsed ?? true));
   } else updateFold(false);
 
   let rows = [],
@@ -341,15 +320,24 @@ export function galleryPanel(panel, h, inst, edge) {
   );
   body.append(status, list);
 
-  function photo(key, cls, placeholder = '', observer = images) {
+  function photo(key, cls, placeholder = '') {
     const box = h('span', { class: cls }, placeholder);
     if (key) {
       const img = h('img', { alt: '', decoding: 'async' });
-      media.set(img, key);
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.remove();
+      img.src = key;
+      img.loading = "lazy";
       box.append(img);
-      observer.observe(img);
     }
     return box;
+  }
+
+  function coverPhoto(person, cls) {
+    if (!person.cover && person.avatar && isArchive) {
+      return photo(person.avatar, cls + ' cg-soft-cover');
+    }
+    return photo(person.cover, cls);
   }
 
   function renderSide() {
@@ -366,7 +354,7 @@ export function galleryPanel(panel, h, inst, edge) {
       const p = people.get(key);
       list.append(h('button', {
         type: 'button', 'aria-pressed': String(selected === key), onclick: () => selectCreator(key),
-      }, photo(p.avatar, 'cg-mini', Array.from(p.name)[0], sideImages),
+      }, photo(p.avatar, 'cg-mini', Array.from(p.name)[0]),
       h('b', {}, p.name), h('small', {}, '@' + p.handle)));
     }
     if (!items.length) list.append(h('p', {}, showRecent ? '点开博主后，会在这里保留最近 8 位。' : '点卡片上的书签，把常看的博主留在这里。'));
@@ -394,22 +382,16 @@ export function galleryPanel(panel, h, inst, edge) {
     }, '画廊拉黑');
     const hideAll = button('收起全部画廊', 'fold', () => setCollapsed(true, true));
     hideAll.className = 'cg-hide-all';
-    const image = (type, key) => {
-      const src = link?.querySelector('.cg-' + type + ' img')?.getAttribute('src');
-      const cls = 'cg-detail-' + type;
-      if (!src) return photo(key, cls, type === 'avatar' ? Array.from(p.name)[0] : '', link ? images : sideImages);
-      return h('span', { class: cls }, h('img', { alt: '', src }));
-    };
     const name = h('strong', {}, p.name);
     if (p.verified) name.append(h('i', { title: '归档时已认证' }, icon('verified')));
     dialog.append(
-      image('cover', p.cover),
+      coverPhoto(p, 'cg-detail-cover'),
       close,
       ...(link ? [hideAll] : []),
       h(
         'div',
         { class: 'cg-detail-body' },
-        image('avatar', p.avatar),
+        photo(p.avatar, 'cg-detail-avatar', Array.from(p.name)[0]),
         name,
         p.protected ? h('small', {}, '归档时为受保护账号') : null,
         h('div', { class: 'cg-detail-handle' }, '@' + p.handle),
@@ -453,7 +435,7 @@ export function galleryPanel(panel, h, inst, edge) {
         ...(isArchive ? { 'aria-haspopup': 'dialog' } : { target: '_blank' }),
         rel: 'noopener noreferrer',
       },
-      isList ? null : photo(p.cover, 'cg-cover'),
+      isList ? null : coverPhoto(p, 'cg-cover'),
       h(
         'span',
         { class: 'cg-identity' },
@@ -464,6 +446,7 @@ export function galleryPanel(panel, h, inst, edge) {
       ),
       bio,
     );
+    if (muse) return inspirationCard(h, root, p, link, () => { status.textContent = '保存失败，请重试'; });
     if (!isArchive) return h('div', { class: 'cg-entry' }, link);
     link.dataset.creator = key;
     if (side) {
@@ -523,12 +506,17 @@ export function galleryPanel(panel, h, inst, edge) {
     page = (page + step + pages) % pages;
     render();
   }
+  function shuffle() {
+    for (let i = rows.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+    }
+  }
   function render() {
     const pool = filtered();
     page = Math.min(page, Math.max(0, Math.ceil(pool.length / size) - 1));
     previous.hidden = next.hidden = pool.length <= size;
-    status.textContent = pool.length ? '' : rows.length ? '没有匹配结果' : '暂无内容，请在 Capx 中添加数据';
-    images.disconnect();
+    status.textContent = pool.length ? hint : rows.length ? '没有匹配结果' : muse ? hint + ' · 暂无内容' : '暂无内容，请在 Capx 中添加数据';
     list.replaceChildren(...pool.slice(page * size, page * size + size).map(creator));
   }
   async function load() {
@@ -538,7 +526,7 @@ export function galleryPanel(panel, h, inst, edge) {
         .catch(() => [null]);
       if (!root.isConnected) return;
       if (!data?.rows?.length) {
-        status.replaceChildren(h('button', { onclick: load }, '重新读取'));
+        status.replaceChildren('在「切换配方 → 本机内容」导入名单后，',h('button', { onclick: load }, '重新读取'));
         return;
       }
       rows = data.rows;
@@ -546,15 +534,20 @@ export function galleryPanel(panel, h, inst, edge) {
     if (sort === 'alphabetical') rows.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === 'followers') rows.sort((a, b) => b.followers - a.followers);
     if (random) {
-      for (let i = rows.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [rows[i], rows[j]] = [rows[j], rows[i]];
-      }
+      shuffle();
       if (!isList) rows.sort((a, b) => Number(!!b.cover) - Number(!!a.cover));
     }
     render();
     if (isArchive) { refreshSide(); restartTimer(); }
   }
-  void load();
+  if (muse) {
+    bindInspiration(root, source, (items, message) => {
+      hint = message;
+      rows = items.slice();
+      if (sort === 'alphabetical') rows.sort((a,b) => a.name.localeCompare(b.name));
+      if (random) shuffle();
+      render();
+    });
+  } else void load();
   return root;
 }

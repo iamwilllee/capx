@@ -1,7 +1,7 @@
 [
   ["x-reader", "默认进入关注流，收起推广与推荐。可隐藏转帖、标记阅读位置。", "X Quiet", "Open Following, reduce clutter, hide reposts and mark your place.", "#157764"],
-  ["x-gallery", "默认打开「为你推荐」。两侧各展示五张博主卡片，来自外部公开归档。", "X Muse", "Open For you with two searchable galleries of five creators each from a public archive.", "#914c73"],
-  ["github-focus", "给长文档加上目录，放宽行距并调整代码块。", "Document reader", "Add an outline, increase line spacing and restyle code blocks.", "#695394"],
-  ["youtube-focus", "收起评论区和侧栏，专注观看视频。", "Focus mode", "Hide comments and the sidebar to focus on the video.", "#ae4146"],
-  ["reddit-focus", "隐藏侧栏，缩小帖子间距，快速浏览讨论。", "Compact discussions", "Remove the sidebar and bring posts closer together.", "#ad5624"]
+  ["x-gallery", "默认打开「为你推荐」。左侧收藏帖子和博主，右侧回顾收藏或浏览当前信息流图片。", "X Muse", "Open For you, save posts and creators locally, and rediscover saved cards or photos from your feed.", "#914c73"],
+  ["x-pulse", "刷「为你推荐」时，点「任务与对话」查看本机 Codex 状态、读回复或继续聊天。需 Capx 3.12+ 和本机服务。", "X Pulse", "Open Tasks and chats on For you to check local Codex tasks and continue a conversation. Requires Capx 3.12+ and the local helper.", "#ae275d"],
+  ["github-pilot", "文档目录与阅读排版，关联本机项目，分析 README、Issue、PR 说明及 Actions 日志。", "GitHub Pilot", "Read with an outline, link a local project and analyze repository content, issues, PR descriptions and logs.", "#237c57"],
+  ["youtube-focus", "收起推荐和评论，引用当前时间、简介或已展开的字幕，让 Codex 生成学习笔记、总结或翻译。", "Study desk", "Hide distractions and draft notes, summaries or translations from the timestamp, description and visible transcript with Codex.", "#ae4146"]
 ]

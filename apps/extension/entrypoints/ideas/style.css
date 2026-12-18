@@ -1,0 +1,355 @@
+:root {
+  color-scheme: light dark;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  --line: #8899a630;
+  --soft: #8899a615;
+  --accent: light-dark(#9d174d, #ffa2ce);
+  --muted: light-dark(#52626f, #a8b4bf);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+p,
+h1,
+blockquote {
+  margin: 0;
+}
+body {
+  font: inherit;
+  color: CanvasText;
+  background: Canvas;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: auto;
+  max-width: 760px;
+}
+.standalone #root {
+  padding: clamp(0px, 3vw, 36px);
+}
+.standalone h1 {
+  font-size: 26px;
+}
+header,
+footer {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+footer {
+  border-top: 1px solid var(--line);
+}
+h1 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+small,
+p,
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+svg {
+  height: 16px;
+  width: 16px;
+  flex: none;
+}
+a {
+  text-decoration: none;
+  color: var(--accent);
+}
+a:hover {
+  text-decoration: underline;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  padding: 6px 9px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 550;
+}
+button:hover {
+  background: #8899a62e;
+}
+button:disabled {
+  opacity: 0.55;
+}
+.row,
+nav,
+label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.row > :first-child {
+  margin-right: auto;
+}
+.meta strong {
+  margin-right: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.meta .pick {
+  padding: 0;
+  margin: 0;
+  border-radius: 5px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.meta svg {
+  color: var(--accent);
+}
+nav {
+  gap: 3px;
+}
+nav button {
+  border: 0;
+  background: none;
+  flex: 1;
+  white-space: nowrap;
+  padding: 6px 2px;
+}
+button[aria-pressed='true'],
+.tag {
+  color: var(--accent);
+  background: #f44d9a1f;
+}
+.primary {
+  background: CanvasText;
+  color: Canvas;
+  padding: 8px 13px;
+}
+.primary:hover {
+  background: var(--accent);
+}
+.query,
+input:not([type='checkbox']),
+textarea {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 10px;
+  width: 100%;
+  background: var(--soft);
+}
+.query {
+  margin: 12px 0 8px;
+}
+.query input[type='search'] {
+  padding: 0;
+  border: none;
+  background: none;
+  outline: none;
+  min-width: 0;
+}
+.query:focus-within {
+  outline: 2px solid var(--accent);
+}
+main {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+article,
+section,
+form {
+  padding: 15px;
+  border-bottom: 1px solid var(--line);
+}
+section,
+form,
+.empty {
+  display: grid;
+  gap: 10px;
+}
+.empty {
+  justify-items: center;
+  text-align: center;
+  padding: 36px 16px;
+}
+.empty svg {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.card {
+  display: flow-root;
+  margin: 10px 0;
+  color: inherit;
+}
+.card span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.standalone .card span {
+  -webkit-line-clamp: 8;
+}
+.card img {
+  float: right;
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-left: 10px;
+}
+blockquote {
+  white-space: pre-wrap;
+  border-left: 3px solid #f472b6;
+  padding: 6px 10px;
+  background: var(--soft);
+  margin-bottom: 10px;
+}
+.tag {
+  padding: 2px 6px;
+  margin: 0 6px 9px 0;
+  border: 0;
+  word-break: break-all;
+}
+.notice {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  background: Canvas;
+  color: var(--accent);
+  padding: 10px;
+}
+dialog {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  width: min(420px, 95%);
+  overflow-wrap: anywhere;
+  max-height: 96dvh;
+}
+dialog::backdrop {
+  background: #1117;
+}
+textarea {
+  resize: vertical;
+}
+
+.component-import {
+  margin-top: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.component-import input {
+  width: auto;
+  max-width: 100%;
+}
+.component-preview {
+  background: var(--soft);
+}
+.component-preview pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.component-preview summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.component-body {
+  display: grid;
+  gap: 8px;
+}
+.component-body.gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+}
+.component-card {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.component-card :is(strong, p) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.component-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.component-tools span {
+  margin-right: auto;
+}
+.component-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.component-tools :is(button, a) {
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.component-tools a:not([href]) {
+  opacity: 0.55;
+}
+
+.embedded .component-body.gallery {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: min(90%, 285px);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.embedded .gallery .component-card {
+  scroll-snap-align: start;
+}
+
+.component-import input::file-selector-button {
+  padding: 5px 10px;
+  margin-right: 10px;
+  font: inherit;
+  background: Canvas;
+  color: CanvasText;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.component-import input::file-selector-button:hover {
+  color: var(--accent);
+}
+.component-market .row > :first-child {
+  min-width: 0;
+}
+.component-market .row button {
+  flex: none;
+  white-space: nowrap;
+}
+.component-market .row span small {
+  display: block;
+}

@@ -1,0 +1,37 @@
+/* Aster Catalog palette. Flatpack v0.2.1 (cb759f3), scoped to extension pages. */
+@import './flatpack.css';
+
+[data-fp-theme='catalog'] {
+  --fp-bg: #ffffff;
+  --fp-surface: #f5f5f5;
+  --fp-line: #e3e3e3;
+  --fp-line-strong: #c4c4c4;
+  --fp-muted: #626262;
+  --fp-ink: #111111;
+  --fp-accent: #111111;
+  --fp-on-accent: #ffffff;
+  --fp-danger: #ad2828;
+  --fp-success: #2e7d32;
+  --fp-scrim: rgba(0, 0, 0, 0.4);
+  --fp-radius-surface: 4px;
+  --fp-sans: Arial, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --fp-reveal-duration: 480ms;
+  --fp-reveal-step: 50ms;
+  --fp-reveal-distance: 10px;
+  --fp-reveal-duration-sm: 400ms;
+  --fp-reveal-distance-sm: 6px;
+}
+[data-theme='dark'] [data-fp-theme='catalog'],
+[data-theme='dark'][data-fp-theme='catalog'] {
+  --fp-bg: #121212;
+  --fp-surface: #242424;
+  --fp-line: #383838;
+  --fp-line-strong: #5a5a5a;
+  --fp-muted: #b3b3b3;
+  --fp-ink: #f5f5f5;
+  --fp-accent: #f5f5f5;
+  --fp-on-accent: #121212;
+  --fp-danger: #ff9b9b;
+  --fp-success: #66bb6a;
+  --fp-scrim: rgba(0, 0, 0, 0.7);
+}

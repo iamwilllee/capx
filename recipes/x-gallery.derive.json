@@ -2,24 +2,24 @@
   "extends": "x-reader",
   "id": "x-gallery-duo",
   "name": "X Muse",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Capx",
   "timeline": "for-you",
   "widgets": [
     {
       "type": "gallery",
-      "source": "creators",
+      "source": "inspiration",
       "position": "left",
-      "title": "人气博主",
+      "title": "灵感收藏",
       "limit": 5,
-      "sort": "followers",
+      "sort": "default",
       "search": true
     },
     {
       "type": "gallery",
-      "source": "creators",
+      "source": "rediscover",
       "position": "right",
-      "title": "随机发现",
+      "title": "随机回顾",
       "limit": 5,
       "sort": "random",
       "search": true

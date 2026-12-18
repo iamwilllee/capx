@@ -5,7 +5,7 @@ export const widgets = ['favorites', 'quick-links', 'topics'] as const;
 const positions = ['sidebar', 'left', 'right'] as const;
 
 export const views = ['list', 'gallery'] as const;
-export const sources = ['creators', 'favorites', 'topics', 'quick-links', 'collection'] as const;
+export const sources = ['inspiration', 'rediscover', 'creators', 'favorites', 'topics', 'quick-links', 'collection'] as const;
 export const orders = ['default', 'alphabetical', 'random', 'followers'] as const;
 type WidgetPosition = (typeof positions)[number];
 export type Panel = {
@@ -17,7 +17,21 @@ export type Panel = {
   sort: (typeof orders)[number];
   search?: boolean;
 };
-export type Widget = Panel | { type: (typeof widgets)[number]; position: WidgetPosition };
+// Pulse requests an extension UI entry, rendered in an extension frame without granting page access.
+export const shortcuts = ['analyze','summary','translate','study'] as const;
+export type Shortcut = (typeof shortcuts)[number];
+export type PulseWidget = {
+  type: 'pulse';
+  position: 'right';
+  context?: boolean;
+  project?: boolean;
+  actions?: Shortcut[];
+};
+export type Widget = Panel | PulseWidget | { type: (typeof widgets)[number]; position: WidgetPosition };
+
+export function hasPulse(preset?: Preset | null) {
+  return preset?.widgets?.some(w => w.type === 'pulse') ?? false;
+}
 
 export function widgetSource(widget: Widget) {
   return 'source' in widget ? widget.source : widget.type;
@@ -133,6 +147,7 @@ type ElementRule = {
 };
 
 export interface Preset {
+  components?: string[];
   reading?: boolean;
   timeline?: 'following' | 'for-you';
   elements?: ElementRule[];
@@ -191,6 +206,7 @@ export function parsePreset(raw: unknown): Preset {
   fields(
     raw,
     [
+      'components',
       'reading',
       'timeline',
       'schema',
@@ -215,6 +231,10 @@ export function parsePreset(raw: unknown): Preset {
   if (raw.schema !== 3) throw Error('仅支持 Capx v3 配方');
   if (web ? raw.hosts[0] === 'x.com' : raw.base !== 'x' || raw.hosts[0] !== 'x.com')
     throw Error('x.com 使用 base x，其他域名使用 base web');
+  if ('components' in raw && (!Array.isArray(raw.components) || raw.components.length > 6 ||
+      new Set(raw.components).size !== raw.components.length ||
+      raw.components.some(id => typeof id !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(id))))
+    throw Error('components 最多引用 6 个不同的组件 ID');
   if ('reading' in raw && (web || typeof raw.reading !== 'boolean'))
     throw Error('reading 只支持 X，须为布尔值');
   if ('timeline' in raw && (!raw.reading || (raw.timeline !== 'following' && raw.timeline !== 'for-you')))
@@ -271,7 +291,7 @@ export function parsePreset(raw: unknown): Preset {
     }
   }
   if (!Array.isArray(raw.widgets)) throw Error('widgets 需要数组');
-  if (web && raw.widgets.length) throw Error('通用网页不支持 X 组件，widgets 请传 []');
+  if (web && raw.widgets.some(w => w?.type !== 'pulse')) throw Error('通用网页侧栏仅支持 Pulse');
   if (raw.widgets.length > 6) throw Error('最多支持 6 个组件');
   const seen = new Set();
   for (const item of raw.widgets) {
@@ -292,6 +312,19 @@ export function parsePreset(raw: unknown): Preset {
       if ('search' in item && typeof item.search !== 'boolean') throw Error('search 须为布尔值');
       continue;
     }
+    if (item?.type === 'pulse') {
+      fields(item, ['type','position','context','project','actions'], 'Pulse');
+      for (const key of ['context','project']) {
+        if (key in item && typeof item[key] !== 'boolean') throw Error('Pulse 开关须为布尔值');
+      }
+      const list = item.actions;
+      if (list !== undefined && (!Array.isArray(list) || list.length > shortcuts.length ||
+          new Set(list).size !== list.length || list.some(k => !shortcuts.includes(k))))
+        throw Error('请选择不重复的内置快捷指令');
+      if (item.position !== 'right' || seen.has('pulse')) throw Error('Agent 工作台只可添加一次，位于页面右侧');
+      seen.add('pulse');
+      continue;
+    }
     fields(item, ['type', 'position'], 'widget');
     if (!widgets.some((k) => k === item.type) || seen.has(item.type))
       throw Error('组件重复或未知，可选 ' + widgets.join(', '));
@@ -304,13 +337,14 @@ export function parsePreset(raw: unknown): Preset {
 // Resolve a single local parent. Installers only receive the validated, standalone result.
 export function derivePreset(parent: Preset, changes: unknown): Preset {
   const { author: _author, ...base } = parsePreset(parent);
-  fields(changes, ['extends', 'id', 'name', 'version', 'author', 'reading', 'timeline', 'layout', 'theme',
+  fields(changes, ['extends', 'id', 'name', 'version', 'author', 'components', 'reading', 'timeline', 'layout', 'theme',
     'styles', 'hide', 'widgets', 'elements'], '派生配方');
   const { extends: parentId, ...patch } = changes;
   if (parentId !== base.id) throw Error('extends 必须匹配父配方 ID');
   if (!patch.id || patch.id === base.id || !patch.name || !patch.version)
     throw Error('请指定不同的配方 ID、名称和版本');
   const result: Record<string, unknown> = { ...base, ...patch };
+  if (patch.reading === false && !('timeline' in patch)) delete result.timeline;
   // Lists replace the parent list. Styles merge by region and property.
   for (const key of ['theme', 'layout', 'styles'] as const) {
     if (!(key in patch)) continue;

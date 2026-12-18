@@ -202,3 +202,4 @@ export function isLocal(id: string): boolean {
 }
 export * from './preset.ts';
 export * from './market.ts';
+export * from './component.ts';

@@ -1,0 +1,10 @@
+{
+  "extends": "x-reader",
+  "id": "x-pulse",
+  "name": "X Pulse",
+  "version": "1.0.0",
+  "author": "Capx",
+  "widgets": [{ "type": "pulse", "position": "right" }],
+  "timeline": "for-you",
+  "layout": { "feedWidth": 620 }
+}

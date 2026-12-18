@@ -5,8 +5,8 @@
     "www.youtube.com"
   ],
   "id": "youtube-focus",
-  "name": "YouTube · 专注观看",
-  "version": "1.0.0",
+  "name": "YouTube · 学习工作台",
+  "version": "1.1.0",
   "author": "Capx",
   "hide": [
     "sidebar",
@@ -25,5 +25,17 @@
       "lineHeight": 140
     }
   },
-  "widgets": []
+  "widgets": [
+    {
+      "type": "pulse",
+      "position": "right",
+      "project": false,
+      "context": true,
+      "actions": [
+        "study",
+        "summary",
+        "translate"
+      ]
+    }
+  ]
 }

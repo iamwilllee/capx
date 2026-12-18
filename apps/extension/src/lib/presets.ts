@@ -12,7 +12,7 @@ export function parseForHost(raw: unknown, host: string) {
 export const PREVIEW_PORT = 'capx:preview';
 type Snapshot = { items: Preset[]; active: string | null };
 export type Revision = { preset: Preset; at: number };
-export type Library = Snapshot & { revisions?: Revision[]; history?: Snapshot[] };
+export type Library = Snapshot & { revisions?: Revision[]; history?: Snapshot[]; future?: Snapshot[] };
 export const emptyLibrary: Library = { items: [], active: null };
 
 export function selected(library: Library) {
@@ -22,10 +22,18 @@ export function selected(library: Library) {
 export async function readLibrary(host: string): Promise<Library> {
   const key = libraryKey(host);
   const data = await chrome.storage.local.get(key);
-  return (data[key] as Library | undefined) ?? emptyLibrary;
+  const library = (data[key] as Library | undefined) ?? emptyLibrary;
+  // Pre-component local builds stored X Pulse with an empty widget list.
+  if (host === 'x.com') {
+    for (const item of library.items) {
+      if (item.id === 'x-pulse' && item.version === '1.0.0' && item.widgets?.length === 0)
+        item.widgets = [{type: 'pulse', position: 'right'}];
+    }
+  }
+  return library;
 }
 
-export type Change = { install: Preset } | { remove: string } | { activate: string | null } | 'undo';
+export type Change = { install: Preset } | { remove: string } | { activate: string | null } | 'undo' | 'redo';
 
 // Keep per-recipe revisions outside the ten site undo snapshots.
 export function samePreset(a: Preset, b: Preset) {
@@ -79,7 +87,7 @@ export function changeLibrary(current: Library, action: Change): Library {
     ];
   }
   // Release history once removal is no longer undoable.
-  const retained = [next, ...(next.history ?? [])].flatMap(s => s?.items.map(p => p.id) ?? []);
+  const retained = [next, ...(next.history ?? []), ...(next.future ?? [])].flatMap(s => s?.items.map(p => p.id) ?? []);
   return { ...next, revisions: revisions.filter(r => retained.includes(r.preset.id)) };
 }
 
@@ -88,7 +96,12 @@ function transition(current: Library, action: Change): Library {
   const older = current.history ?? [];
   if (action === 'undo') {
     if (!older[0]) return current;
-    return { ...older[0], history: older.slice(1) };
+    return { ...older[0], history: older.slice(1), future: [previous,...(current.future??[])].slice(0,10) };
+  }
+  if (action==='redo') {
+    const [restored,...future]=current.future??[];
+    if (!restored) return current;
+    return {...restored, history:[previous,...older].slice(0,10),future};
   }
   const history = [previous, ...older].slice(0, 10);
   if ('install' in action) {
@@ -137,7 +150,7 @@ export function discardDraft(host: string, expected: Revision) {
 
 export function changePreset(action: Change, host: string) {
   return navigator.locks.request(libraryKey(host), async () => {
-    const install = action !== 'undo' && 'install' in action ? parseForHost(action.install, host) : null;
+    const install = typeof action !== 'string' && 'install' in action ? parseForHost(action.install, host) : null;
     const next = changeLibrary(await readLibrary(host), action);
     const updates: Record<string, unknown> = { [libraryKey(host)]: next };
     const draft = install && await readDraft(host);

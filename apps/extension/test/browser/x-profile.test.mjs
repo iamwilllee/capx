@@ -57,6 +57,7 @@ try {
       window.chrome = window.browser = {
         runtime: {
           id: 'test',
+          getURL: ()=>'about:blank',
           onConnect: {
             addListener: (fn) => {
               accept = fn;
@@ -155,7 +156,7 @@ try {
   await ui.addScriptTag({ type: 'module', url: 'https://x.com/' + html.match(/chunks\/[^"]+js/)[0] });
   const click = (text) => ui.getByText(text, { exact: true }).first().click();
   assert(!/手动工具|规则管理|管理组件数据/.test(await ui.locator('#root').innerText()));
-  for (const name of ['X Quiet', 'X Muse']) {
+  for (const name of ['X Quiet', 'X Muse', 'X Pulse']) {
     const muse = name === 'X Muse';
     await click('本站推荐配方');
     await ui.getByText(name, { exact: true }).waitFor();
@@ -214,7 +215,15 @@ try {
     widgets: [{ type: 'quick-links', position: 'left' }, { type: 'favorites', position: 'right' }],
   };
   const compact = { ...quiet, id: 'test-compact', name: '导航测试', hide: ['subscribe', 'ads'], layout: { feedWidth: 680 } };
+  const history = async () => {
+    await ui.getByLabel('设置',{exact:true}).click();
+    await click('回滚上次操作');
+    await ui.getByText('已回滚上次操作',{exact:true}).waitFor();
+    await ui.getByLabel('返回本站').click();
+    await click('切换配方');
+  };
   const loadFile = async (preset) => {
+    await ui.getByLabel('导入配方',{exact:true}).click();
     await ui.locator('.file-link input[type=file]').setInputFiles({
       name: preset.id + '.capx.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(preset)),
     });
@@ -246,13 +255,57 @@ try {
   await click('切换配方');
   await loadFile(wide);
   await click('安装并启用');
-  await ui.getByText('回滚上次操作').waitFor();
+  await ui.getByLabel(wide.name+' 的操作').click();
   await width(760);
   await click('基于当前配方改造');
   await ui.getByLabel('新配方名称').fill('我的阅读版');
   await ui.getByLabel('内容宽度 (px)').fill('720');
   await ui.getByLabel('正文字号 (px)').fill('19');
-  await ui.getByLabel('移除附加组件').check();
+  const editor = ui.locator('.widget-editor');
+  await editor.getByText('左博主画廊 · 右 Pulse').click();
+  await editor.getByText('撤销',{exact:true}).click();
+  await editor.getByLabel('移除常看博主').waitFor();
+  await editor.getByText('左博主画廊 · 右 Pulse').click();
+  assert.equal(await editor.getByRole('combobox',{name:'右侧添加组件'}).count(),0);
+  for (const name of ['引用页面内容','关联本机项目','翻译'])
+    await editor.getByRole('checkbox',{name,exact:true}).click();
+  await ui.getByRole('combobox',{name:'阅读工具'}).click();
+  await ui.getByRole('option',{name:'为你推荐'}).click();
+  await ui.getByRole('combobox',{name:'主内容组件'}).click();
+  await ui.getByRole('option',{name:'本地时间'}).click();
+  await ui.getByRole('switch',{name:'实时预览'}).click();
+  await width(720);
+  await page.locator('[data-testid="primaryColumn"] > [data-capx-inline="clock"]').waitFor();
+  const entry=page.getByText('任务与对话',{exact:true});
+  await entry.waitFor();
+  if(await entry.getAttribute('aria-expanded')!=='true') await entry.click();
+  await page.locator('.capx-pulse-panel[data-capx-preview]').waitFor();
+  assert(!page.frames().some(f=>f.url().includes('pulse.html')));
+  await ui.getByRole('combobox',{name:'左侧添加组件'}).click();
+  await ui.getByRole('option',{name:'灵感收藏'}).click();
+  await editor.getByLabel('上移灵感收藏').click();
+  await editor.getByLabel('移除灵感收藏').click();
+  await editor.getByText('博主画廊 · 5 项').click();
+  await editor.getByLabel('标题').fill('测试画廊');
+  await page.getByText('测试画廊',{exact:true}).first().waitFor();
+  await ui.getByRole('switch',{name:'实时预览'}).click();
+  await width(760);
+  assert(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  const searchBox = editor.getByRole('checkbox', { name:'显示搜索' }).first();
+  const checked = await searchBox.isChecked();
+  assert.equal(await searchBox.locator('[data-slot="checkbox-box"]').evaluate(el=>getComputedStyle(el).borderRadius),'0px');
+  await searchBox.press('Space');
+  assert.equal(await searchBox.isChecked(),!checked);
+  await searchBox.press('Space');
+  assert.equal(await searchBox.isChecked(),checked);
+  if (process.env.CAPX_EDITOR) {
+    await searchBox.blur();
+    await ui.locator('.toast').waitFor({state:'hidden'});
+    await editor.locator('.widget-block').filter({hasText:'测试画廊'}).first().screenshot({path:process.env.CAPX_EDITOR});
+    await ui.locator('.fork-preset').evaluate(el=>el.scrollIntoView({block:'start'}));
+    await page.locator('iframe[name="popup"]').screenshot({path:process.env.CAPX_EDITOR+'.panel.png'});
+  }
+  assert.equal(await page.locator('[data-capx-preview]').count(),0);
   await click('生成新配方');
   await click('预览效果');
   await width(720);
@@ -263,15 +316,20 @@ try {
   assert.equal(forked.items.find(p=>p.id === wide.id).layout.feedWidth, 760);
   const child = forked.items.find(p=>p.id === forked.active);
   assert.equal(child.styles.postText.fontSize, 19);
-  assert.equal(child.widgets.length, 0);
+  assert.equal(child.timeline,'for-you');
+  assert.deepEqual(child.widgets[1],{type:'pulse',position:'right',context:true,project:true,actions:['translate']});
+  assert.equal(child.elements[0].insert.type,'clock');
+  assert.deepEqual(child.widgets.map(w=>[w.position,w.source??w.type]),[['left','creators'],['right','pulse']]);
+  assert.deepEqual(forked.items.find(p=>p.id===wide.id).widgets,wide.widgets);
   assert.equal(child.author, undefined);
-  await click('回滚上次操作');
+  await history();
   await width(760);
   console.log('PASS fork preview, independent install, original unchanged and rollback');
   await loadFile(compact);
   await width(680);
   assert(await page.locator('header nav a').first().isVisible());
   await click('安装并启用');
+  await ui.getByLabel(compact.name+' 的操作').click();
   await ui.getByText(compact.id, { exact: false }).waitFor();
   const [download] = await Promise.all([page.waitForEvent('download'), click('导出')]);
   assert.equal(download.suggestedFilename(), compact.id + '.capx.json');
@@ -279,10 +337,11 @@ try {
     JSON.parse(readFileSync(await download.path())),
     compact,
   );
-  await click('启用');
+  await click(wide.name);
   await width(760);
-  await click('回滚上次操作');
+  await history();
   await width(680);
+  await ui.getByLabel(compact.name+' 的操作').click();
   await click('停用');
   await page.waitForSelector('html[data-capx-x-hide="subscribe"]');
   const saved = await page.evaluate(() => window.inspectStore());
@@ -314,7 +373,10 @@ try {
   const activate = name => page.evaluate(async p => chrome.storage.local.set({
     'capxPresetsV3:x.com': {items: p ? [p] : [], active: p?.id ?? null}
   }),name ? JSON.parse(readFileSync(new URL('../../../../skills/capx/assets/' + name + '.capx.json', import.meta.url))) : null);
+  await activate('x-pulse');
+  await page.getByText('任务与对话',{exact:true}).waitFor();
   await activate('x-reader');
+  await page.getByText('任务与对话',{exact:true}).waitFor({state:'detached'});
   await page.getByText('隐藏转帖',{exact:true}).click();
   await page.locator('#repost').waitFor({state:'hidden'});
   assert(await page.locator('#pinned').isVisible());
@@ -324,6 +386,23 @@ try {
   await activate('x-gallery');
   await page.locator('.capx-gallery').first().waitFor({state:'attached'});
   assert.equal(await page.locator('.capx-gallery').count(),2);
+  const pins = page.locator('#pinned .capx-post-pin');
+  await pins.click();
+  const savedRail = page.locator('[data-source=inspiration]');
+  await savedRail.getByLabel('取消收藏灵感').click();
+  await pins.click();
+  await activate(null);
+  await pins.waitFor({state:'detached'});
+  await activate('x-gallery');
+  await savedRail.getByLabel('取消收藏灵感').waitFor();
+  await page.setViewportSize({width:1920,height:1049});
+  await savedRail.getByLabel('取消收藏灵感').waitFor();
+  await savedRail.locator('a').first().click();
+  await page.getByLabel('收藏博主',{exact:true}).click();
+  await page.getByLabel('关闭速览').click();
+  await savedRail.getByText('@ana',{exact:true}).first().waitFor();
+  assert(!JSON.stringify(await page.evaluate(()=>window.inspectStore()['capxPresetsV3:x.com'])).includes('Reading test'));
+  console.log('PASS local Muse saves, removal, preview, creator, remount and export isolation');
   assert.deepEqual(await page.evaluate(()=>window.tabChoices), ['Following','For you']);
   await page.getByRole('tab', {name:'Following'}).click();
   await page.evaluate(()=>document.querySelector('[role=tablist]').append(' '));

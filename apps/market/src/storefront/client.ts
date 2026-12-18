@@ -23,7 +23,12 @@ function refresh() {
       ![card.textContent, card.dataset.host, card.dataset.id].join(' ').toLowerCase().includes(q)
     if (!card.hidden) count++
   }
-  document.querySelector('#count')!.textContent = count + t(' 款配方', ' recipes')
+  const counter = document.querySelector('#count')!
+  counter.textContent =
+    count +
+    (counter.hasAttribute('data-components')
+      ? t(' 款组件', ' components')
+      : t(' 款配方', ' recipes'))
   document.querySelector<HTMLElement>('#empty')!.hidden = count > 0
 }
 search?.addEventListener('input', refresh)
@@ -158,5 +163,42 @@ if (form) {
         return
     }
     location.assign(url.href)
+  }
+}
+
+// Samples never use the visitor's extension storage or contact an agent.
+for (const row of document.querySelectorAll<HTMLElement>('.component-row')) {
+  const status = document.querySelector<HTMLElement>('#sample-status')
+  if (!status) continue
+  const form = row.querySelector<HTMLFormElement>('form')
+  const input = form?.querySelector('textarea')
+  const edit = row.querySelector<HTMLButtonElement>('[data-demo=edit]')
+  if (edit && form && input) {
+    edit.onclick = () => {
+      form.hidden = !form.hidden
+      edit.ariaPressed = String(!form.hidden)
+      if (!form.hidden) input.focus()
+    }
+    form.onsubmit = (event) => {
+      event.preventDefault()
+      row.querySelector('[data-note]')!.textContent = input.value
+      form.hidden = true
+      edit.ariaPressed = 'false'
+      edit.focus()
+      status.textContent = t('已更新示例笔记，刷新后重置。', 'Sample note updated until reload.')
+    }
+  }
+  for (const button of row.querySelectorAll<HTMLButtonElement>(
+    '[data-demo]:not([data-demo=edit])',
+  )) {
+    button.onclick = () => {
+      const on = button.ariaPressed !== 'true'
+      button.ariaPressed = String(on)
+      status.textContent = !on
+        ? t('已取消示例操作。', 'Sample action cancelled.')
+        : button.dataset.demo === 'save'
+          ? t('已模拟收录，未写入灵感库。', 'Sample saved on this page only.')
+          : t('已选中示例，未发送给 Pulse。', 'Sample selected. Nothing was sent to Pulse.')
+    }
   }
 }

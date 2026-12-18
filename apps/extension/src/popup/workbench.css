@@ -1,0 +1,285 @@
+/* Legacy workbench widgets inherit Catalog, including the system dark palette. */
+:root[data-fp-theme='catalog'] {
+  --capx-bg: var(--fp-bg);
+  --capx-surface: var(--fp-bg);
+  --capx-surface-2: var(--fp-surface);
+  --capx-text: var(--fp-ink);
+  --capx-text-2: var(--fp-muted);
+  --capx-text-3: var(--fp-muted);
+  --capx-line: var(--fp-line);
+  --capx-line-strong: var(--fp-line-strong);
+  --capx-accent: var(--fp-accent);
+  --capx-accent-ink: var(--fp-on-accent);
+  --capx-accent-soft: var(--fp-surface);
+  --capx-accent-line: var(--fp-line-strong);
+  --capx-font: var(--fp-sans);
+  --capx-warn: var(--fp-danger);
+  --capx-shadow-1: var(--fp-shadow-pop);
+  --capx-shadow-2: var(--fp-shadow-pop);
+  --capx-r-xs: var(--fp-radius-surface);
+  --capx-r-sm: var(--fp-radius-surface);
+  --capx-r-md: var(--fp-radius-surface);
+  --capx-r-lg: var(--fp-radius-surface);
+}
+[data-slot='dialog-content'] {
+  width: min(340px, calc(100vw - 32px));
+  padding: 20px;
+}
+[data-slot='dialog-title'] {
+  font-size: 17px;
+}
+[data-slot='dialog-description'] {
+  font-size: 14px;
+}
+[data-slot='dropdown-content'] {
+  width: min(226px, 85vw);
+  padding: 6px;
+  background: var(--capx-surface);
+}
+[data-slot='dropdown-item'] {
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: var(--fp-radius-surface);
+}
+.menu-meta {
+  font-size: 12px;
+  color: var(--capx-text-2);
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.library-heading,
+.library-row,
+.library-select,
+.library-links [data-slot='button'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.library-heading {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.library-heading h2,
+.data-tools h2 {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--capx-text);
+}
+.library-row {
+  padding: 4px 8px 4px 0;
+  border-radius: var(--fp-radius-surface);
+  margin: 3px 0;
+  gap: 2px;
+}
+.library-row[data-selected='true'] {
+  background: var(--capx-accent-soft);
+}
+.library-row[data-selected='false']:hover {
+  background: var(--capx-surface-2);
+}
+.library-select {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  border-radius: var(--fp-radius-surface);
+  padding: 10px 0 10px 12px;
+  background: none;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.library-select[data-disabled='true'] {
+  opacity: 0.65;
+  cursor: default;
+}
+.library-select strong,
+.library-select small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.library-select strong {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.library-select small {
+  font-size: 12px;
+  color: var(--capx-text-2);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.recipe-options {
+  gap: 0;
+}
+.library-select [role='radio'] {
+  flex: none;
+}
+.library-select:has(:focus-visible) {
+  outline: 2px solid var(--fp-accent);
+  outline-offset: -2px;
+}
+.library-select [data-slot='radio-label'] {
+  min-width: 0;
+}
+.library-row [data-slot='button'] {
+  color: var(--capx-text-2);
+}
+.library-links {
+  border-top: 1px solid var(--capx-line);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+.library-links [data-slot='button'] {
+  font-size: 13px;
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+.library-links svg:last-child {
+  margin-left: auto;
+  color: var(--capx-text-2);
+}
+.data-tools:has(.fork-preset) + .library-links {
+  display: none;
+}
+.data-tools {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.data-tools summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.data-tools h3 {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.data-tools .roster-file {
+  display: block;
+  font-size: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+.roster-file::file-selector-button {
+  background: var(--capx-surface-2);
+  color: inherit;
+  border: 0;
+  border-radius: var(--fp-radius-surface);
+  padding: 7px 10px;
+  cursor: pointer;
+  margin-right: 8px;
+}
+.fork-preset form > label > [data-slot='input-wrapper'],
+.fork-preset form > label > input {
+  max-width: 54%;
+}
+.data-tools .fork-preset {
+  padding: 0;
+  border: none;
+}
+.data-tools .x-add {
+  display: flex;
+  gap: 6px;
+}
+.data-tools .x-add > :first-child {
+  min-width: 0;
+  flex: 1;
+}
+.data-tools .x-add button {
+  flex: none;
+}
+.wrap .saved-rules summary {
+  font-size: 13px;
+  color: var(--capx-text-2);
+}
+
+.import-panel {
+  display: grid;
+  gap: 12px;
+}
+.import-panel h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.import-panel .recipe-paste {
+  font: 13px/1.6 var(--capx-mono);
+  width: 100%;
+  min-height: 140px;
+}
+.data-tools .rule-hint,
+.import-panel .rule-hint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--capx-text-2);
+}
+.data-tools .fork-preset {
+  background: transparent;
+}
+.import-panel .file-link {
+  font-size: 13px;
+  color: var(--capx-accent);
+}
+.data-tools > .rule-hint {
+  margin: 8px 0;
+}
+
+.wrap .backup {
+  border-block: 1px solid var(--capx-line);
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.backup summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.backup-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.backup-body small {
+  color: var(--capx-text-2);
+  line-height: 1.6;
+  font-size: 12px;
+}
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.backup-actions > button {
+  flex: auto;
+}
+
+.site-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--capx-text-2);
+}
+.site-summary small {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+}
+.site-summary h2 {
+  margin: 8px 0 0;
+  font-size: 19px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.commands > button:first-child {
+  border-top: 0;
+}
+.settings-heading {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.pulse-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

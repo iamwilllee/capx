@@ -190,7 +190,13 @@ export function mountInserts(rules) {
       }
       const { host } = slot.current;
       const before = slot.insert.position === 'before';
-      if ((before ? anchor.previousElementSibling : anchor.nextElementSibling) !== host) {
+      // The X feed sits in a horizontal flex row. Keep its component inside the column.
+      if (slot.target === 'feed' && anchor.matches('[data-testid="primaryColumn"]')) {
+        if (host.parentElement !== anchor) {
+          if (before) anchor.prepend(host);
+          else anchor.append(host);
+        }
+      } else if ((before ? anchor.previousElementSibling : anchor.nextElementSibling) !== host) {
         if (before) anchor.before(host);
         else anchor.after(host);
       }

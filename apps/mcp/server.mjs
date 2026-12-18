@@ -7,6 +7,7 @@ import {
   inserts,
   hideKeys,
   webHide,
+  shortcuts,
   webRegions,
   widgets,
   views,
@@ -19,7 +20,7 @@ import {
 import { privateDirectory, receive, send, socketPath } from './transport.mjs';
 
 const server = new McpServer({ name: 'capx', version: '0.1.0' });
-const offline = '未连接。在 Chrome 打开 HTTPS 页面，启用本站并点击「连接我的 Agent」。';
+const offline = '未连接。在 Chrome 打开 HTTPS 页面，启用本站，在「设置」中点击「连接我的 Agent」。';
 let socket;
 let inflight;
 function invoke(tool, preset) {
@@ -120,6 +121,9 @@ const preset = z.strictObject({
   widgets: z
     .array(
       z.union([
+        z.strictObject({ type: z.literal('pulse'), position: z.literal('right'),
+          context: z.boolean().optional(), project: z.boolean().optional(),
+          actions: z.array(z.enum(shortcuts)).max(shortcuts.length).optional() }),
         z.strictObject({ type: z.enum(widgets), position: z.enum(['left', 'right', 'sidebar']) }),
         z.strictObject({
           type: z.enum(views),
@@ -149,7 +153,7 @@ const tools = {
     'Temporarily preview a complete v3 preset on the connected tab. On success replaces this host’s local draft. Does not activate it.',
   undo_preview: 'Discard the current preview and any pending save request. Does not uninstall presets.',
   save_preset:
-    'Request user confirmation in the Capx popup for the current preview. Pending does not mean installed.',
+    'Request user confirmation in the Capx popup or Pulse side panel for the current preview. Pending does not mean installed.',
   export_preset:
     'Return the current preview or installed v3 preset as portable JSON. No filesystem writes.',
 };
@@ -186,6 +190,7 @@ for (const [name, description] of Object.entries(tools)) {
                   hide: webHide,
                   regions: webRegions,
                   widgets: [],
+                  pulse: { type:'pulse', position:'right', context:'optional boolean', project:'optional boolean', actions: shortcuts, max:1 },
                   feedWidth: 'max-width in px for main content',
                 },
                 base: 'x',
@@ -193,6 +198,7 @@ for (const [name, description] of Object.entries(tools)) {
                 timeline: 'With reading enabled, select following (default) or for-you on entering Home.',
                 hosts: ['x.com'],
                 widgets,
+                pulse: { type: 'pulse', position: 'right', max: 1, notes: 'Local Codex chat on X home and standard HTTPS pages. Optional context and project booleans, actions from analyze, summary, translate, study. Reserve the right position for Pulse alone. Preview shows a placeholder. Users connect manually. No task data in the recipe.' },
                 panels: {
                   schema: 3,
                   views,
@@ -201,7 +207,7 @@ for (const [name, description] of Object.entries(tools)) {
                   limit: [1, 12],
                   maxWidgets: 6,
                   notes:
-                    'followers sort requires creators. creators uses the public gallery CDN. All other sources use local user data shown on X. collection is a local JSON import. Never include rows or URLs in presets.',
+                    'followers sort requires creators. creators requires a manually imported local roster and is private only. inspiration and rediscover use local bookmarks and visible X posts. X can read displayed data. collection is a local JSON import. Never include rows or URLs in presets.',
                 },
                 positions: ['left', 'right', 'sidebar'],
                 hide: hideKeys,

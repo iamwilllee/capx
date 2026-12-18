@@ -36,7 +36,8 @@
     <a class="skip" href="#main-content">跳到正文</a>
     <header>
       <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a
-      ><a class="market-link" href="/market">配方市场</a><a href="/guide">使用说明</a>
+      ><a class="market-link" href="/market">配方市场</a><a href="/components">组件市场</a
+      ><a href="/guide">使用说明</a>
       <nav><a href="#examples">使用场景</a><a href="#agent">MCP</a><a href="#install">安装指南</a></nav>
       <a href="en.html"
         ><svg
@@ -80,10 +81,19 @@
     </header>
     <main id="main-content" tabindex="-1">
       <section class="hero">
-        <div class="intro">
-          <h1>让常用网站<br />变成<em>你喜欢</em><br />的样子。</h1>
-          <p>用 Capx 浏览器扩展隐藏干扰、调整布局、切换配色。每个网站，都可以有自己的设置。</p>
-          <a class="cta" data-slot="button" data-variant="default" data-size="lg" href="#install"
+        <div class="intro" data-reveal-group="">
+          <h1 data-reveal="enter">让常用网站<br />变成<em>你喜欢</em><br />的样子。</h1>
+          <p data-reveal="enter" data-reveal-step="1">
+            用 Capx 浏览器扩展隐藏干扰、调整布局、切换配色。每个网站，都可以有自己的设置。
+          </p>
+          <a
+            data-reveal="enter"
+            data-reveal-step="2"
+            class="cta"
+            data-slot="button"
+            data-variant="default"
+            data-size="lg"
+            href="#install"
             ><svg
               xmlns="http://www.w3.org/2000/svg"
               width="21"
@@ -118,7 +128,7 @@
               <path d="m19 12-7 7-7-7"></path></svg
           ></a>
         </div>
-        <form aria-label="交互演示">
+        <form data-reveal="enter" data-reveal-step="3" aria-label="交互演示">
           <div class="window">
             <div class="bar">
               <i></i><i></i><i></i><span>journal.example</span
@@ -253,7 +263,7 @@
           </div>
         </form>
       </section>
-      <section id="examples">
+      <section id="examples" data-reveal="enter">
         <h2>每个网站，各有各的用法。</h2>
         <div class="examples">
           <div>
@@ -274,7 +284,7 @@
               <path d="M12 3v18"></path>
             </svg>
             <h3>X</h3>
-            <p>把常看的博主和话题放进侧栏，隐藏订阅提示，给时间线多留一点空间。</p>
+            <p>隐藏转帖，标记读到的位置。也可以在两侧画廊里收藏和回顾灵感。</p>
           </div>
           <div>
             <svg
@@ -287,16 +297,18 @@
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
-              class="lucide lucide-book-open"
+              class="lucide lucide-messages-square"
               aria-hidden="true"
             >
-              <path d="M12 5v16"></path>
               <path
-                d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"
+                d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+              ></path>
+              <path
+                d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"
               ></path>
             </svg>
             <h3>GitHub</h3>
-            <p>限制 README 的行宽，调整段落间距和代码块样式，长文档也容易读。</p>
+            <p>读文档时用目录跳转，关联本机项目，让 Codex 分析 Issue 和构建日志。</p>
           </div>
           <div>
             <svg
@@ -317,11 +329,11 @@
               ></path>
             </svg>
             <h3>YouTube</h3>
-            <p>收起右侧推荐和下方评论，让正在看的视频占据视线。</p>
+            <p>收起推荐和评论，引用播放位置和已展开的字幕，整理学习笔记。</p>
           </div>
         </div>
       </section>
-      <section id="agent">
+      <section id="agent" data-reveal="enter">
         <div>
           <h2>说出你想要的布局。</h2>
           <p>通过本机 MCP 连接 Codex 或 Claude Code。让它生成配方，在网页上预览，满意后再保存。</p>
@@ -364,7 +376,7 @@
           帮我把 X 的信息流调到 760px，左边放快捷链接，右边放常看的博主。
         </blockquote>
       </section>
-      <section id="install">
+      <section id="install" data-reveal="enter">
         <h2>在 Chrome 中安装</h2>
         <p>使用市场配方无需账号或 Agent。</p>
         <ol>
@@ -394,11 +406,11 @@
         <h3>用 Agent 创建配方</h3>
         <p>
           macOS · Google Chrome · Node.js 22.18+ · Codex CLI 或 Claude
-          Code。首次安装可直接运行下方命令，包含扩展、Skill 和 MCP。已有扩展请从插件「使用说明」复制带 ID
-          的命令。
+          Code。首次安装可直接运行下方命令，包含扩展、Skill 和
+          MCP。已有扩展请在插件「设置」中点击「复制本机安装命令」。
         </p>
-        <pre>curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
-        <p>在 Chrome 加载终端提示的目录，在目标网站点击「连接我的 Agent」。</p>
+        <pre tabindex="0" aria-label="安装命令">curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
+        <p>在 Chrome 加载终端提示的目录，在目标网站启用 Capx，打开「Agent」改造网页。</p>
         <a href="/install.sh">查看安装脚本</a> ·
         <a href="https://github.com/iamwilllee/capx/releases/latest">版本与校验值</a>
       </section>

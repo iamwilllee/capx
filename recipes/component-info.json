@@ -1,0 +1,12 @@
+{
+  "daily-inspiration": {
+    "title": "Daily inspiration",
+    "summary": ["每天从灵感库抽出三条收藏，重读当时打动你的内容。", "Revisit three picks from your library each day."],
+    "history": {"1.0.0": ["按天随机回顾，支持写想法和选给 Pulse。", "Daily picks, quick notes and selection for Pulse."]}
+  },
+  "notebook": {
+    "title": "Recent notes",
+    "summary": ["只看写过想法的灵感，带着笔记回到原文。", "Find saved pages with notes and return to the original."],
+    "history": {"1.0.0": ["按收录时间展示最近四条带笔记的灵感。", "Show the four most recently saved items with notes."]}
+  }
+}

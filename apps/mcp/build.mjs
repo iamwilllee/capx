@@ -33,7 +33,7 @@ for (const file of ['cli.mjs', 'server.mjs']) {
   });
 }
 chmodSync(join(out, 'cli.mjs'), 0o755);
-for (const file of ['native.mjs', 'transport.mjs']) cpSync(join(import.meta.dirname, file), join(out, file));
+for (const file of ['native.mjs', 'transport.mjs', 'pulse.mjs', 'backup.mjs']) cpSync(join(import.meta.dirname, file), join(out, file));
 cpSync(join(root, 'skills/capx'), join(out, 'skill'), { recursive: true });
 if (pack) {
   cpSync(join(root,'site/install.sh'),join(out,'install.sh'));

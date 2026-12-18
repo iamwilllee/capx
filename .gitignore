@@ -10,3 +10,5 @@ designs/
 .pnpm-store/
 
 /.wrangler/
+
+/apps/extension/.aster/

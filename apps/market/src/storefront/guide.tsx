@@ -48,8 +48,8 @@ export function Guide({ zh, market }: { zh: boolean; market: string }) {
         <>
           <p>
             {t(
-              '配方是一组只对指定网站生效的布局和样式设置。可以先试试 GitHub 文档阅读配方。',
-              'A recipe changes the layout and styling of one site. Try the GitHub document reader first.',
+              '配方是一组只对指定网站生效的布局和样式设置。可以先试试 X Quiet 配方。',
+              'A recipe changes the layout and styling of one site. Try X Quiet first.',
             )}
           </p>
           <ol>
@@ -67,13 +67,13 @@ export function Guide({ zh, market }: { zh: boolean; market: string }) {
             </li>
             <li>
               {t(
-                '点「预览效果」。关闭弹窗会撤销预览。满意后点「安装并启用」，同一域名的其他页面也会应用配方。',
-                'Choose 预览效果 to preview. Close the popup to discard the preview, or choose 安装并启用 to apply it across the domain.',
+                '点「预览效果」。关闭工作台会撤销预览。满意后点「安装并启用」，同一域名的其他页面也会应用配方。',
+                'Choose 预览效果 to preview. Close the workbench to discard the preview, or choose 安装并启用 to apply it across the domain.',
               )}
             </li>
           </ol>
-          <a {...buttonProps({ variant: 'outline' })} href={market + '/github-focus'}>
-            {t('试试 GitHub 配方', 'Try the GitHub recipe')}
+          <a {...buttonProps({ variant: 'outline' })} href={market + '/x-reader'}>
+            {t('试试 X Quiet', 'Try X Quiet')}
             <ArrowRight />
           </a>
           <p>
@@ -93,20 +93,38 @@ export function Guide({ zh, market }: { zh: boolean; market: string }) {
         <>
           <p>
             {t(
-              '点「查看原站」临时对比，关闭弹窗即返回当前设计。要持续使用原站，打开「切换配方」，点当前配方旁的「停用」。',
-              'Choose 查看原站 to compare. Closing the popup restores your design. To stay on the original layout, open 切换配方 and select 停用.',
+              '点「查看原站」临时对比，关闭工作台即返回当前设计。要持续使用原站，点「配方」，在当前配方的 ⋯ 菜单里点「停用」。',
+              'Choose 查看原站 to compare. Closing the workbench restores your design. To stay on the original layout, choose 配方 → ⋯ → 停用.',
             )}
           </p>
           <p>
             {t(
-              '想保留原版再做一份？启用配方后打开「切换配方 → 基于当前配方改造」，修改名称、宽度或字号，也可以移除组件。点「生成新配方」再预览安装。新配方独立保存，以后更新原版不会改变它。',
-              'To make a variation, enable the recipe and open 切换配方 → 基于当前配方改造. Choose a name, change the width or text size, or remove panels. Select 生成新配方, then preview and install. Your copy stays independent of future updates.',
+              '想保留原版再做一份？启用配方后打开「配方 → ⋯ → 基于当前配方改造」，修改名称、宽度和字号，或给主内容添加目录、进度条或时钟。点「生成新配方」再预览安装。新配方独立保存，以后更新原版不会改变它。',
+              'To make a variation, enable the recipe and open 配方 → ⋯ → 基于当前配方改造. Choose a name, change the width or text size, or add an outline, progress bar or clock. Select 生成新配方, then preview and install. Your copy stays independent of future updates.',
             )}
           </p>
           <p>
             {t(
-              '新版需要你确认「替换并启用」。想换回来，在「切换配方 → 版本历史」预览并恢复旧版。每款配方最多保留 10 个旧版。误删时可用「回滚上次操作」。',
-              'Confirm 替换并启用 to update. In 切换配方 → 版本历史, preview and restore up to 10 previous versions per recipe. Use 回滚上次操作 to undo an accidental deletion.',
+              '在 X 上，按左侧、X 侧栏和右侧分别添加或调整组件。点「左博主画廊 · 右 Pulse」可替换两侧布局，保留 X 侧栏。预览会展示本机画廊内容和 Pulse 的位置。启用后，在 X 首页点「任务与对话」连接 Codex。',
+              'On X, add or reorder components in the left margin, X sidebar or right margin. 左博主画廊 · 右 Pulse replaces both margins and keeps the X sidebar. The preview shows local gallery content and a placeholder for Pulse. After enabling, open 任务与对话 on X Home to connect Codex.',
+            )}
+          </p>
+          <p>
+            {t(
+              '在 GitHub 仓库页点右下角「GitHub Pilot」，连接 Codex 并确认本机项目。可在已有会话引用网页，或新开只读会话分析 README、Issue、PR 说明或 Actions 日志。先检查引用，移除敏感信息后再发送。',
+              'Open GitHub Pilot in the lower right of a repository page, connect Codex and confirm the local project. Quote the page in a recent chat or start a read-only analysis of a README, issue, PR description or Actions log. Review the excerpt and remove sensitive data before sending.',
+            )}
+          </p>
+          <p>
+            {t(
+              '在 YouTube 播放页点「学习工作台」，连接 Codex 并选择会话。打开视频文字记录，点「学习笔记」引用字幕片段。没有可见字幕时使用标题和简介。核对草稿后再发送。',
+              'On a YouTube watch page, open 学习工作台 and choose a Codex chat. Open the transcript and click 学习笔记 to draft notes from a visible excerpt. Without a transcript, the title and description are used. Review before sending.',
+            )}
+          </p>
+          <p>
+            {t(
+              '新版需要你确认「替换并启用」。想换回来，在「设置 → 版本历史」预览并恢复旧版。每款配方最多保留 10 个旧版。误删时可用「设置 → 回滚上次操作」。',
+              'Confirm 替换并启用 to update. In 设置 → 版本历史, preview and restore up to 10 previous versions per recipe. Use 设置 → 回滚上次操作 to undo an accidental deletion.',
             )}
           </p>
         </>
@@ -127,20 +145,34 @@ export function Guide({ zh, market }: { zh: boolean; market: string }) {
           <p>
             <strong>{t('已装 ZIP 版？', 'Already installed the ZIP?')}</strong>{' '}
             {t(
-              '在插件「使用说明 → 首次配置本机连接」复制带当前扩展 ID 的命令。只有首次安装才用下面这条命令，然后按终端提示加载插件。',
-              'Copy the command with your extension ID from 使用说明 → 首次配置本机连接 in Capx. For a fresh install only, run the command below and follow the terminal instructions.',
+              '已有扩展时，在插件「设置」中点击「复制本机安装命令」，在终端运行带当前扩展 ID 的命令。只有首次安装才用下面这条命令，然后按终端提示加载插件。',
+              'Already installed Capx? Use 设置 → 复制本机安装命令 in the extension and run the copied command in your terminal. For a fresh install only, run the command below and follow the terminal instructions.',
             )}
           </p>
           <div className="guide-command">
-            <code id="agent-command">curl -fsSL https://capx.iamwilllee.com/install.sh | bash</code>
+            <code id="agent-command" tabIndex={0}>
+              curl -fsSL https://capx.iamwilllee.com/install.sh | bash
+            </code>
             <StaticButton data-copy-command="" size="sm" variant="outline" aria-live="polite">
               {t('复制', 'Copy')}
             </StaticButton>
           </div>
           <p>
             {t(
-              '在目标网站启用 Capx，点「连接我的 Agent」。保持标签页打开，在新的 Agent 对话里发送下面这段话。',
-              'Enable Capx on the target site and click 连接我的 Agent. Keep the tab open and start a new agent chat with this prompt.',
+              '使用 Codex 时，打开「Agent → 连接页面以预览」。可先点选网页元素，再描述修改要求。核对后确认发送会使用模型额度。重启浏览器后重新连接即可继续本站会话。点「新开会话」可从头开始。',
+              'With Codex, open Agent → 连接页面以预览. Select an element if needed, describe your changes and review before sending. Sending uses model credits. Reconnect after restarting Chrome to continue the conversation for this site, or choose 新开会话 to start over.',
+            )}
+          </p>
+          <p>
+            {t(
+              '想保留原配方，保存时选「另存为」。在「本站修改记录」里可以撤销、重做或恢复旧版。',
+              'Choose 另存为 to save a separate copy. Open 本站修改记录 to undo, redo or restore a previous version.',
+            )}
+          </p>
+          <p>
+            {t(
+              '如果使用外部对话，在目标网站启用 Capx，在「设置」中点「连接我的 Agent」。保持标签页打开，在新的 Agent 对话里发送下面这段话。',
+              'For external chats, enable Capx on the target site and click 设置 → 连接我的 Agent. Keep the tab open and start a new agent chat with this prompt.',
             )}
           </p>
           <blockquote>
@@ -168,8 +200,8 @@ export function Guide({ zh, market }: { zh: boolean; market: string }) {
         <>
           <p>
             {t(
-              '在「切换配方」里导出 JSON。接收者在匹配的网站点「切换配方 → 从文件导入」，预览后再安装。名单和私人链接留在本机。',
-              'Export JSON from 切换配方. On the matching site, use 切换配方 → 从文件导入 and preview before installing. Personal lists and links stay local.',
+              '在「配方 → ⋯ → 导出」保存 JSON。接收者在匹配的网站点「配方 → ＋ → 从文件导入」，预览后再安装。名单和私人链接留在本机。',
+              'Export JSON with 配方 → ⋯ → 导出. On the matching site, use 配方 → ＋ → 从文件导入 and preview before installing. Personal lists and links stay local.',
             )}
           </p>
           <p>
@@ -189,7 +221,7 @@ export function Guide({ zh, market }: { zh: boolean; market: string }) {
   return (
     <div className="manual">
       <div className="manual-intro">
-        <h1>
+        <h1 data-reveal="enter">
           {t('使用说明', 'User guide')}
           <span>.</span>
         </h1>

@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { directory, privateDirectory } from './transport.mjs';
-import { manifestPath } from './host.mjs';
+import { manifestPath, pulseManifest, backupManifest } from './host.mjs';
 
 const runtime = join(directory, 'cli');
 const link = join(homedir(), '.local/bin/capx');
@@ -29,6 +29,8 @@ const digest = (file) =>
 const files = [
   manifestPath,
   ...['native.mjs', 'transport.mjs', 'capx-native', 'server.mjs'].map((f) => join(directory, f)),
+  pulseManifest, join(directory, 'capx-pulse'), join(directory, 'pulse.mjs'),
+  backupManifest, join(directory, 'capx-backup'), join(directory, 'backup.mjs'),
 ];
 
 export function installation() {
@@ -42,7 +44,7 @@ export function installation() {
 export function preflight(state) {
   if (info(link) && !ownLink()) throw Error('已有其他命令，未覆盖 ' + link);
   if (info(runtime) && (!info(runtime).isDirectory() || !state)) throw Error('请先检查 ' + runtime);
-  return files.map((file, i) => (state ? state.files[i] : !info(file)));
+  return files.map((file, i) => (state && i < state.files.length ? state.files[i] : !info(file)));
 }
 
 export function persist(state, owned, plans, values) {

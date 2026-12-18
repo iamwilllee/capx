@@ -1,9 +1,20 @@
 import { validHost, parsePreset, type Preset } from './recipe';
-import { saveDraft, readDraft, parseForHost, changePreset, readLibrary, selected, PREVIEW_PORT } from './presets';
+import {
+  saveDraft,
+  readDraft,
+  parseForHost,
+  changePreset,
+  readLibrary,
+  selected,
+  PREVIEW_PORT,
+} from './presets';
 
 export interface BridgeStatus {
+  picking?: boolean;
+  selection?: { target: string; label: string };
   needsReload?: boolean;
   connected: boolean;
+  connecting?: boolean;
   preview?: Preset;
   missing?: string[];
   request?: string;
@@ -14,10 +25,30 @@ export interface BridgeStatus {
 export function setupBridge() {
   let session: ReturnType<typeof create> | undefined;
   let lastError = '';
-  function create(tabId: number, host: string) {
+  const panelUrl = chrome.runtime.getURL('sidepanel.html');
+  // Chrome can omit documentId for SIDE_PANEL. Bind start to the port that received the nonce.
+  const panels = new Map<string, chrome.runtime.Port>();
+  chrome.runtime.onConnect.addListener((port) => {
+    if (
+      port.name !== 'capx:pulse-design' ||
+      port.sender?.id !== chrome.runtime.id ||
+      port.sender.url?.split('?')[0] !== panelUrl
+    ) {
+      if (port.name === 'capx:pulse-design') port.disconnect();
+      return;
+    }
+    const nonce = crypto.randomUUID();
+    panels.set(nonce, port);
+    port.postMessage({ nonce });
+    port.onDisconnect.addListener(() => {
+      panels.delete(nonce);
+      if (session?.owner === port) session.stop();
+    });
+  });
+  function create(tabId: number, host: string, owner?: chrome.runtime.Port) {
     const native = chrome.runtime.connectNative('com.capx.bridge');
     const page = chrome.tabs.connect(tabId, { name: PREVIEW_PORT, frameId: 0 });
-    const state: BridgeStatus = { connected: false };
+    const state: BridgeStatus = { connected: false, connecting: true };
     let pending: number | undefined;
     let pendingDraft: Preset | undefined;
     let shared: string | undefined;
@@ -58,6 +89,8 @@ export function setupBridge() {
       delete state.request;
       delete state.preview;
       delete state.missing;
+      delete state.selection;
+      delete state.picking;
       pending = undefined;
       pendingDraft = undefined;
       page.postMessage({ action: 'undo' });
@@ -75,6 +108,11 @@ export function setupBridge() {
     );
     page.onDisconnect.addListener(() => stop(chrome.runtime.lastError?.message || '页面已关闭或刷新'));
     page.onMessage.addListener((msg) => {
+      if (msg.event === 'selection') {
+        state.picking = msg.picking;
+        state.selection = msg.selection;
+        return;
+      }
       if (pending === undefined) return;
       const id = pending;
       const draft = pendingDraft;
@@ -103,6 +141,7 @@ export function setupBridge() {
       if (session?.native !== native) return;
       if (msg.event === 'ready') {
         clearTimeout(timer);
+        state.connecting = false;
         state.connected = true;
         return;
       }
@@ -182,16 +221,23 @@ export function setupBridge() {
       }
     });
 
-    return { native, host, page, share, discardVisual, tabId, state, reset, stop };
+    return { owner, native, host, page, share, discardVisual, tabId, state, reset, stop };
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-    if (msg?.type !== 'capx:mcp' || sender.url !== chrome.runtime.getURL('popup.html')) return;
+    const panel = sender.url?.split('?')[0] === panelUrl;
+    if (msg?.type !== 'capx:mcp' || (!panel && sender.url !== chrome.runtime.getURL('popup.html'))) return;
     void (async () => {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const windowId = panel
+        ? Number(new URL(sender.url!).searchParams.get('window')) || msg.windowId
+        : undefined;
+      const [tab] = await chrome.tabs.query(
+        windowId ? { active: true, windowId } : { active: true, currentWindow: true },
+      );
       if (!tab?.id || tab.id !== msg.tabId || !tab.url) throw Error('请在当前标签操作');
       const { hostname: host, origin } = new URL(tab.url);
       if (!validHost(host) || origin !== 'https://' + host) throw Error('请选择标准 HTTPS 网页');
+      if (panel && msg.host !== host) throw Error('页面已更换，请重新选择');
       if (session && (session.tabId !== tab.id || session.host !== host))
         throw Error('请先断开另一标签的连接');
       if (msg.action === 'start' && !session) {
@@ -204,7 +250,14 @@ export function setupBridge() {
           return { connected: false, needsReload: allowed, error: lastError };
         }
         lastError = '';
-        session = create(tab.id, host);
+        const owner = panel && msg.design ? panels.get(msg.panelNonce) : undefined;
+        if (panel && msg.design) {
+          if (!owner || owner.sender?.url !== sender.url ||
+              (owner.sender?.documentId && owner.sender.documentId !== sender.documentId))
+            throw Error('工作台连接已失效，请重试。');
+          panels.delete(msg.panelNonce);
+        }
+        session = create(tab.id, host, owner);
       }
       if (msg.action === 'share') {
         if (!session) throw Error('连接已断开');
@@ -212,6 +265,11 @@ export function setupBridge() {
       }
       if (msg.action === 'decline') session?.discardVisual();
       if (msg.action === 'pick' && session?.state.connected) session.page.postMessage({ action: 'pick' });
+      if (msg.action === 'clear-selection' && session) {
+        delete session.state.selection;
+        delete session.state.picking;
+        session.page.postMessage({ action: 'clear-selection' });
+      }
       if (msg.action === 'stop') session?.stop();
       if (msg.action === 'reject') session?.reset();
       if (msg.action === 'approve') {
@@ -219,7 +277,10 @@ export function setupBridge() {
         if (!current?.state.preview || !current.state.request || current.state.request !== msg.request)
           throw Error('预览已变更，请重新确认');
         const preset = current.state.preview;
-        await changePreset({ install: preset }, host);
+        if (msg.copyName !== undefined) {
+          const copy = { ...preset, id: 'copy-' + crypto.randomUUID(), name: msg.copyName, version: '1.0.0' };
+          await changePreset({ install: copy }, host);
+        } else await changePreset({ install: preset }, host);
         if (session === current && current.state.preview === preset) current.reset();
       }
       return session?.state ?? { connected: false, error: lastError };

@@ -1,0 +1,10 @@
+{
+  "id": "notebook",
+  "version": "1.0.0",
+  "title": "最近的想法",
+  "view": "list",
+  "source": "inspiration",
+  "filter": "note",
+  "limit": 4,
+  "actions": ["edit", "open"]
+}

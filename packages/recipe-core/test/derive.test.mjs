@@ -60,5 +60,31 @@ test('reject cross-site, self, unknown and invalid overrides', () => {
     { widgets: [{ type: 'gallery', source: 'secret' }] },
   ])
     assert.throws(() => derive(quiet, { ...patch, ...change }));
-  assert.throws(() => parsePreset({ ...read('skills/capx/assets/github-focus.capx.json'), reading: true }));
+  assert.throws(() => parsePreset({ ...read('skills/capx/assets/github-pilot.capx.json'), reading: true }));
+});
+
+test('Pulse is an optional extension UI component on arbitrary X presets', () => {
+  const pulse = { type: 'pulse', position: 'right' };
+  const left = { ...muse.widgets[0], source: 'creators', sort: 'followers' };
+  const fork = derive(quiet, { extends: quiet.id, id: 'custom-combo', name: 'Gallery chat', version:'1.0.0', widgets:[left,pulse] });
+  assert.deepEqual(parsePreset(fork).widgets,[left,pulse]);
+  assert.deepEqual(quiet.widgets,[]);
+  for(const widgets of [[pulse,pulse],[{...pulse,position:'left'}],[{...pulse,threadId:'private'}],[{...pulse,autoConnect:true}]])
+    assert.throws(()=>parsePreset({...fork,widgets}));
+  const pilot = read('skills/capx/assets/github-pilot.capx.json');
+  assert.deepEqual(parsePreset(pilot).widgets, [{...pulse,context:true,project:true,actions:['analyze','summary','translate']}]);
+  const web = {...pilot, hosts:['example.org']};
+  for (const config of [{}, {context:true}, {project:true}, {actions:['study','summary']}])
+    assert.deepEqual(parsePreset({...web, widgets:[{...pulse,...config}]}).widgets,[{...pulse,...config}]);
+  for (const cfg of [{project:'private'}, {context:'all'}, {actions:['unknown']}, {actions:['study','study']}, {text:'send'}])
+    assert.throws(()=>parsePreset({...web,widgets:[{...pulse,...cfg}]}));
+  assert.throws(() => parsePreset({...pilot, widgets:[left]}));
+  assert.throws(() => parsePreset({...pilot, widgets:[{...pulse, autoConnect:true}]}));
+});
+
+test('disabling reading drops only the inherited timeline',()=>{
+  const fork=derive(muse,{extends:muse.id,id:'no-reading',name:'No reading',version:'1.0.0',reading:false});
+  assert.equal(fork.timeline,undefined);
+  assert.equal(muse.timeline,'for-you');
+  assert.deepEqual(fork.widgets,muse.widgets);
 });

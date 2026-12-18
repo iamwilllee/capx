@@ -1,21 +1,10 @@
+@import '../../src/styles/aster/catalog.css';
 * {
   box-sizing: border-box;
 }
-:root {
-  font:
-    15px/1.6 -apple-system,
-    BlinkMacSystemFont,
-    'PingFang SC',
-    system-ui,
-    sans-serif;
-  background: #fffcf7;
-  color: #25242b;
-  --accent: #99315d;
-  --line: #dfe6e9;
-  --muted: #546673;
-}
+:root {--accent:var(--fp-accent);--line:var(--fp-line);--muted:var(--fp-muted);}
 body {
-  font: inherit;
+  font: 15px/1.6 var(--fp-sans);color:var(--fp-ink);background:var(--fp-bg);
 }
 body,
 h1,
@@ -50,10 +39,10 @@ button {
 }
 a:hover,
 button:hover {
-  color: #702040;
+  color: var(--fp-muted);
 }
 header {
-  background: white;
+  background: var(--fp-bg);
   border-bottom: 1px solid var(--line);
 }
 nav,
@@ -104,6 +93,7 @@ nav a[aria-current] {
 main {
   padding: 48px 0 72px;
 }
+h1,h2,h3 {font-weight:650}
 h1 {
   font-size: 32px;
   letter-spacing: -0.8px;
@@ -118,7 +108,7 @@ h3 {
   font-size: 16px;
 }
 p { color: var(--muted); }
-.guide section {background:white;border:1px solid var(--line);border-radius:18px;}
+.guide section {background:var(--fp-bg);border:1px solid var(--line);border-radius:var(--fp-radius-surface);}
 .guide {
   max-width: 820px;
 }
@@ -163,7 +153,7 @@ li:before {
   content: counter(step);
   position: absolute;
   left: 0;
-  background: #ffdeed;
+  background: var(--fp-surface);
   color: var(--accent);
   width: 26px;
   height: 26px;
@@ -172,9 +162,9 @@ li:before {
   font-weight: bold;
 }
 .snippet {
-  border-radius: 12px;
+  border-radius: var(--fp-radius-surface);
   padding: 16px;
-  background: #fff2f7;
+  background: var(--fp-surface);
   margin: 14px 0;
   align-items: flex-start;
 }
@@ -188,8 +178,8 @@ pre {
 .snippet button {
   font-size: 13px;
   padding: 4px 9px;
-  border-radius: 8px;
-  background: white;
+  border-radius: var(--fp-radius-control);
+  background: var(--fp-bg);
   white-space: nowrap;
 }
 .code {

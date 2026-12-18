@@ -36,7 +36,8 @@
     <a class="skip" href="#main-content">Skip to content</a>
     <header>
       <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a
-      ><a class="market-link" href="/en/market">Recipes</a><a href="/en/guide">Guide</a>
+      ><a class="market-link" href="/en/market">Recipes</a><a href="/en/components">Components</a
+      ><a href="/en/guide">Guide</a>
       <nav><a href="#examples">Examples</a><a href="#agent">MCP</a><a href="#install">Installation</a></nav>
       <a href="index.html"
         ><svg
@@ -80,13 +81,20 @@
     </header>
     <main id="main-content" tabindex="-1">
       <section class="hero">
-        <div class="intro">
-          <h1>Make the<br /><em>web yours</em>.</h1>
-          <p>
+        <div class="intro" data-reveal-group="">
+          <h1 data-reveal="enter">Make the<br /><em>web yours</em>.</h1>
+          <p data-reveal="enter" data-reveal-step="1">
             Hide distractions, reshape layouts and change colors in Chrome. Keep a different setup for every
             site.
           </p>
-          <a class="cta" data-slot="button" data-variant="default" data-size="lg" href="#install"
+          <a
+            data-reveal="enter"
+            data-reveal-step="2"
+            class="cta"
+            data-slot="button"
+            data-variant="default"
+            data-size="lg"
+            href="#install"
             ><svg
               xmlns="http://www.w3.org/2000/svg"
               width="21"
@@ -121,7 +129,7 @@
               <path d="m19 12-7 7-7-7"></path></svg
           ></a>
         </div>
-        <form aria-label="Interactive demo">
+        <form data-reveal="enter" data-reveal-step="3" aria-label="Interactive demo">
           <div class="window">
             <div class="bar">
               <i></i><i></i><i></i><span>journal.example</span
@@ -256,7 +264,7 @@
           </div>
         </form>
       </section>
-      <section id="examples">
+      <section id="examples" data-reveal="enter">
         <h2>A setup for every site.</h2>
         <div class="examples">
           <div>
@@ -277,7 +285,9 @@
               <path d="M12 3v18"></path>
             </svg>
             <h3>X</h3>
-            <p>Pin people and topics to your sidebar, remove subscription prompts and widen the feed.</p>
+            <p>
+              Hide reposts, mark your place in the feed, or save and revisit inspiration in side galleries.
+            </p>
           </div>
           <div>
             <svg
@@ -290,16 +300,21 @@
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
-              class="lucide lucide-book-open"
+              class="lucide lucide-messages-square"
               aria-hidden="true"
             >
-              <path d="M12 5v16"></path>
               <path
-                d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"
+                d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+              ></path>
+              <path
+                d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"
               ></path>
             </svg>
             <h3>GitHub</h3>
-            <p>Set a comfortable line length for READMEs and adjust paragraph spacing and code blocks.</p>
+            <p>
+              Navigate docs with an outline and ask Codex to investigate issues and build logs in a linked
+              project.
+            </p>
           </div>
           <div>
             <svg
@@ -320,11 +335,11 @@
               ></path>
             </svg>
             <h3>YouTube</h3>
-            <p>Hide suggestions and comments to keep the video in focus.</p>
+            <p>Hide distractions and turn timestamps and visible transcript excerpts into study notes.</p>
           </div>
         </div>
       </section>
-      <section id="agent">
+      <section id="agent" data-reveal="enter">
         <div>
           <h2>Describe your ideal layout.</h2>
           <p>
@@ -370,7 +385,7 @@
           Set my X feed to 760px. Put shortcuts on the left and my favorite accounts on the right.
         </blockquote>
       </section>
-      <section id="install">
+      <section id="install" data-reveal="enter">
         <h2>Install in Chrome</h2>
         <p>Market recipes work without an account or an agent.</p>
         <ol>
@@ -401,11 +416,11 @@
         <h3>Create recipes with an agent</h3>
         <p>
           Requires macOS, Google Chrome, Node.js 22.18+ and Codex CLI or Claude Code. This installs the
-          extension files, skill and MCP. Already have the extension? Copy the command with its ID from the
-          extension guide.
+          extension files, skill and MCP. Already have the extension? In Capx, go to 设置 → 复制本机安装命令.
         </p>
-        <pre>curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
-        <p>Load the printed folder in Chrome, then connect your agent on the target site.</p>
+        <pre tabindex="0" aria-label="Install command">
+curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
+        <p>Load the printed folder in Chrome, enable Capx on the target site and open the Agent tab.</p>
         <a href="/install.sh">Review script</a> ·
         <a href="https://github.com/iamwilllee/capx/releases/latest">Release and checksums</a>
       </section>

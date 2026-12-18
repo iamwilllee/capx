@@ -1,0 +1,10 @@
+{
+  "id": "daily-inspiration",
+  "version": "1.0.0",
+  "title": "每日灵感回顾",
+  "view": "gallery",
+  "source": "inspiration",
+  "sort": "random",
+  "limit": 3,
+  "actions": ["open", "edit", "ask-agent"]
+}

@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { directory, privateDirectory, socketPath } from './transport.mjs';
-import { checkHost, extensionId, installHost, manifestPath } from './host.mjs';
+import { checkHost, extensionId, installHost, manifestPath, pulseManifest, backupManifest } from './host.mjs';
 
 import { installation, persist, preflight, maintain } from './lifecycle.mjs';
 
@@ -142,7 +142,7 @@ async function probe(path) {
         return;
       }
     }
-    console.log('Chrome 尚未连接。打开 HTTPS 网站，在 Capx 中启用本站并点击「连接我的 Agent」。');
+    console.log('Chrome 尚未连接。打开 HTTPS 网站，在 Capx 中启用本站，在「设置」中点击「连接我的 Agent」。');
   } finally {
     await client.close();
   }
@@ -215,6 +215,8 @@ async function main() {
     if (!values.id) console.log('请在 chrome://extensions 打开开发者模式，加载或重新加载', ext);
   }
   const manifest = existsSync(manifestPath) && json(manifestPath);
+  const backup = existsSync(backupManifest) && json(backupManifest);
+  const pulse = existsSync(pulseManifest) && json(pulseManifest);
   if (
     !manifest ||
     manifest.path !== join(directory, 'capx-native') ||
@@ -223,8 +225,22 @@ async function main() {
     manifest.name !== 'com.capx.bridge' ||
     manifest.type !== 'stdio' ||
     manifest.allowed_origins?.length !== 1 ||
+    backup?.name !== 'com.capx.backup' ||
+    backup.type !== 'stdio' ||
+    backup.path !== join(directory, 'capx-backup') ||
+    !present(backup.path)?.isFile() ||
+    !(present(backup.path).mode & 0o100) ||
+    backup.allowed_origins?.length !== 1 ||
+    backup.allowed_origins[0] !== manifest.allowed_origins[0] ||
+    pulse?.name !== 'com.capx.pulse' ||
+    pulse.type !== 'stdio' ||
+    pulse.path !== join(directory, 'capx-pulse') ||
+    !present(pulse.path)?.isFile() ||
+    !(present(pulse.path).mode & 0o100) ||
+    pulse.allowed_origins?.length !== 1 ||
+    pulse.allowed_origins[0] !== manifest.allowed_origins[0] ||
     !/^chrome-extension:\/\/[a-p]{32}\/$/.test(manifest.allowed_origins?.[0]) ||
-    !['server.mjs', 'native.mjs', 'transport.mjs'].every((f) =>
+    !['server.mjs', 'native.mjs', 'transport.mjs', 'pulse.mjs', 'backup.mjs'].every((f) =>
       same(join(directory, f), join(import.meta.dirname, f)),
     )
   )

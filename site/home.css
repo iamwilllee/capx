@@ -375,13 +375,14 @@ li {
   margin: 15px 0;
 }
 pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: pre;
+  overflow-x: auto;
+  width: fit-content;
   background: var(--ink);
   color: white;
   padding: 15px 22px;
   border-radius: 10px;
-  max-width: 570px;
+  max-width: 100%;
 }
 code {
   overflow-wrap: anywhere;
@@ -485,4 +486,44 @@ code {
     font-size: 13px;
     gap: 12px;
   }
+}
+
+/* Static homepage uses the Aster Catalog entrance without loading the app stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --fp-reveal-duration: 480ms;
+    --fp-reveal-step: 50ms;
+    --fp-reveal-distance: 10px;
+  }
+  @media (max-width: 639px) {
+    :root {
+      --fp-reveal-duration: 400ms;
+      --fp-reveal-distance: 6px;
+    }
+  }
+  [data-reveal-step="1"] { --step: 1; }
+  [data-reveal-step="2"] { --step: 2; }
+  [data-reveal-step="3"] { --step: 3; }
+  [data-reveal="enter"] {
+    animation: fp-reveal var(--fp-reveal-duration) cubic-bezier(0.2, 0.75, 0.2, 1)
+      calc(var(--step, 0) * var(--fp-reveal-step)) backwards;
+  }
+  [data-reveal]:focus-within {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+@keyframes fp-reveal {
+  from { opacity: 0; transform: translateY(var(--fp-reveal-distance)); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 1080px) {
+  header nav { display: none; }
+}
+@media (max-width: 460px) {
+  header { flex-wrap: wrap; gap: 8px; }
+  header .brand { font-size: 19px; }
+  header .brand img { width: 25px; }
+  header a { white-space: nowrap; }
 }

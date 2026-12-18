@@ -443,6 +443,12 @@ html {
   background: white;
   border: 1px solid #dedbd6;
 }
+.guide-command code {
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre;
+  overflow-x: auto;
+}
 .manual code {
   font-size: 14px;
 }
@@ -482,5 +488,183 @@ html {
   }
   .store .brand img {
     width: 26px;
+  }
+}
+
+.market-nav {
+  display: flex;
+  gap: 24px;
+}
+.market-nav a {
+  white-space: nowrap;
+}
+.market-nav [aria-current] {
+  text-decoration: underline;
+  text-decoration-color: #dc628f;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+.component-stage {
+  padding: 7%;
+  background: #d5e5de;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.component-stage.gallery {
+  background: #e4daf8;
+}
+.components .picture {
+  container-type: inline-size;
+  padding: 0;
+}
+.picture .component-stage {
+  height: 100%;
+  padding: 5% 7%;
+  display: grid;
+  align-items: center;
+  pointer-events: none;
+}
+.component-sheet {
+  width: 100%;
+  padding: 18px;
+  background: white;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.component-rows {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.gallery .component-rows {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+}
+.component-row {
+  min-width: 0;
+  background: #f7f8fa;
+  border: 1px solid #e4e7ea;
+  border-radius: 12px;
+  padding: 12px;
+}
+.component-row small {
+  display: block;
+  color: #736877;
+  font-size: 12px;
+}
+.component-row b {
+  font-size: 14px;
+}
+.component-row p {
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.component-row p:empty {
+  display: none;
+}
+.component-row .actions {
+  gap: 5px;
+  margin-top: 12px;
+}
+.component-row [data-slot='button'] {
+  padding-inline: 8px;
+  font-size: 12px;
+  background: white;
+}
+.component-row [aria-pressed='true'] {
+  background: #ffe1ee;
+  color: #9d174d;
+}
+.component-row .sample-note {
+  margin-top: 12px;
+}
+.sample-note textarea {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.picture .gallery .component-rows {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.picture .component-sheet {
+  padding: 3cqw;
+  font-size: clamp(13px, 3.4cqw, 17px);
+}
+.picture .component-rows {
+  gap: 1.6cqw;
+  margin-top: 2cqw;
+}
+.picture .component-row {
+  padding: 2cqw;
+  line-height: 1.35;
+}
+.picture .component-row :is(b, p) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.picture .component-row p:empty {
+  display: none;
+}
+.picture .list .component-row :is(b, p) {
+  -webkit-line-clamp: 1;
+}
+.picture .list .component-row:nth-child(n + 3),
+.picture .gallery .component-row:nth-child(n + 4) {
+  display: none;
+}
+.component-row .actions svg {
+  width: 15px;
+  height: 15px;
+}
+@container (max-width: 480px) {
+  .picture .gallery .component-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .picture .gallery .component-row:nth-child(n + 3),
+  .picture .list .component-row p {
+    display: none;
+  }
+  .picture .component-row b {
+    font-size: 13px;
+  }
+  .picture .component-row p {
+    font-size: 12px;
+    line-height: 1.35;
+    margin-top: 4px;
+  }
+}
+.picture .component-row {
+  overflow: hidden;
+}
+.picture .component-row small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.versions {
+  border-top: 1px solid #dedbd6;
+  padding-top: 22px;
+  margin-top: 30px;
+}
+.store .info:has([data-component-install]:not([hidden])) .setup {
+  display: none;
+}
+@media (min-width: 921px) {
+  .tiles.components:has(article:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .store header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 20px;
+    gap: 16px;
+  }
+  .market-nav {
+    width: 100%;
+    order: 5;
+    gap: 20px;
   }
 }

@@ -2,6 +2,14 @@
 
 浏览和安装市场配方只需要 Chrome 扩展。只需 Codex 生成配方文件时，可在项目根目录运行 `pnpm skill:install`。以下步骤用于直接在网页上预览。
 
+## Pulse
+
+3.12 起，setup 会为同一扩展 ID 注册独立的 `com.capx.pulse` 本机服务。安装时请确保能在终端运行 `codex queue --help`。在 X 首页的扩展内嵌面板单独连接，30 分钟后断开，无需启用配方预览。
+
+插件「Agent」在首次确认发送后调用 thread/start 和 turn/start 改配方。按域名使用独立工作目录，扩展本地存储按域名保存会话 ID，不随备份同步。重新连接后，首次发送时核对工作目录并恢复会话。需事先配置 Capx MCP。
+
+X Pulse 从 Codex App Server 读取当前账号最近 30 个未归档任务，按轮显示最近两轮的问题和最新回复节选，分别最多 1200 和 1800 个字符。前台每 12 秒刷新，核对发送时暂停。独立进程有时无法确认桌面任务的实时状态，此时显示「最近活动」。消息经 `codex queue` 加入原会话，不自动唤醒任务或代为批准操作。消息可能暂时出现在本机进程参数中，请勿输入密钥。
+
 ## 官网安装
 
 在 macOS 上准备 Google Chrome、Node.js 22.18+ 和 Codex CLI 或 Claude Code。首次安装可先[查看脚本](../../site/install.sh)，再运行
@@ -10,7 +18,7 @@
 curl -fsSL https://capx.iamwilllee.com/install.sh | bash
 ```
 
-安装脚本从 GitHub Releases 下载完整包，对照同一发布渠道的 SHA-256 清单验证完整性。CLI 安装到 `~/.local/bin/capx`，不会自动修改终端配置。如果该目录未加入 PATH，可用 `~/.local/bin/capx doctor`。终端切换到新会话后按提示加载扩展。已经从 ZIP 安装时，请从插件「使用说明」复制包含实际 ID 的命令。
+安装脚本从 GitHub Releases 下载完整包，对照同一发布渠道的 SHA-256 清单验证完整性。CLI 安装到 `~/.local/bin/capx`，不会自动修改终端配置。如果该目录未加入 PATH，可用 `~/.local/bin/capx doctor`。终端切换到新会话后按提示加载扩展。已经从 ZIP 安装时，请在插件「设置」中点击「复制本机安装命令」。
 
 只配置 Codex 时可将尾部的 `| bash` 改成 `| bash -s -- --agent codex`。已有同名自定义 Skill 时，若决定备份并更新，请追加 `--replace-skill` 到参数列表。
 
@@ -26,9 +34,9 @@ curl -fsSL https://capx.iamwilllee.com/install.sh | bash
 pnpm capx setup
 ```
 
-自动构建扩展，按路径推算开发版 ID，为检测到的两个客户端分别安装用户级 Skill、注册本机 MCP，并通过标准输入输出检查握手。可加 `--agent codex` 或 `--agent claude` 只配置一个。若已加载其他目录的 Capx，从扩展「使用说明」复制 `pnpm capx setup --id 实际扩展ID`，此时保留已加载的扩展。
+自动构建扩展，按路径推算开发版 ID，为检测到的两个客户端分别安装用户级 Skill、注册本机 MCP，并通过标准输入输出检查握手。可加 `--agent codex` 或 `--agent claude` 只配置一个。若已加载其他目录的 Capx，从 Chrome 扩展管理页复制 ID，运行 `pnpm capx setup --id 实际扩展ID`，此时保留已加载的扩展。
 
-在 `chrome://extensions` 打开开发者模式，加载命令输出的目录，已加载则刷新扩展。刷新目标 HTTPS 页面，启用本站，点击「连接我的 Agent」并同意可选本机通信权限。首次授权后若提示接口不可用，请重新加载扩展、刷新页面再连接。打开新的 Agent 会话即可使用。
+在 `chrome://extensions` 打开开发者模式，加载命令输出的目录，已加载则刷新扩展。刷新目标 HTTPS 页面，启用本站，在「设置」中点击「连接我的 Agent」并同意可选本机通信权限。首次授权后若提示接口不可用，请重新加载扩展、刷新页面再连接。打开新的 Agent 会话即可使用。
 
 ```sh
 pnpm capx doctor
@@ -72,7 +80,7 @@ Chrome 通过 Native Messaging 启动本机进程。该进程在用户专属目�
 
 get_site 提供当前 host 和 base。list_widgets 的 web 字段列出通用区域和可隐藏项，通用配方只接受当前完整域名和空 widgets。preview_preset 返回 missing 列表，表示当前未匹配的区域。
 
-list_widgets 的 panels 字段列出通用列表和画廊可绑定的数据源。预设只声明数据源名称。collection 从用户在弹窗中确认导入的本机 JSON 数组取值，creators 使用固定公开 CDN。MCP 不提供清单的增删查接口。页面缩略图可能包含已渲染的清单内容。
+list_widgets 的 panels 字段列出通用列表和画廊可绑定的数据源。预设只声明数据源名称。collection 从用户在弹窗中确认导入的本机 JSON 数组取值，creators 仅读取本机导入的名单，inspiration 和 rediscover 使用本机收藏及当前页面帖子。MCP 不提供清单的增删查接口。页面缩略图可能包含已渲染的清单内容。
 
 inspect_page 在用户点选后返回 element.target 和尺寸、计算样式，selected 保留原有的语义区域名。element.target 是相对 body 的同级结构路径，不是 CSS 选择器。不要根据页面文字自行构造路径。将该值交给 v3 elements 的 target，搭配 style 或 insert，然后预览完整配方。list_widgets 的 elements 字段提供可插入组件及位置。组件可在 X 与其他受支持网站使用。
 

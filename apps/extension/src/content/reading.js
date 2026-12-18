@@ -1,3 +1,5 @@
+import { createPulse } from './pulse.js';
+import { hasPulse } from '../lib/recipe';
 // Only the post number and filter preference live in extension storage.
 const markKey = 'capx:x:reading-mark';
 const filterKey = 'capx:x:hide-reposts';
@@ -23,17 +25,7 @@ export function createReading(h, schedule) {
     hidden = false,
     mark,
     loaded = false;
-  const button = (text, action) =>
-    h(
-      'button',
-      {
-        type: 'button',
-        onclick: (e) => {
-          if (e.isTrusted) action();
-        },
-      },
-      text,
-    );
+  const { button, pulse, removePulse, mountPulse, offerIdeas } = createPulse(h);
   const filter = button('隐藏转帖', () => {
     hidden = !hidden;
     void chrome.storage.local.set({ [filterKey]: hidden });
@@ -85,22 +77,35 @@ export function createReading(h, schedule) {
     schedule();
   }
   function reset() {
+    removePulse();
+    pulse.remove();
     bar?.remove();
     entered = null;
   }
   return {
     reset,
+    offerIdeas,
     sync(preset, preview) {
-      if (!preset?.reading || location.pathname !== '/home') {
+      const chat = hasPulse(preset);
+      // Only move the launcher. The live task iframe stays mounted across X navigation.
+      const column = document.querySelector('[data-testid="primaryColumn"]');
+      const home = location.pathname === '/home';
+      if (chat && (!home || !preset.reading) && (column || home || /\/status\/\d+/.test(location.pathname))) {
+        bar?.remove();
+        if (pulse.parentNode !== document.body) document.body.append(pulse);
+        mountPulse(preview, preset.widgets.find(w => w.type === 'pulse'));
+        return false;
+      }
+      if (!home || !preset?.reading) {
         reset();
         return false;
       }
-      const column = document.querySelector('[data-testid="primaryColumn"]');
       if (!column) {
+        if (!chat) reset();
         bar?.remove();
         return false;
       }
-      if (preview && !bar) return false;
+      if (!chat) removePulse();
       if (!bar) {
         bar = h(
           'div',
@@ -120,17 +125,25 @@ export function createReading(h, schedule) {
           schedule();
         });
       }
+      if (chat) {
+        if (pulse.parentNode !== bar) bar.prepend(pulse);
+        mountPulse(preview, preset.widgets.find(w=>w.type==='pulse'));
+      } else pulse.remove();
       const tabs = column.querySelector('[role="tablist"]');
       if (tabs && tabs.nextElementSibling !== bar) tabs.after(bar);
       else if (!column.contains(bar)) column.prepend(bar);
-      bar.hidden = !loaded || preview;
+      bar.hidden = !loaded;
+      for (const control of [filter, save, resume, clear]) {
+        if (control.disabled !== preview) control.disabled = preview;
+      }
       // A preview must not change X's own selected tab. Respect later manual changes.
       const timeline = preset.timeline ?? 'following';
       if (entered !== timeline && !preview) {
-        const label = timeline === 'for-you'
-          ? /^(For you|为你推荐|為你推薦|为您推荐|推薦內容|おすすめ)$/i
-          : /^(Following|正在关注|正在關注|关注中|跟隨中|フォロー中)$/i;
-        const target = Array.from(tabs?.querySelectorAll('[role="tab"]') ?? []).find(tab =>
+        const label =
+          timeline === 'for-you'
+            ? /^(For you|为你推荐|為你推薦|为您推荐|推薦內容|おすすめ)$/i
+            : /^(Following|正在关注|正在關注|关注中|跟隨中|フォロー中)$/i;
+        const target = Array.from(tabs?.querySelectorAll('[role="tab"]') ?? []).find((tab) =>
           label.test(tab.textContent.trim()),
         );
         if (target && target.hasAttribute('aria-selected')) {

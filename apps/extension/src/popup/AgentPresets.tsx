@@ -1,4 +1,25 @@
-import {marketURL} from '../lib/catalog';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/flatpack/dialog';
+import { RadioGroup } from '@base-ui/react/radio-group';
+import { Radio } from '@base-ui/react/radio';
+import { Ellipsis, Plus, ArrowLeft } from 'lucide-react';
+import { WebPulseEditor, WidgetEditor, InlineEditor, Choice, names } from './WidgetEditor';
+import { marketURL } from '../lib/catalog';
 import React, { useState, useEffect, useRef } from 'react';
 import { derivePreset, validHost, widgetSource, parsePreset, type Preset } from '../lib/recipe';
 import { labels } from '../lib/xProfile';
@@ -49,13 +70,16 @@ function download(preset: Preset) {
 
 const positions = { left: '左侧留白', right: '右侧留白', sidebar: '右侧栏' };
 const sourceNames = {
-  creators: '公开博主',
+  creators: '本机博主名单',
+  inspiration: '灵感收藏',
+  rediscover: '随机回顾',
   collection: '本地清单',
   favorites: '常看博主',
   topics: '话题',
   'quick-links': '快捷链接',
 };
 const types = {
+  pulse: '任务与对话（网页右侧）',
   favorites: '常看博主',
   topics: '关注话题',
   'quick-links': '快捷链接',
@@ -112,9 +136,10 @@ function LegacyXPresets({ library, review }: { library: Library; review: (p: Pre
   useEffect(() => {
     void readLegacyXPresets().then(setItems, () => setFailed(true));
   }, []);
-  if (failed) return <p className="rule-hint warn">无法读取旧配方，请重新打开弹窗。</p>;
-  const available = items.filter(({ preset }) =>
-    !library.items.some(p => p.id === preset.id && samePreset(p, preset)));
+  if (failed) return <p className="rule-hint warn">无法读取旧配方，请重新打开工作台。</p>;
+  const available = items.filter(
+    ({ preset }) => !library.items.some((p) => p.id === preset.id && samePreset(p, preset)),
+  );
   if (!available.length) return null;
   return (
     <details>
@@ -123,53 +148,214 @@ function LegacyXPresets({ library, review }: { library: Library; review: (p: Pre
       {available.map(({ preset, source }, index) => (
         <div className="market-item" key={index}>
           <div className="market-text">
-            <strong>{preset.name} · v{preset.version}</strong>
-            <div className="rule-hint">{source} · {preset.id}</div>
+            <strong>
+              {preset.name} · v{preset.version}
+            </strong>
+            <div className="rule-hint">
+              {source} · {preset.id}
+            </div>
           </div>
-          <button className="link" onClick={() => review(preset)}>查看配方</button>
-          <button className="link" onClick={() => download(preset)}>导出</button>
+          <Button size="sm" variant="secondary" onClick={() => review(preset)}>
+            查看配方
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => download(preset)}>
+            导出
+          </Button>
         </div>
       ))}
     </details>
   );
 }
 
-function ForkPreset({ parent, review }: { parent: Preset; review: (p: Preset) => void }) {
+function ForkPreset({
+  parent,
+  review,
+  tabId,
+}: {
+  parent: Preset;
+  review: (p: Preset) => void;
+  tabId?: number;
+}) {
   const [error, setError] = useState('');
-  return (
-    <details className="fork-preset">
-      <summary>基于当前配方改造</summary>
-      <p className="rule-hint">继承 {parent.name} 的设置，另存为独立配方。原配方和后续更新互不影响。</p>
-      <form onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const size = data.get('size');
-        try {
-          review(derivePreset(parent, {
-            extends: parent.id,
-            id: 'local-' + crypto.randomUUID(),
-            name: String(data.get('name')).trim(),
-            version: '1.0.0',
-            layout: { feedWidth: Number(data.get('width')) },
-            ...(size ? { styles: { postText: { fontSize: Number(size) } } } : {}),
-            ...(data.has('removeWidgets') ? { widgets: [] } : {}),
-          }));
-        } catch (err) {
-          setError((err as Error).message);
+  const [elements, setElements] = useState(parent.elements ?? []);
+  const initialReading = parent.reading ? (parent.timeline ?? 'following') : 'off';
+  const [reading, setReading] = useState(initialReading);
+  const [widgets, setWidgets] = useState(parent.widgets);
+  const [name, setName] = useState(parent.name.slice(0, 57) + ' · 我的版');
+  const [width, setWidth] = useState(String(parent.layout.feedWidth));
+  const [size, setSize] = useState(String(parent.styles?.postText?.fontSize ?? ''));
+  const [id] = useState(() => 'local-' + crypto.randomUUID());
+  const edited =
+    JSON.stringify(elements) !== JSON.stringify(parent.elements ?? []) ||
+    reading !== initialReading ||
+    name !== parent.name.slice(0, 57) + ' · 我的版' ||
+    width !== String(parent.layout.feedWidth) ||
+    size !== String(parent.styles?.postText?.fontSize ?? '') ||
+    JSON.stringify(widgets) !== JSON.stringify(parent.widgets);
+  const [live, setLive] = useState(false);
+  const build = React.useCallback(
+    () =>
+      derivePreset(parent, {
+        extends: parent.id,
+        id,
+        name: name.trim(),
+        version: '1.0.0',
+        layout: { feedWidth: Number(width) },
+        widgets,
+        ...(parent.elements || elements.length ? { elements } : {}),
+        ...(reading === initialReading
+          ? {}
+          : reading === 'off'
+            ? { reading: false }
+            : { reading: true, timeline: reading }),
+        ...(size ? { styles: { postText: { fontSize: Number(size) } } } : {}),
+      }),
+    [parent, id, name, width, widgets, size, reading, elements],
+  );
+
+  const port = useRef<chrome.runtime.Port | null>(null);
+  useEffect(() => {
+    if (!live || !tabId) return;
+    let closed = false;
+    void ensureRecipeInjected(tabId)
+      .then((result) => {
+        if (closed) return;
+        if (!result.ok) throw Error(result.error);
+        const channel = chrome.tabs.connect(tabId, { name: PREVIEW_PORT, frameId: 0 });
+        port.current = channel;
+        channel.onDisconnect.addListener(() => {
+          if (!closed) {
+            setLive(false);
+            setError('预览连接已关闭，请刷新页面后重试');
+          }
+        });
+        channel.onMessage.addListener((reply) => {
+          if (!closed && !reply.ok) {
+            setLive(false);
+            setError(reply.error || '预览失败');
+          }
+        });
+        setConnected(true);
+      })
+      .catch((e) => {
+        if (!closed) {
+          setLive(false);
+          setError(e.message);
         }
-      }}>
-        <label>新配方名称<input className="text-input" name="name" required maxLength={64} defaultValue={parent.name.slice(0, 57) + ' · 我的版'} /></label>
-        <label>内容宽度 (px)<input className="text-input" name="width" type="number" required min={480} max={1200} defaultValue={parent.layout.feedWidth} /></label>
-        <label>正文字号 (px)<input className="text-input" name="size" type="number" min={12} max={26} placeholder="沿用原设置" defaultValue={parent.styles?.postText?.fontSize} /></label>
-        {!!parent.widgets.length && <label>移除附加组件<input type="checkbox" name="removeWidgets" /></label>}
-        {error && <p role="alert" className="rule-hint warn">{error}</p>}
-        <button type="submit" className="action-btn">生成新配方</button>
+      });
+    return () => {
+      closed = true;
+      port.current?.disconnect();
+      port.current = null;
+      setConnected(false);
+    };
+  }, [live, tabId]);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!live || !connected) return;
+    const timer = setTimeout(() => {
+      try {
+        port.current?.postMessage(build());
+        setError('');
+      } catch (err) {
+        setError((err as Error).message);
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [build, connected, live]);
+
+  return (
+    <div
+      data-move-input={edited ? '' : undefined}
+      data-move-preview={live ? '' : undefined}
+      className="fork-preset"
+    >
+      <p className="rule-hint">继承 {parent.name} 的设置，另存为独立配方。原配方保持不变。</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          try {
+            setLive(false);
+            review(build());
+          } catch (err) {
+            setError((err as Error).message);
+          }
+        }}
+      >
+        <label>
+          新配方名称
+          <Input
+            size="sm"
+            name="name"
+            required
+            maxLength={64}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          内容宽度 (px)
+          <Input
+            size="sm"
+            name="width"
+            type="number"
+            required
+            min={480}
+            max={1200}
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+          />
+        </label>
+        <label>
+          正文字号 (px)
+          <Input
+            size="sm"
+            name="size"
+            type="number"
+            min={12}
+            max={26}
+            placeholder="沿用原设置"
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+          />
+        </label>
+        <InlineEditor items={elements} change={setElements} />
+        {parent.base === 'web' && (
+          <WebPulseEditor host={parent.hosts[0]} items={widgets} change={setWidgets} />
+        )}
+        <Switch label="实时预览" checked={live} disabled={!tabId} onCheckedChange={setLive} />
+        {parent.base === 'x' && (
+          <>
+            <label>
+              阅读工具
+              <Choice
+                label="阅读工具"
+                value={reading}
+                choices={{ off: '关闭', following: '正在关注', 'for-you': '为你推荐' }}
+                change={(v) => setReading(v as typeof reading)}
+              />
+            </label>
+            <WidgetEditor items={widgets} change={setWidgets} />
+            <p className="rule-hint">
+              预览会把画廊、清单等组件内容展示在 X 页面，网站脚本可读取。Pulse
+              预览只显示位置，启用后需手动连接 Codex。
+            </p>
+          </>
+        )}
+        {error && (
+          <p role="alert" className="rule-hint warn">
+            {error}
+          </p>
+        )}
+        <Button type="submit">生成新配方</Button>
       </form>
-    </details>
+    </div>
   );
 }
 
 export function AgentPresets({
+  manage,
+  onImport,
   library,
   host,
   tabId,
@@ -178,6 +364,8 @@ export function AgentPresets({
   clear,
   flash,
 }: {
+  manage?: boolean;
+  onImport?: () => void;
   host: string;
   library: Library;
   tabId?: number;
@@ -209,6 +397,8 @@ export function AgentPresets({
     }, 8000);
     return () => window.clearTimeout(timeout);
   }, [preview]);
+  const [editing, edit] = useState<Preset | null>(null);
+  const [removing, remove] = useState<Preset | null>(null);
   const existing = library.items.find((p) => p.id === draft?.id);
   const active = selected(library);
   const show = async () => {
@@ -252,14 +442,71 @@ export function AgentPresets({
       flash((e as Error).message, true);
     }
   };
+  if (!draft && manage)
+    return (
+      <section className="data-tools">
+        <h2>数据管理</h2>
+        <Button variant="outline" size="sm" disabled={!library.history?.length} onClick={() => apply('undo')}>
+          回滚上次操作
+        </Button>
+        {host === 'x.com' && review && <LegacyXPresets library={library} review={review} />}
+        {review && !!library.revisions?.length && (
+          <details>
+            <summary>版本历史</summary>
+            {library.revisions.map(({ preset, at }, i) => (
+              <div key={i} className="market-item">
+                <div className="market-text">
+                  <strong>
+                    {preset.name} · v{preset.version}
+                  </strong>
+                  <p className="rule-hint">
+                    {new Date(at).toLocaleString()} · {preset.layout.feedWidth} px
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" disabled={!tabId} onClick={() => review(preset)}>
+                  预览旧版
+                </Button>
+              </div>
+            ))}
+          </details>
+        )}
+      </section>
+    );
+  if (!draft && editing && review)
+    return (
+      <section className="data-tools">
+        <Button size="sm" variant="secondary" onClick={() => edit(null)}>
+          <ArrowLeft size={15} />
+          返回配方
+        </Button>
+        <ForkPreset
+          tabId={tabId}
+          parent={editing}
+          review={(p) => {
+            edit(null);
+            review(p);
+          }}
+        />
+      </section>
+    );
   return (
-    <section className="card agent-presets">
-      <div className="card-head">
-        <h2 className="card-title">{draft ? '配方详情' : '已保存的配方'}</h2>
-        {!!library.history?.length && !draft && (
-          <button className="link" onClick={() => apply('undo')}>
-            回滚上次操作
-          </button>
+    <section
+      className={draft ? 'card agent-presets' : 'recipe-library'}
+      data-move-preview={preview !== 'idle' ? '' : undefined}
+      data-move-input={draft && review && !manage ? '' : undefined}
+    >
+      <div className="library-heading">
+        <h2>{draft ? '配方详情' : '我的配方'}</h2>
+        {!draft && onImport && (
+          <Button
+            size="icon-sm"
+            variant="secondary"
+            aria-label="导入配方"
+            title="导入配方"
+            onClick={onImport}
+          >
+            <Plus size={17} />
+          </Button>
         )}
       </div>
       {draft ? (
@@ -273,7 +520,8 @@ export function AgentPresets({
           </p>
           {draft.reading && (
             <p className="rule-hint">
-              启用后进入 X 首页会优先打开「{draft.timeline === 'for-you' ? '为你推荐' : '正在关注'}」。可隐藏转帖，标记首条可见帖子。阅读标记仅保存在本机。
+              启用后进入 X 首页会优先打开「{draft.timeline === 'for-you' ? '为你推荐' : '正在关注'}
+              」。可隐藏转帖，标记首条可见帖子。阅读标记仅保存在本机。
             </p>
           )}
           <ElementSummary preset={draft} />
@@ -309,7 +557,11 @@ export function AgentPresets({
                 .join('、') || '无'}
             </dd>
             <dt>{draft.base === 'web' ? '主栏上限' : '信息流'}</dt>
-            <dd>{draft.layout.feedWidth} px</dd>
+            <dd>
+              {draft.hosts[0] === 'github.com' && draft.widgets.some((w) => w.type === 'pulse')
+                ? '跟随网站'
+                : draft.layout.feedWidth + ' px'}
+            </dd>
             <dt>配色</dt>
             <dd>
               {!Object.keys(draft.theme).length
@@ -348,109 +600,172 @@ export function AgentPresets({
             )}
           </dl>
           {draft.widgets.some((w) => widgetSource(w) === 'creators') && (
-            <p className="rule-hint">
-              预览时从 img.boomboom.nyc.mn 读取公开博主名单，缓存 6 小时。按需加载公开头像和封面。
-            </p>
+            <p className="rule-hint">仅展示你手动导入的本机名单，X 网页脚本可读取。</p>
           )}
-          {draft.widgets.some((w) => widgetSource(w) !== 'creators') && (
+          {draft.widgets.some((w) => w.type !== 'pulse' && widgetSource(w) !== 'creators') && (
             <p className="rule-hint">预览和启用时，所选组件的本机内容会显示在 X 页面，网站脚本可读取。</p>
+          )}
+          {draft.widgets.some((w) => w.type === 'pulse') && (
+            <p className="rule-hint">
+              {draft.hosts[0] === 'github.com'
+                ? '点右下角「GitHub Pilot」查看近期任务，进入仓库可关联本机项目。'
+                : draft.hosts[0] === 'www.youtube.com'
+                  ? '在视频播放页右下角点「学习工作台」，选择会话后可整理笔记。'
+                  : draft.base === 'x'
+                    ? '在 X 首页点「任务与对话」连接 Codex。'
+                    : '在页面右下角点「Pulse」连接 Codex。'}
+            </p>
           )}
           {preview === 'shown' && <MissingRegions keys={missing} />}
           {existing && (
             <p className="rule-hint warn">
-              将替换 {existing.name} v{existing.version}，旧版会保留在「切换配方 → 版本历史」。
+              将替换 {existing.name} v{existing.version}，旧版会保留在「设置 → 版本历史」。
             </p>
           )}
           <p className="rule-hint">
             {!tabId
               ? '请先启用本站后导入。'
               : preview === 'shown'
-                ? '临时预览中。关闭弹窗即可还原。'
+                ? '临时预览中。关闭工作台即可还原。'
                 : '预览只影响当前标签，安装后适用于 ' + host + '。'}
           </p>
           <div className="preset-actions">
-            <button
-              className="link"
+            <Button
+              size="sm"
+              variant="secondary"
               onClick={() => {
                 stop();
                 clear();
               }}
             >
               取消
-            </button>
-            <button
-              className="action-btn"
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
               disabled={!tabId || preview === 'loading'}
               onClick={preview === 'shown' ? stop : show}
             >
               {preview === 'shown' ? '查看原样' : preview === 'loading' ? '应用中…' : '预览效果'}
-            </button>
-            <button
-              className="grant-btn"
+            </Button>
+            <Button
+              size="sm"
+
               disabled={preview !== 'shown'}
               onClick={() => apply({ install: draft })}
             >
               {existing ? '替换并启用' : '安装并启用'}
-            </button>
+            </Button>
           </div>
         </>
       ) : (
         <>
-          <p className="rule-hint">
-            {library.items.length
-              ? '点导出即可分享配方，本机内容不会写入文件。'
-              : '本站还没有已保存的配方。可以导入文件，或从首页查看本站推荐配方。'}
-          </p>
-          {host === 'x.com' && review && <LegacyXPresets library={library} review={review} />}
-          {active && review && <ForkPreset key={active.id} parent={active} review={review} />}
-          {library.items.map((p) => (
-            <React.Fragment key={p.id}>
-              <div className="market-item">
-                <div className="market-text">
-                  <strong>{p.name}</strong>
-                  <div className="rule-hint">
-                    {p.id} · v{p.version}
+          {!library.items.length && (
+            <p className="empty">还没有保存配方。可以从市场试用，或点右上角的 ＋ 导入。</p>
+          )}
+          {!tabId && !!library.items.length && <p className="rule-hint">请先在「本站」启用网站权限。</p>}
+          {/* Flatpack radio structure, with a separate menu outside each label. */}
+          <RadioGroup
+            data-slot="radio-group"
+            className="recipe-options"
+            aria-label="本站配方"
+            value={active?.id ?? ''}
+            onValueChange={(id) => {
+              if (tabId && id && id !== active?.id) void apply({ activate: String(id) });
+            }}
+          >
+            {[...library.items]
+              .sort((a, b) => Number(b === active) - Number(a === active))
+              .map((p) => {
+                const enabled = p === active;
+                const summary =
+                  p.widgets.map((w) => names[widgetSource(w)]).join(' · ') ||
+                  (p.base === 'x' ? '精简时间线' : host);
+                return (
+                  <div className="library-row" key={p.id} data-selected={enabled}>
+                    <label className="library-select" data-slot="radio" data-disabled={!enabled && !tabId}>
+                      <Radio.Root value={p.id} disabled={!enabled && !tabId} aria-label={p.name}>
+                        <Radio.Indicator
+                          keepMounted
+                          data-slot="radio-circle"
+                          render={(props, state) => (
+                            <span {...props} data-state={state.checked ? 'checked' : 'unchecked'}>
+                              {state.checked && <span data-slot="radio-dot" />}
+                            </span>
+                          )}
+                        />
+                      </Radio.Root>
+                      <span data-slot="radio-label">
+                        <strong>{p.name}</strong>
+                        <small>{summary}</small>
+                      </span>
+                    </label>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        hideChevron
+                        render={<Button variant="ghost" size="icon-sm" aria-label={p.name + ' 的操作'} />}
+                      >
+                        <Ellipsis size={18} />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <div className="menu-meta">
+                          {p.id} · v{p.version}
+                        </div>
+                        {review && (
+                          <DropdownMenuItem onSelect={() => edit(p)}>
+                            {enabled ? '基于当前配方改造' : '基于此配方改造'}
+                          </DropdownMenuItem>
+                        )}
+                        {enabled && (
+                          <DropdownMenuItem onSelect={() => apply({ activate: null })}>停用</DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem onSelect={() => download(p)}>导出</DropdownMenuItem>
+                        {!p.widgets.some((w) => widgetSource(w) === 'creators') && (
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              download(p);
+                              void chrome.tabs.create({ url: marketURL + '/submit' });
+                            }}
+                          >
+                            投稿
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem destructive onSelect={() => remove(p)}>
+                          移除
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                </div>
-                <div className="head-actions">
-                  {active === p ? (
-                    <button className="link" onClick={() => apply({ activate: null })}>
-                      停用
-                    </button>
-                  ) : (
-                    <button className="link" disabled={!tabId} onClick={() => apply({ activate: p.id })}>
-                      启用
-                    </button>
-                  )}
-                  <button className="link" onClick={() => download(p)}>
-                    导出
-                  </button>
-                  <button className="link" title="导出文件后在官网检查并投稿" onClick={() => {
-                    download(p);
-                    void chrome.tabs.create({url:marketURL+'/submit'});
-                  }}>投稿</button>
-                  <button className="link" onClick={() => apply({ remove: p.id })}>
-                    移除
-                  </button>
-                </div>
-              </div>
-              {review && library.revisions?.some(r => r.preset.id === p.id) && (
-                <details>
-                  <summary>版本历史</summary>
-                  <p className="rule-hint">按替换时间排列，最多保留 10 个旧版。预览后可恢复。</p>
-                  {library.revisions.filter(r => r.preset.id === p.id).map(({ preset, at }, i) => (
-                    <div className="market-item" key={i}>
-                      <div className="market-text">
-                        <strong>{preset.name} · v{preset.version}</strong>
-                        <p className="rule-hint">{new Date(at).toLocaleString()} · {preset.layout.feedWidth} px</p>
-                      </div>
-                      <button className="link" disabled={!tabId} onClick={() => review(preset)}>预览旧版</button>
-                    </div>
-                  ))}
-                </details>
-              )}
-            </React.Fragment>
-          ))}
+                );
+              })}
+          </RadioGroup>
+          <Dialog
+            open={!!removing}
+            onOpenChange={(open) => {
+              if (!open) remove(null);
+            }}
+          >
+            <DialogContent>
+              <DialogTitle>移除配方？</DialogTitle>
+              <DialogDescription>将从本站移除「{removing?.name}」。本机名单会保留。</DialogDescription>
+              <DialogFooter>
+                <Button variant="secondary" size="sm" onClick={() => remove(null)}>
+                  取消
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => {
+                    if (removing) void apply({ remove: removing.id });
+                    remove(null);
+                  }}
+                >
+                  移除
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </>
       )}
     </section>

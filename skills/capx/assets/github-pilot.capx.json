@@ -1,0 +1,49 @@
+{
+  "schema": 3,
+  "base": "web",
+  "hosts": [
+    "github.com"
+  ],
+  "id": "github-pilot",
+  "name": "GitHub Pilot",
+  "version": "1.1.0",
+  "author": "Capx",
+  "hide": [],
+  "layout": {
+    "feedWidth": 1000
+  },
+  "theme": {},
+  "styles": {
+    "postText": {
+      "fontSize": 17,
+      "lineHeight": 170
+    },
+    "code": {
+      "radius": 12,
+      "padding": 18
+    }
+  },
+  "widgets": [
+    {
+      "type": "pulse",
+      "position": "right",
+      "project": true,
+      "context": true,
+      "actions": [
+        "analyze",
+        "summary",
+        "translate"
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "target": "feed",
+      "insert": {
+        "type": "outline",
+        "title": "文档目录",
+        "position": "before"
+      }
+    }
+  ]
+}

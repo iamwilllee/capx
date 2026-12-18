@@ -1,0 +1,55 @@
+.pilot {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  border-bottom: 1px solid var(--capx-line);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+.pilot h2,
+.pilot small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pilot .line button {
+  flex-shrink: 0;
+}
+.pilot select {
+  min-width: 0;
+  padding: 8px;
+  color: var(--capx-text);
+  background: var(--capx-bg);
+  border: 1px solid var(--capx-line);
+  border-radius: 6px;
+}
+.pilot .hint {
+  margin: 0;
+}
+.pulse.pilot-frame :is(button, textarea, input) {
+  border-radius: 6px;
+}
+.pulse.pilot-frame footer {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+.pulse.pilot-frame textarea {
+  min-height: 110px;
+}
+.quick-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.quick-prompts [data-slot='button'] {
+  padding-inline: 8px;
+  font-size: 12px;
+}
+.pulse .idea-offer {
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  margin:10px 12px; padding:9px; border-radius:10px; background:#db277717;
+  font-size:13px;
+}
+.pulse .idea-offer span {margin-right:auto}
+.pulse .idea-offer button {padding:5px 9px; border:1px solid #8886; border-radius:7px}

@@ -51,6 +51,10 @@ try {
   const ext = join(data, 'chrome-mv3');
   assert.equal(JSON.parse(readFileSync(join(ext, 'manifest.json'))).version, version);
   const config = readFileSync(manifest, 'utf8');
+  const pulse = JSON.parse(readFileSync(manifest.replace('bridge.json', 'pulse.json')));
+  assert.equal(pulse.name, 'com.capx.pulse');
+  assert.equal(pulse.path, join(data, 'capx-pulse'));
+  assert.deepEqual(pulse.allowed_origins, JSON.parse(config).allowed_origins);
   assert.deepEqual(JSON.parse(config).allowed_origins, ['chrome-extension://' + extensionId(ext) + '/']);
   check(['setup'], /claude Skill 和 MCP 已配置/);
   check(['setup'], /MCP 握手成功/);

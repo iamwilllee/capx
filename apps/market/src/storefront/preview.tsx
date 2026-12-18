@@ -1,6 +1,14 @@
 import type { Preset } from '../../../../packages/recipe-core/src/preset'
 
-export function Preview({ preset: p, before = false }: { preset: Preset; before?: boolean }) {
+export function Preview({
+  preset: p,
+  before = false,
+  zh = false,
+}: {
+  preset: Preset
+  before?: boolean
+  zh?: boolean
+}) {
   const host = p.hosts[0]
   const video = host === 'www.youtube.com',
     git = host === 'github.com',
@@ -10,22 +18,27 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
     paper = theme.bg || '#fff'
   const accent = theme.accent || (reddit ? '#f36430' : git ? '#795dc6' : '#5792d6')
   const panels = before ? [] : p.widgets
-  const galleries = panels.filter((w) => w.type === 'gallery' && w.source === 'creators')
+  const assistant = (git || video) && panels.some((w) => w.type === 'pulse')
+  const galleries = panels.filter(
+    (w) => w.type === 'gallery' && (w.source === 'inspiration' || w.source === 'rediscover'),
+  )
   const duo = galleries.length === 2 && galleries.every((w) => w.position !== 'sidebar')
   const reading = !before && p.reading
   const side =
     before || (!p.hide.some((k) => k === 'sidebar' || (k === 'trends' && !panels.length)) && !git)
   const label = panels.find((item) => item.position === 'right') ?? panels[0]
   const left = duo ? 126 : git && !before ? 128 : video || reddit ? 24 : 100
-  const width = duo
-    ? 248
-    : side
-      ? video || reddit
-        ? 330
-        : before
-          ? 258
-          : Math.min(305, p.layout.feedWidth * 0.43)
-      : 500 - left - 24
+  const width = assistant
+    ? 324 - left
+    : duo
+      ? 248
+      : side
+        ? video || reddit
+          ? 330
+          : before
+            ? 258
+            : Math.min(305, p.layout.feedWidth * 0.43)
+        : 500 - left - 24
   const lines = (n: number, w: number) =>
     Array.from({ length: n }, (_, i) => (
       <rect
@@ -175,7 +188,30 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
           </g>
         ))
       )}
-      {side && !duo && (
+      {assistant && (
+        <g transform="translate(337 42)" fill={ink}>
+          <rect width="151" height="245" rx="10" fill={paper} stroke={ink} strokeOpacity=".18" />
+          <circle cx="14" cy="16" r="4" fill="#239669" />
+          <text x="24" y="20" fontSize="11" fontWeight="600">
+            {git ? 'GitHub Pilot' : zh ? '学习工作台' : 'Study desk'}
+          </text>
+          <path d="M0 32H151" stroke={ink} opacity=".14" />
+          <text x="11" y="53" fontSize="11" fontWeight="600">
+            {git ? 'capx / web' : '01:35 · Transcript'}
+          </text>
+          <rect x="10" y="64" width="131" height="45" rx="6" fill={accent} opacity=".1" />
+          <g transform="translate(18 73)">{lines(3, 113)}</g>
+          <text x="12" y="132" fontSize="11" fontWeight="600">
+            Codex
+          </text>
+          <g transform="translate(12 144)">{lines(4, 116)}</g>
+          <rect x="10" y="204" width="131" height="29" rx="6" fill={ink} />
+          <text x="75" y="222" fontSize="11" textAnchor="middle" fill={paper}>
+            {git ? (zh ? '分析这个项目' : 'Analyze project') : zh ? '学习笔记' : 'Study notes'}
+          </text>
+        </g>
+      )}
+      {side && !duo && !assistant && (
         <g transform={'translate(' + (left + width + 8) + ' 50)'}>
           {video ? (
             [0, 1, 2, 3].map((i) => (
@@ -191,7 +227,13 @@ export function Preview({ preset: p, before = false }: { preset: Preset; before?
           ) : (
             <>
               <text fontSize="12" fontWeight="bold" fill={ink}>
-                {label ? ('title' in label ? label.title.slice(0, 6) : 'Favorites') : 'Trending'}
+                {label
+                  ? 'title' in label
+                    ? label.title.slice(0, 6)
+                    : label.type === 'pulse'
+                      ? 'Agent'
+                      : 'Favorites'
+                  : 'Trending'}
               </text>
               {[0, 1, 2, 3].map((i) => (
                 <g key={i} transform={'translate(0 ' + (19 + i * 47) + ')'}>

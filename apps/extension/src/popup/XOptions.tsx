@@ -1,3 +1,4 @@
+import { Button, buttonProps } from '@/components/ui/button';
 import { useState } from 'react';
 import { updateState, type RecipeState } from '../lib/recipe';
 import { webLink } from '../lib/xProfile';
@@ -50,13 +51,13 @@ export function SidebarTools({
             </code>
           </details>
           <div className="preset-actions">
-            <label className="link file-link">
+            <label className="file-link" {...buttonProps({ variant: 'secondary', size: 'sm' })}>
               选择 JSON
               <input
                 type="file"
                 aria-label="导入本地清单"
                 accept=".json,application/json"
-                hidden
+                className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = '';
@@ -65,14 +66,13 @@ export function SidebarTools({
               />
             </label>
             {!!collection.length && !pending && (
-              <button
-                className="link"
+              <Button size="sm" variant="secondary"
                 onClick={() => {
                   if (confirm('确认移除本机清单？')) void saveCollection([]);
                 }}
               >
                 移除清单
-              </button>
+              </Button>
             )}
           </div>
           {pending?.[0] && (
@@ -81,12 +81,12 @@ export function SidebarTools({
                 共 {pending.length} 项 · 首项 {pending[0].title}（{new URL(pending[0].url).hostname}）
               </p>
               <div className="preset-actions">
-                <button className="link" onClick={() => setPending(undefined)}>
+                <Button size="sm" variant="secondary" onClick={() => setPending(undefined)}>
                   取消
-                </button>
-                <button className="grant-btn" onClick={() => saveCollection(pending)}>
+                </Button>
+                <Button size="sm" onClick={() => saveCollection(pending)}>
                   {collection.length ? '替换原清单' : '确认导入清单'}
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -122,30 +122,28 @@ export function SidebarTools({
                 placeholder={hasTopics ? '网址留空时添加为 X 搜索话题' : 'https://'}
               />
             )}
-            <button className="action-btn x-add-btn">添加</button>
+            <Button type="submit" size="sm">添加</Button>
           </div>
           {hasTopics &&
             topics.map((t) => (
               <Row key={t} label={'# ' + t}>
-                <button
+                <Button size="sm" variant="secondary"
                   type="button"
-                  className="link"
                   onClick={() => updateState('x', { topics: topics.filter((x) => x !== t) })}
                 >
                   移除
-                </button>
+                </Button>
               </Row>
             ))}
           {hasLinks &&
             shortcuts.map((s, i) => (
               <Row key={i} label={s.title}>
-                <button
+                <Button size="sm" variant="secondary"
                   type="button"
-                  className="link"
                   onClick={() => updateState('x', { shortcuts: shortcuts.filter((_, j) => j !== i) })}
                 >
                   移除
-                </button>
+                </Button>
               </Row>
             ))}
         </form>

@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import official from '../../../recipes/official.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { marketItem, readMarket, newer } from '../src/market.ts';
-import preset from '../../../skills/capx/assets/github-focus.capx.json' with { type: 'json' };
+import preset from '../../../skills/capx/assets/github-pilot.capx.json' with { type: 'json' };
 const row = { preset, description: 'Read', color: '#25242b' };
 test('catalog derives the destination from the validated preset', () => {
   assert.equal(readMarket([{ ...row, host: 'wrong.example' }])[0].host, 'github.com');

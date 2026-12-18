@@ -1,0 +1,38 @@
+{
+  "schema": 3,
+  "base": "x",
+  "hosts": [
+    "x.com"
+  ],
+  "id": "x-pulse",
+  "name": "X Pulse",
+  "version": "1.0.0",
+  "hide": [
+    "premium",
+    "creator",
+    "grok",
+    "subscribe",
+    "trends",
+    "suggestions",
+    "ads"
+  ],
+  "layout": {
+    "feedWidth": 620
+  },
+  "theme": {},
+  "widgets": [
+    {
+      "type": "pulse",
+      "position": "right"
+    }
+  ],
+  "reading": true,
+  "styles": {
+    "postText": {
+      "fontSize": 17,
+      "lineHeight": 165
+    }
+  },
+  "author": "Capx",
+  "timeline": "for-you"
+}

@@ -3,6 +3,8 @@ import { parsePreset, type Preset } from './preset.ts';
 export type MarketItem = { preset: Preset; description: string; color: string; host: string };
 export function marketItem(raw: unknown, description: unknown, color: unknown): MarketItem {
   const preset = parsePreset(raw);
+  if (preset.widgets.some(w => 'source' in w && w.source === 'creators'))
+    throw Error('私人博主名单仅支持本机导入，不能上架市场');
   if (preset.id === 'submit' || preset.id === 'index') throw Error('配方 ID 与市场路径冲突');
   if (typeof description !== 'string' || !description.trim() || description.length > 180)
     throw Error('配方介绍应为 1–180 字符');

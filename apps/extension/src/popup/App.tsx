@@ -1,3 +1,6 @@
+import { Backup } from './Backup';
+import { Button } from '@/components/ui/button';
+import { activeQuery } from '../lib/sourceWindow';
 import { catalog, onlineCatalog, openHub, pendingKey } from '../lib/catalog';
 import { validHost, newer, parsePreset, type Preset } from '../lib/recipe';
 import { McpPanel } from './McpPanel';
@@ -5,6 +8,8 @@ import { AgentPresets, useLibrary } from './AgentPresets';
 import { parseForHost, selected } from '../lib/presets';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
+  Activity,
+  Sparkles,
   Store,
   BookOpenText,
   BookOpen,
@@ -50,13 +55,16 @@ interface Site {
   tabId: number;
 }
 
-export function App() {
-  const [view, setView] = useState('本站');
+export function App({section, navigate}: {section?:string; navigate?:(target:string)=>void} = {}) {
+  const [local, setLocal] = useState('本站');
+  const view = section ?? local;
+  const setView = navigate ?? setLocal;
   const [toast, setToast] = useState<{ msg: string; warn?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState('');
   // 隐藏功能状态
   const [site, setSite] = useState<Site | null>(null);
+  const [missingUrl, setMissingUrl] = useState(false);
   const [granted, setGranted] = useState(false);
   const [rules, setRules] = useState<HideRule[]>([]);
   const [allRules, setAllRules] = useState<HideRuleMap>({});
@@ -97,7 +105,8 @@ export function App() {
 
   // 读取当前标签页与授权状态
   const loadSite = useCallback(async () => {
-    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await browser.tabs.query(activeQuery);
+    setMissingUrl(!!tab?.id && !tab.url);
     if (!tab?.id || !tab.url) {
       setSite(null);
       return;
@@ -124,7 +133,7 @@ export function App() {
       }
       setGranted(ok);
       const list = await refreshRules(s.host);
-      // 打开弹窗时校准一次动态注册（防止 service worker 未启动导致注册缺失）
+      // 打开工作台时校准一次动态注册（防止 service worker 未启动导致注册缺失）
       if (ok) {
         try {
           await browser.runtime.sendMessage({ type: 'capx:sync-hide-scripts' });
@@ -144,7 +153,7 @@ export function App() {
 
     const onChanged = (changes: any, area: string) => {
       if (area === 'local' && changes.capxRecipes) {
-        void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+        void browser.tabs.query(activeQuery).then(([tab]) => {
           try {
             const h = tab?.url ? new URL(tab.url).hostname : '';
             if (h) void refreshRules(h);
@@ -264,7 +273,8 @@ export function App() {
         const res = await chrome.tabs.sendMessage(site.tabId, { type: 'capx:choose' });
         if (!res?.ok) throw Error();
       }
-      window.close();
+      if (navigate) flash('请在网页上选择元素，Esc 退出');
+      else window.close();
     } catch {
       flash('请刷新页面后再选择元素', true);
     } finally {
@@ -331,7 +341,7 @@ export function App() {
   }, [view, eligible, refresh]);
   const examples = items.filter(item => item.host === site?.host)
     .map(({preset, description}) => ({preset, description}));
-  const priority = (id: string) => id === 'x-reader' ? 0 : id === 'x-gallery-duo' ? 1 : 2;
+  const priority = (id: string) => id === 'x-reader' ? 0 : id === 'x-gallery-duo' ? 1 : id === 'x-pulse' ? 2 : 3;
   examples.sort((a, b) => priority(a.preset.id) - priority(b.preset.id));
   if (eligible && site.host !== 'x.com' && !examples.length) {
     const preset = parsePreset({
@@ -379,8 +389,8 @@ export function App() {
     setView(target);
   };
   return (
-    <div className="wrap">
-      <header className="hd">
+    <div className="wrap" data-move-preview={original ? "" : undefined}>
+      {(!navigate || draft || view === '本站推荐配方') && <header className="hd">
         {home && !draft ? (
           <>
             <img className="brand-mark" src="/icon/32.png" alt="" />
@@ -395,33 +405,41 @@ export function App() {
             <strong>{draft ? '试用配方' : view}</strong>
           </>
         )}
-        <button className="icon-btn settings" aria-label="设置" onClick={() => go('设置')}>
+        {!navigate && <button className="icon-btn settings" aria-label="设置" onClick={() => go('设置')}>
           <Settings size={17} />
-        </button>
-      </header>
+        </button>}
+      </header>}
       {((home && !draft && !original) || view === '本站推荐配方') && (
         <nav className="hub-links">
-          <button onClick={() => openHub('market', site?.host)}>
+          <Button size="sm" variant="secondary" onClick={() => void chrome.tabs.create({url: chrome.runtime.getURL('ideas.html') + (site ? '#from-' + site.tabId : '')})}>
+            <Sparkles size={15} />灵感库
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => openHub('market', site?.host)}>
             <Store size={15} />
             配方市场
-          </button>
-          <button onClick={() => openHub('guide')}>
+          </Button>
+          {!navigate && site && chrome.sidePanel && <Button size="sm" variant="secondary" onClick={() => {
+            void chrome.sidePanel.open({tabId:site.tabId}).then(()=>window.close()).catch(()=>flash('请在 Chrome 侧边栏打开 Capx'));
+          }}><Activity size={15} />打开工作台</Button>}
+          <Button size="sm" variant="secondary" onClick={() => openHub('guide')}>
             <BookOpenText size={15} />
             使用说明
-          </button>
+          </Button>
         </nav>
       )}
       {home &&
         (!site ? (
-          <p className="empty">请在普通网页打开 Capx。</p>
+          <p className="empty">{missingUrl
+            ? '暂时无法读取当前网址。点击浏览器工具栏上的 Capx 图标识别本站，或按 Alt + Shift + X。'
+            : '请打开普通网页，浏览器内部页面不支持改造。'}</p>
         ) : !granted ? (
           <section className="card">
             <h2>改造 {site.host}</h2>
             <p>授权后，配方会在每次访问时自动生效。</p>
-            <button className="grant-btn" onClick={onEnableSite} disabled={busy}>
+            <Button onClick={onEnableSite} disabled={busy}>
               <Power size={14} />
               启用本站
-            </button>
+            </Button>
           </section>
         ) : draft ? (
           <AgentPresets
@@ -434,19 +452,39 @@ export function App() {
           />
         ) : (
           <>
-            <DesignCard preset={current} host={site.host} original={original} />
+            {navigate ? (
+              <section className="site-summary">
+                <div>
+                  <Globe2 size={14} />
+                  <span className="domain" title={site.host}>{site.host}</span>
+                  <small>{original ? '临时查看' : current ? '已启用' : '本站设置'}</small>
+                </div>
+                <h2>{original ? '原始页面' : current?.name ?? '未选择配方'}</h2>
+              </section>
+            ) : (
+              <DesignCard preset={current} host={site.host} original={original} />
+            )}
             <div className="compare-row">
-              <button onClick={compare} aria-pressed={original}>
+              <Button variant="outline" onClick={compare} aria-pressed={original}>
                 <Eye size={15} />
                 {original ? '返回我的设计' : '查看原站'}
-              </button>
-              <button onClick={() => go('我的配方')}>切换配方</button>
+              </Button>
+              <Button onClick={() => go('我的配方')}>切换配方</Button>
             </div>
             {original ? (
-              <p className="rule-hint">正在查看原站，关闭弹窗后恢复。</p>
+              <p className="rule-hint">正在查看原站，关闭工作台后恢复。</p>
             ) : (
               <div className="commands">
-                {eligible && <McpPanel resume={setDraft} host={site.host} tabId={site.tabId} />}
+                {eligible && (
+                  <McpPanel pendingOnly={!!navigate} resume={setDraft} host={site.host} tabId={site.tabId} />
+                )}
+                {eligible && navigate && (
+                  <button className="command" onClick={() => go('Agent')}>
+                    <Sparkles size={17} />
+                    用 Agent 改造本站
+                    <ChevronRight size={15} />
+                  </button>
+                )}
                 <button className="command" onClick={onPick} disabled={picking}>
                   <MousePointer2 size={17} />
                   {eligible ? '选择页面元素' : '隐藏页面元素'}
@@ -465,7 +503,7 @@ export function App() {
         <>
           <div className="card-head">
             <small role="status">{status}</small>
-            <button className="link" onClick={() => setRefresh(n => n + 1)}>刷新</button>
+            <Button size="sm" variant="secondary" onClick={() => setRefresh(n => n + 1)}>刷新</Button>
           </div>
           {examples.map(({ preset: p, description }) => (
             <button
@@ -476,14 +514,14 @@ export function App() {
                 setDraft(p);
               }}
             >
-              {p.id === 'x-reader' || p.id === 'x-gallery-duo' ? (
+              {p.id === 'x-reader' || p.id === 'x-gallery-duo' || p.id === 'x-pulse' || p.id === 'github-pilot' || p.id === 'youtube-focus' ? (
                 <span className="x-edition">
                   <span className="edition-icon">
-                    {p.id === 'x-reader' ? <BookOpen size={20} /> : <Images size={20} />}
+                    {p.id === 'x-reader' ? <BookOpen size={20} /> : p.id === 'x-pulse' || p.id === 'github-pilot' || p.id === 'youtube-focus' ? <Activity size={20} /> : <Images size={20} />}
                   </span>
                   <span>
                     <strong>{p.name}</strong>
-                    <span className="edition-audience">{p.id === 'x-reader' ? '阅读' : '双画廊'}</span>
+                    <span className="edition-audience">{p.id === 'x-reader' ? '阅读' : p.id === 'youtube-focus' ? '学习笔记' : p.id === 'github-pilot' ? '项目分析' : p.id === 'x-pulse' ? '本机对话' : '双画廊'}</span>
                     <span className="edition-info">{description}</span>
                   </span>
                   <ChevronRight size={16} />
@@ -497,7 +535,7 @@ export function App() {
         </>
       )}
       {view === '我的配方' && <Recipes granted={granted} site={site} flash={flash} />}
-      {view === '我的配方' && site && (rules.length > 0 || allHosts.length > 0) && (
+      {home && !draft && !original && site && (rules.length > 0 || allHosts.length > 0) && (
         <details className="saved-rules">
           <summary>本机改造 · {rules.length} 项</summary>
           <section className="card">
@@ -505,12 +543,12 @@ export function App() {
               <h2 className="card-title">本站隐藏规则</h2>
               {rules.length > 0 && (
                 <span className="head-actions">
-                  <button className="link" type="button" onClick={reapplyRules}>
+                  <Button size="sm" variant="secondary" type="button" onClick={reapplyRules}>
                     重新应用
-                  </button>
-                  <button className="link" type="button" onClick={clearRules}>
+                  </Button>
+                  <Button size="sm" variant="secondary" type="button" onClick={clearRules}>
                     清空
-                  </button>
+                  </Button>
                 </span>
               )}
             </div>
@@ -581,9 +619,9 @@ export function App() {
             <div className="card-head">
               <h2 className="card-title">所有站点</h2>
               {allHosts.length > 0 && (
-                <button className="link" type="button" onClick={() => setShowAll((v) => !v)}>
+                <Button size="sm" variant="secondary" type="button" onClick={() => setShowAll((v) => !v)}>
                   {showAll ? '收起' : `${allHosts.length} 个站点`}
-                </button>
+                </Button>
               )}
             </div>
             {allHosts.length === 0 ? (
@@ -620,11 +658,41 @@ export function App() {
       )}
       {view === '设置' && (
         <>
+          <Backup />
+          {site && <Recipes manage granted={granted} site={site} flash={flash}/>}
+          {navigate && (
+            <>
+              <h2 className="settings-heading">外部 Agent</h2>
+              {eligible && granted ? (
+                <div className="commands">
+                  <McpPanel host={site.host} tabId={site.tabId} />
+                </div>
+              ) : (
+                <p className="rule-hint">请先在 HTTPS 网站启用 Capx。</p>
+              )}
+            </>
+          )}
+          <Button variant="outline" onClick={async () => {
+            try {
+              await navigator.clipboard.writeText('curl -fsSL https://capx.iamwilllee.com/install.sh | bash -s -- --id ' + chrome.runtime.id);
+              flash('已复制带当前扩展 ID 的安装命令');
+            } catch {
+              flash('复制失败，请允许剪贴板访问后重试', true);
+            }
+          }}>
+            复制本机安装命令
+          </Button>
           {granted && (
-            <button className="command" onClick={onDisableSite}>
+            <Button variant="outline" onClick={onDisableSite}>
               <PowerOff size={16} />
               停用本站
-            </button>
+            </Button>
+          )}
+          {navigate && (
+            <Button variant="secondary" onClick={() => openHub('guide')}>
+              <BookOpenText size={15} />
+              使用说明
+            </Button>
           )}
           <footer className="ft">Capx · v{version}</footer>
         </>

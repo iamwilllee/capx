@@ -1,3 +1,4 @@
+import { ComponentPages, componentLabel, type Shelf } from './components'
 import { Guide } from './guide'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
@@ -47,6 +48,7 @@ export function renderMarket(
   entries: Entry[],
   page: Entry | 'submit' | 'guide' | null,
   zh: boolean,
+  shelf?: Shelf,
 ) {
   const t = (cn: string, en: string) => (zh ? cn : en)
   const root = zh ? '/market' : '/en/market'
@@ -56,8 +58,13 @@ export function renderMarket(
   const desc = (entry: Entry) => (zh ? entry.description : entry.english)
   const path = page ? '/' + (typeof page === 'string' ? page : page.preset.id) : ''
   const guide = zh ? '/guide' : '/en/guide'
-  const title =
-    page === 'guide'
+  const componentPath = '/components' + (shelf?.current ? '/' + shelf.current.id : '')
+  const route = shelf ? componentPath : page === 'guide' ? '/guide' : '/market' + path
+  const title = shelf
+    ? shelf.current
+      ? componentLabel(shelf.current, zh).title
+      : t('组件市场', 'Components')
+    : page === 'guide'
       ? t('使用说明', 'User guide')
       : page
         ? page === 'submit'
@@ -85,7 +92,7 @@ export function renderMarket(
     return (
       <>
         <section className="lead">
-          <h1>
+          <h1 data-reveal="enter">
             {title}
             <span>.</span>
           </h1>
@@ -130,7 +137,7 @@ export function renderMarket(
               <article key={p.id} data-host={host} data-id={p.id} data-updated={entry.updated}>
                 <a href={root + '/' + p.id}>
                   <div className="picture" style={{ background: tones[i % tones.length] }}>
-                    <Preview preset={p} />
+                    <Preview zh={zh} preset={p} />
                   </div>
                   <div className="by">
                     {site(host)}　·　{p.author || t('社区', 'Community')}
@@ -162,9 +169,9 @@ export function renderMarket(
               style={{ background: tones[entries.indexOf(entry) % tones.length] }}
             >
               <div className="slides">
-                <Preview preset={p} />
+                <Preview zh={zh} preset={p} />
                 <div className="before">
-                  <Preview preset={p} before />
+                  <Preview zh={zh} preset={p} before />
                 </div>
               </div>
               <div className="divider">
@@ -182,7 +189,7 @@ export function renderMarket(
             <div className="by">
               {site(entry.host)}　·　{p.author || t('社区', 'Community')}　·　v{p.version}
             </div>
-            <h1>{title}</h1>
+            <h1 data-reveal="enter">{title}</h1>
             <p>{desc(entry)}</p>
             <ul>
               {[
@@ -230,6 +237,22 @@ export function renderMarket(
               <a href={repo + '/issues/new?title=' + encodeURIComponent('[' + p.id + '] ')}>
                 {t('反馈问题', 'Feedback')}
               </a>
+              <a
+                href={
+                  repo +
+                  '/issues/new?title=' +
+                  encodeURIComponent('[Report] ' + p.id + ' v' + p.version) +
+                  '&body=' +
+                  encodeURIComponent(
+                    t(
+                      '请说明违规原因。公开报告请勿附上私人数据或违规图片。',
+                      'Describe the violation. Omit private data and explicit images from this public report.',
+                    ),
+                  )
+                }
+              >
+                {t('举报配方', 'Report recipe')}
+              </a>
             </div>
           </div>
         </section>
@@ -242,11 +265,16 @@ export function renderMarket(
         {back}
         <section className="contribute">
           <div>
-            <h1>
+            <h1 data-reveal="enter">
               {title}
               <span>.</span>
             </h1>
-            <p>{t('把你喜欢的网站布局分享给其他人。', 'Share a layout you love.')}</p>
+            <p>
+              {t(
+                '新配方和更新均需人工审核。禁止成人内容、色情引流、远程代码、私人名单和未经审核的动态内容源。',
+                'Every submission and update requires review. No adult content, porn links, remote code, private lists or unreviewed feeds.',
+              )}
+            </p>
             <ol>
               <li>{t('在 Capx 的「切换配方」中导出文件。', 'Export your recipe from Capx.')}</li>
               <li>
@@ -313,23 +341,27 @@ export function renderMarket(
           <meta
             name="description"
             content={
-              page === 'guide'
-                ? t(
-                    '安装 Capx、试用配方、恢复原站与连接本机 Agent。',
-                    'Install Capx, try recipes, restore a site and connect your local agent.',
-                  )
-                : page && typeof page !== 'string'
-                  ? desc(page)
+              shelf
+                ? shelf.current
+                  ? componentLabel(shelf.current, zh).summary
                   : t(
-                      '发现适合常用网站的 Capx 配方。',
-                      'Discover Capx recipes for your favorite sites.',
+                      '浏览并试用跨站灵感库组件。',
+                      'Explore components for your cross-site library.',
                     )
+                : page === 'guide'
+                  ? t(
+                      '安装 Capx、试用配方、恢复原站与连接本机 Agent。',
+                      'Install Capx, try recipes, restore a site and connect your local agent.',
+                    )
+                  : page && typeof page !== 'string'
+                    ? desc(page)
+                    : t(
+                        '发现适合常用网站的 Capx 配方。',
+                        'Discover Capx recipes for your favorite sites.',
+                      )
             }
           />
-          <link
-            rel="canonical"
-            href={'https://capx.iamwilllee.com' + (page === 'guide' ? guide : root + path)}
-          />
+          <link rel="canonical" href={'https://capx.iamwilllee.com' + (zh ? '' : '/en') + route} />
           <link rel="icon" href="/site/favicon.png" />
           <link rel="stylesheet" href="/site/market.css" />
           <script type="module" src="/site/market.js" />
@@ -346,21 +378,21 @@ export function renderMarket(
             <a href={home + '#install'} className="install">
               {t('安装插件', 'Install')}
             </a>
-            {page === 'guide' ? (
-              <a href={root}>{t('配方市场', 'Recipes')}</a>
-            ) : (
-              <a href={guide}>{t('使用说明', 'Guide')}</a>
-            )}
-            <a
-              data-language=""
-              href={
-                page === 'guide'
-                  ? zh
-                    ? '/en/guide'
-                    : '/guide'
-                  : (zh ? '/en/market' : '/market') + path
-              }
-            >
+            <nav className="market-nav">
+              <a href={root} aria-current={!shelf && page !== 'guide' ? 'page' : undefined}>
+                {t('配方市场', 'Recipes')}
+              </a>
+              <a
+                href={zh ? '/components' : '/en/components'}
+                aria-current={shelf ? 'page' : undefined}
+              >
+                {t('组件市场', 'Components')}
+              </a>
+              <a href={guide} aria-current={page === 'guide' ? 'page' : undefined}>
+                {t('使用说明', 'Guide')}
+              </a>
+            </nav>
+            <a data-language="" href={(zh ? '/en' : '') + route}>
               <Globe2 size={16} />
               {zh ? 'EN' : '中文'}
             </a>
@@ -370,7 +402,9 @@ export function renderMarket(
             </a>
           </header>
           <Main>
-            {page === 'guide' ? (
+            {shelf ? (
+              <ComponentPages shelf={shelf} zh={zh} />
+            ) : page === 'guide' ? (
               <Guide zh={zh} market={root} />
             ) : page ? (
               page === 'submit' ? (

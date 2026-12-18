@@ -11,10 +11,11 @@ import {
   Palette,
   Maximize2,
   Terminal,
-  BookOpen,
+  MessagesSquare,
   Play,
   Columns2,
 } from 'lucide-react'
+import { RevealGroup } from '@/components/ui/reveal'
 import { Main } from '@/components/common'
 import { buttonProps } from '@/components/ui/button'
 import { socialMeta } from '@/lib/social-meta'
@@ -71,6 +72,7 @@ export function renderHome(locale: Locale) {
             <a className="market-link" href={zh ? '/market' : '/en/market'}>
               {t('配方市场', 'Recipes')}
             </a>
+            <a href={zh ? '/components' : '/en/components'}>{t('组件市场', 'Components')}</a>
             <a href={zh ? '/guide' : '/en/guide'}>{t('使用说明', 'Guide')}</a>
             <nav>
               <a href="#examples">{t('使用场景', 'Examples')}</a>
@@ -87,8 +89,8 @@ export function renderHome(locale: Locale) {
           </header>
           <Main>
             <section className="hero">
-              <div className="intro">
-                <h1>
+              <RevealGroup className="intro">
+                <h1 data-reveal="enter">
                   {t('让常用网站', 'Make the')}
                   <br />
                   {zh ? '变成' : ''}
@@ -102,13 +104,25 @@ export function renderHome(locale: Locale) {
                     '.'
                   )}
                 </h1>
-                <p>{description}</p>
-                <a className="cta" {...buttonProps({ size: 'lg' })} href="#install">
+                <p data-reveal="enter" data-reveal-step="1">
+                  {description}
+                </p>
+                <a
+                  data-reveal="enter"
+                  data-reveal-step="2"
+                  className="cta"
+                  {...buttonProps({ size: 'lg' })}
+                  href="#install"
+                >
                   <Puzzle size={21} />
                   {t('安装到 Chrome', 'Install in Chrome')} <ArrowDown size={17} />
                 </a>
-              </div>
-              <form aria-label={t('交互演示', 'Interactive demo')}>
+              </RevealGroup>
+              <form
+                data-reveal="enter"
+                data-reveal-step="3"
+                aria-label={t('交互演示', 'Interactive demo')}
+              >
                 <div className="window">
                   <div className="bar">
                     <i />
@@ -162,7 +176,7 @@ export function renderHome(locale: Locale) {
                 </div>
               </form>
             </section>
-            <section id="examples">
+            <section id="examples" data-reveal="enter">
               <h2>{t('每个网站，各有各的用法。', 'A setup for every site.')}</h2>
               <div className="examples">
                 {(
@@ -171,24 +185,24 @@ export function renderHome(locale: Locale) {
                       Columns2,
                       'X',
                       t(
-                        '把常看的博主和话题放进侧栏，隐藏订阅提示，给时间线多留一点空间。',
-                        'Pin people and topics to your sidebar, remove subscription prompts and widen the feed.',
+                        '隐藏转帖，标记读到的位置。也可以在两侧画廊里收藏和回顾灵感。',
+                        'Hide reposts, mark your place in the feed, or save and revisit inspiration in side galleries.',
                       ),
                     ],
                     [
-                      BookOpen,
+                      MessagesSquare,
                       'GitHub',
                       t(
-                        '限制 README 的行宽，调整段落间距和代码块样式，长文档也容易读。',
-                        'Set a comfortable line length for READMEs and adjust paragraph spacing and code blocks.',
+                        '读文档时用目录跳转，关联本机项目，让 Codex 分析 Issue 和构建日志。',
+                        'Navigate docs with an outline and ask Codex to investigate issues and build logs in a linked project.',
                       ),
                     ],
                     [
                       Play,
                       'YouTube',
                       t(
-                        '收起右侧推荐和下方评论，让正在看的视频占据视线。',
-                        'Hide suggestions and comments to keep the video in focus.',
+                        '收起推荐和评论，引用播放位置和已展开的字幕，整理学习笔记。',
+                        'Hide distractions and turn timestamps and visible transcript excerpts into study notes.',
                       ),
                     ],
                   ] as const
@@ -201,7 +215,7 @@ export function renderHome(locale: Locale) {
                 ))}
               </div>
             </section>
-            <section id="agent">
+            <section id="agent" data-reveal="enter">
               <div>
                 <h2>{t('说出你想要的布局。', 'Describe your ideal layout.')}</h2>
                 <p>
@@ -222,7 +236,7 @@ export function renderHome(locale: Locale) {
                 )}
               </blockquote>
             </section>
-            <section id="install">
+            <section id="install" data-reveal="enter">
               <h2>{t('在 Chrome 中安装', 'Install in Chrome')}</h2>
               <p>
                 {t(
@@ -252,15 +266,17 @@ export function renderHome(locale: Locale) {
               <h3>{t('用 Agent 创建配方', 'Create recipes with an agent')}</h3>
               <p>
                 {t(
-                  'macOS · Google Chrome · Node.js 22.18+ · Codex CLI 或 Claude Code。首次安装可直接运行下方命令，包含扩展、Skill 和 MCP。已有扩展请从插件「使用说明」复制带 ID 的命令。',
-                  'Requires macOS, Google Chrome, Node.js 22.18+ and Codex CLI or Claude Code. This installs the extension files, skill and MCP. Already have the extension? Copy the command with its ID from the extension guide.',
+                  'macOS · Google Chrome · Node.js 22.18+ · Codex CLI 或 Claude Code。首次安装可直接运行下方命令，包含扩展、Skill 和 MCP。已有扩展请在插件「设置」中点击「复制本机安装命令」。',
+                  'Requires macOS, Google Chrome, Node.js 22.18+ and Codex CLI or Claude Code. This installs the extension files, skill and MCP. Already have the extension? In Capx, go to 设置 → 复制本机安装命令.',
                 )}
               </p>
-              <pre>curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
+              <pre tabIndex={0} aria-label={t('安装命令', 'Install command')}>
+                curl -fsSL https://capx.iamwilllee.com/install.sh | bash
+              </pre>
               <p>
                 {t(
-                  '在 Chrome 加载终端提示的目录，在目标网站点击「连接我的 Agent」。',
-                  'Load the printed folder in Chrome, then connect your agent on the target site.',
+                  '在 Chrome 加载终端提示的目录，在目标网站启用 Capx，打开「Agent」改造网页。',
+                  'Load the printed folder in Chrome, enable Capx on the target site and open the Agent tab.',
                 )}
               </p>
               <a href="/install.sh">{t('查看安装脚本', 'Review script')}</a>

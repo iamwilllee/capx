@@ -57,23 +57,30 @@ const overrides = new Map([
 export const targets =
   location.hostname === 'x.com' ? xTargets : { ...webTargets, ...overrides.get(location.hostname) };
 
-function webCss({ theme, hide, layout }) {
+function webCss({ theme, hide, layout, widgets }) {
+  // A floating project panel keeps GitHub's native responsive grid.
+  const keepGrid = location.hostname === 'github.com' && widgets?.some(w => w.type === 'pulse');
   const paint = (key, value) => (value ? key + ':' + value + '!important;' : '');
   const main = targets.feed[0];
   return [
     'html:root body{' + paint('background-color', theme.bg) + paint('color', theme.text) + '}',
     'html:root body ' +
       main +
-      '{max-width:min(100%,' +
-      layout.feedWidth +
-      'px)!important;box-sizing:border-box!important;margin-inline:auto!important;' +
+      '{' + (keepGrid ? '' : 'max-width:min(100%,' + layout.feedWidth +
+      'px)!important;box-sizing:border-box!important;margin-inline:auto!important;') +
       paint('background-color', theme.surface) +
       paint('color', theme.text) +
       '}',
     'html:root body ' + main + ' a{' + paint('color', theme.accent) + '}',
     'html:root body ' + main + ' :is(small,time,figcaption){' + paint('color', theme.muted) + '}',
     'html:root body ' + main + ' :is(hr,article,pre){' + paint('border-color', theme.border) + '}',
-    ...hide.map((key) => 'html:root body ' + targets[key][0] + '{display:none!important;}'),
+    ...hide.map((key) => {
+      // YouTube puts the transcript in the same column as recommendations.
+      if (key === 'sidebar' && location.hostname === 'www.youtube.com' && widgets?.some(w=>w.type==='pulse')) {
+        return 'html:root body ytd-watch-flexy #secondary:not(:has(ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"],ytd-transcript-segment-renderer,transcript-segment-view-model)),html:root body ytd-watch-flexy #secondary #related{display:none!important;}';
+      }
+      return 'html:root body ' + targets[key][0] + '{display:none!important;}';
+    }),
   ].join('\n');
 }
 const font = { system: 'system-ui,sans-serif', serif: 'Georgia,serif', mono: 'ui-monospace,monospace' };
@@ -178,10 +185,11 @@ export function inspector() {
       padding: css.paddingTop,
     };
   }
-  function pick(choose = false) {
+  function pick(choose = false, report = () => {}) {
     cancel();
     selected = null;
     path = null;
+    report({ picking: true });
     const overlay = document.createElement('div');
     overlay.style.cssText =
       'position:fixed;pointer-events:none;z-index:2147483647;outline:2px solid #0086e6;background:#0086e611';
@@ -198,6 +206,8 @@ export function inspector() {
       controller.abort();
       overlay.remove();
       hint.remove();
+      report({ picking: false, selection: path ? { target: path, label: selected ? targets[selected][1] : '网页元素' } : undefined });
+      cancel = () => {};
     };
     function locate(event) {
       const key = Object.keys(targets).find((k) => event.target.closest?.(targets[k][0]));

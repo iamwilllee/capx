@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-const { normalizeGallery, loadGallery } = await import(process.env.BUNDLE);
+const { normalizeGallery, loadGallery, fillGalleryImages } = await import(process.env.BUNDLE);
 const user = {
   screen_name: 'alex',
   name: 'Alex',
@@ -25,32 +25,14 @@ test('画廊只保留有效账号，大小写去重、按粉丝数排序并丢�
   ]);
   assert.throws(() => normalizeGallery([]));
 });
-test('两栏共用请求，六小时缓存，失败时回退', async () => {
-  let store = {},
-    calls = 0;
-  globalThis.chrome = {
-    storage: {
-      local: {
-        get: async () => store,
-        set: async (data) => {
-          store = data;
-        },
-      },
-    },
-  };
-  globalThis.fetch = async (url, opts) => {
-    calls++;
-    assert.equal(opts.credentials, 'omit');
-    return { ok: true, json: async () => [user] };
-  };
-  await Promise.all([loadGallery(), loadGallery()]);
-  assert.equal((await loadGallery()).rows.length, 1);
-  assert.equal(calls, 1);
-  store.capxGalleryV2.at = 0;
-  globalThis.fetch = async () => {
-    throw Error('offline');
-  };
-  assert.equal((await loadGallery()).stale, true);
+test('名单只取手动导入的记录，不复用旧远程缓存或访问网络', async () => {
+  const local = { rows: normalizeGallery([{ ...user, cover: 'https://example.org/a.png' }]) };
+  const store = { capxGalleryV2: {rows:[user]} };
+  globalThis.chrome = { storage: { local: { get: async () => store } } };
+  assert.equal(await loadGallery(), null);
+  store['capx:local-roster'] = local;
+  assert.deepEqual(await loadGallery(), local);
+  assert.equal(local.rows[0].cover, undefined);
 });
 test('本地清单丢弃额外字段并拒绝凭据、非法网址或超限数据', async () => {
   const { parseCollection } = await import(process.env.BUNDLE);
@@ -72,4 +54,17 @@ test('本地清单丢弃额外字段并拒绝凭据、非法网址或超限数�
 test('只根据归档明确给出的保护状态标记账号', () => {
   for (const value of [true, 1]) assert.equal(normalizeGallery([{ ...user, protected: value }])[0].protected, true);
   for (const value of [undefined, false, 0, 'false']) assert.equal(normalizeGallery([{ ...user, protected: value }])[0].protected, undefined);
+});
+
+test('按账号补图，保留已有头像、名单顺序和资料，忽略外链和陌生账号', () => {
+  const avatar = 'data:image/png;base64,AAAA';
+  const cover = 'data:image/webp;base64,BBBB';
+  const rows = normalizeGallery([{ ...user, avatar }, { screen_name: 'beta' }]);
+  const patch = [{ screen_name: 'ALEX', name: 'Changed', avatar: cover, cover },
+    { screen_name: 'beta', avatar: 'https://example.org/image.jpg' },
+    { screen_name: 'unknown', cover }];
+  const result = fillGalleryImages(rows, patch);
+  assert.deepEqual(result, { rows: [{ ...rows[0], avatar, cover }, rows[1]], added: 1 });
+  assert.equal(rows[0].cover, undefined);
+  assert.equal(fillGalleryImages(result.rows, patch).added, 0);
 });

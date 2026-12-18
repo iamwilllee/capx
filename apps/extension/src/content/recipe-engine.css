@@ -87,10 +87,29 @@ html[data-capx-x-hide~="suggestions"] [data-testid="sidebarColumn"] aside:has([d
 .capx-r-widget[data-capx-edge="right"] { right: 20px; }
 
 /* Native X media must own both the photo and the conversation column. */
+html[data-capx-x-media] .capx-pulse-panel,
+html[data-capx-x-media] body > .capx-pulse-open,
 html[data-capx-x-media] .capx-r-widget,
 html[data-capx-x-hide]:has([role="dialog"][aria-modal="true"]:not([aria-hidden="true"])) .capx-r-widget[data-capx-edge] {
   display:none!important;
 }
+
+/* A single left creator rail stays reachable when Chrome's side panel narrows X. */
+.capx-r-widget.capx-muse[data-capx-compact] {
+  z-index: 9;
+  background: var(--capx-drawer, Canvas);
+  color: CanvasText;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px #0002;
+  padding-inline: 8px;
+}
+.capx-r-widget.capx-muse[data-capx-compact]:has([data-drawer="closed"]) {
+  top: 36vh;
+  max-height: 42px;
+  overflow: hidden;
+  border-radius: 0 24px 24px 0;
+}
+.capx-r-widget[data-capx-compact] .cg-title > [aria-expanded] { background: #ffdeed; color: #88204e; }
 
 /* X Muse */
 .capx-r-widget.capx-muse {
@@ -162,13 +181,15 @@ html[data-capx-x-hide]:has([role="dialog"][aria-modal="true"]:not([aria-hidden="
 .capx-gallery .cg-bio {display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;max-height:0;font-size:12px;line-height:17px;opacity:0;transition:max-height .16s,opacity .16s;}
 .capx-gallery .cg-entry:is(:hover,:focus-within) .cg-bio {max-height:34px;opacity:.92;margin-top:6px;}
 .capx-gallery[data-gallery="gallery-rank"] .cg-bio {margin-left:55px;}
-.capx-gallery[data-gallery="gallery-discover"] .cg-list {display:grid;gap:12px;}
+.capx-gallery[data-gallery="gallery-discover"] .cg-list {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
 .capx-gallery:has(.cg-cover) .cg-entry>a {
   position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
   /* Add back the last 12px gap, reserving 2px for rounding. */
   box-sizing:border-box;
   height:clamp(136px, calc((var(--cg-body-height, calc(100dvh - 102px)) + 10px) / var(--cg-rows, 4) - 12px), 196px);padding:14px;border-radius:16px;color:white;
 }
+:is(.capx-gallery,.cg-side) .cg-soft-cover {overflow:hidden}
+:is(.capx-gallery,.cg-side) .cg-soft-cover img {filter:blur(10px);transform:scale(1.2)}
 .capx-gallery .cg-cover {position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#6f86ac,#32344e);}
 .capx-gallery .cg-entry:nth-child(even) .cg-cover {background:linear-gradient(120deg,#557580,#304740);}
 .capx-gallery .cg-cover:after {content:'';position:absolute;inset:0;background:linear-gradient(transparent 12%,#050b1429 38%,#03060bdf 100%);}
@@ -232,7 +253,10 @@ html[data-capx-x-hide]:has([role="dialog"][aria-modal="true"]:not([aria-hidden="
 
 
 /* Leave the inner 32px handle 8px from the viewport edge when folded. */
-.capx-muse[data-capx-edge="left"] { --cg-out:calc(22px - 100%); }
+.capx-muse[data-capx-edge="left"] {
+  left: calc(20px + var(--cg-shift, 0px));
+  --cg-out: calc(22px - 100% - var(--cg-shift, 0px));
+}
 .capx-muse[data-capx-edge="right"] { --cg-out:calc(100% - 22px); }
 .capx-muse[data-capx-edge]:has(> [data-drawer="closed"]) {
   transform:translateX(var(--cg-out));
@@ -281,6 +305,26 @@ html[data-capx-x-hide]:has([role="dialog"][aria-modal="true"]:not([aria-hidden="
   cursor: pointer;
   font: inherit;
 }
+html[data-capx-x-hide] body > .capx-pulse-open {
+  position: fixed;
+  right: 16px;
+  bottom: 152px;
+  z-index: 41;
+  border: 1px solid #88204e33;
+  border-radius: 99px;
+  padding: 8px 14px;
+  font: 650 13px/1.5 system-ui, sans-serif;
+  cursor: pointer;
+}
+html[data-capx-x-hide] body > .capx-pulse-open[aria-expanded=true] { display: none; }
+html[data-capx-x-hide] body > .capx-pulse-open,
+.capx-reading button.capx-pulse-open {
+  background: #ffdeed;
+  color: #88204e;
+  font-weight: 650;
+}
+html[data-capx-x-hide] body > .capx-pulse-open:hover,
+.capx-reading button.capx-pulse-open:hover { background: #ffbdd9; color: #621334; }
 .capx-reading button:hover, .capx-reading button[aria-pressed=true] {
   background: #1d9bf01c;
   color: #1687cd;
@@ -311,3 +355,34 @@ html[data-capx-x-hide]:has([role="dialog"][aria-modal="true"]:not([aria-hidden="
 .cg-side .cg-shortcuts :is(b,small) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cg-side .cg-shortcuts small {opacity:.68;font-size:13px}
 .cg-side .cg-mini {position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;background:#8882}
+
+.capx-gallery button.capx-pin, button.capx-post-pin {
+  border:0; border-radius:20px; cursor:pointer; width:auto; height:auto; padding:5px 10px;
+  color:#1d9bf0; background:#1d9bf017; font:600 12px/1.4 system-ui; white-space:nowrap;
+}
+.capx-gallery .cg-entry > button.capx-pin {
+  position:absolute; top:10px; right:10px; color:white; background:#081522ac;
+}
+.capx-gallery .cg-entry > button.capx-pin[aria-pressed=true],button.capx-post-pin[aria-pressed=true] {
+  color:white; background:#126bb1;
+}
+.capx-gallery:is([data-source=inspiration],[data-source=rediscover]) .cg-status {font-size:13px;padding:0 0 10px}
+.capx-gallery:is([data-source=inspiration],[data-source=rediscover]) .cg-person b span {
+  white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow-wrap:anywhere;font-size:16px;line-height:1.35;
+}
+.capx-gallery .cg-detail p {overflow-wrap:anywhere}
+.capx-gallery .cg-detail-footer .capx-pin {margin-left:6px}
+
+.capx-r-widget.capx-ideas { padding:0; background:transparent; overflow:hidden; }
+html[data-capx-x-media] .capx-ideas { display:none!important; }
+
+.capx-ideas-launch {
+  position:fixed; right:16px; bottom:202px; z-index:43; color:CanvasText; background:Canvas;
+  border:1px solid #8886; border-radius:24px; padding:8px 14px; font:600 13px system-ui; cursor:pointer;
+}
+body > .capx-r-widget.capx-ideas {
+  position:fixed; right:12px; bottom:246px; width:min(350px, 94vw); max-height:calc(100dvh - 260px);
+  overflow:auto; z-index:43; background:Canvas; box-shadow:0 6px 28px #0002;
+}
+html[data-capx-x-media] .capx-ideas-launch {display:none!important}

@@ -1,13 +1,16 @@
+import { createIdeas } from './x-ideas.js';
 import {regionStyles, inspector, targets, missingRegions} from './regions.js';
 // Capx 站点配方引擎：按声明式配方（src/lib/recipe.ts）改造页面。
 // 能力：隐藏推广条目 / 在页面插入「名单」卡片 / 专注模式（信息流只留名单内作者）。
 // 原则：只读已渲染的 DOM，不请求页面的任何接口；隐藏只加一个属性，可随时还原；
 // 页面是 SPA 时用 MutationObserver 反复校准，每次校准都幂等。
 
-import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, validHost, asPanel } from '../lib/recipe';
+import { RECIPES_KEY, loadStore, saveStore, recipesForHost, stateOf, validHost, hasPulse, asPanel } from '../lib/recipe';
 import { libraryKey, parseForHost, PREVIEW_PORT, readLibrary, selected } from '../lib/presets';
 import { webLink } from '../lib/xProfile';
+import { syncInspiration } from './inspiration.js';
 import { galleryPanel, syncGallerySidebar } from './gallery.js';
+import { createPulse } from './pulse.js';
 import { createReading, isRepost } from './reading.js';
 import { createSkin } from './skin.js';
 
@@ -25,7 +28,10 @@ import { createSkin } from './skin.js';
   let scheduled = false;
   let store = null;
   const skinApi = createSkin();
+  const pilot = location.protocol === 'https:' && location.hostname !== 'x.com' ? createPulse(h, true) : null;
+  let pilotWidget;
   const reading = location.hostname === 'x.com' ? createReading(h, schedule) : null;
+  const ideas = (reading || pilot) && createIdeas(reading?.offerIdeas);
   let skinCtx = null;
   let lastSkinAt = 0;
 
@@ -99,7 +105,7 @@ import { createSkin } from './skin.js';
 
   function focusActive(inst) {
     const r = inst.recipe;
-    if (inst.preset && (inst.preset.reading || !inst.preset.widgets.length)) return false;
+    if (inst.preset && (inst.preset.reading || !inst.preset.widgets.some(w=>w.type !== 'pulse'))) return false;
     if (!inst.st.focus || !inst.st.follows.length) return false;
     const paths = r.focusPaths && r.focusPaths.length ? r.focusPaths : null;
     if (!paths) return true;
@@ -343,9 +349,13 @@ import { createSkin } from './skin.js';
   // 同一位置的组件共用卡片，缩窗时统一合并回侧栏。
   function renderWidgets(inst) {
     const groups = new Map();
+    const left = inst.preset?.widgets?.filter(w => w.position === 'left');
+    const compact = hasPulse(inst.preset) && left.length === 1 && left[0].source === 'creators'
+      && !availableEdge(inst,'left');
     if (inst.preset) {
       for (const widget of inst.preset.widgets) {
-        const edge = availableEdge(inst,widget.position);
+        if (widget.type === 'pulse') continue;
+        const edge = compact && widget.position === 'left' ? 'left' : availableEdge(inst,widget.position);
         if (!groups.has(edge)) groups.set(edge, []);
         groups.get(edge).push(widget);
       }
@@ -359,9 +369,9 @@ import { createSkin } from './skin.js';
       const panels = widgets?.map(asPanel).filter(Boolean) ?? [];
       const types = widgets?.filter(w=>!asPanel(w)).map(w=>w.type) ?? null;
       const card = inst.cards.get(edge) || {};
-      Object.assign(card, {recipe:inst.recipe, st:inst.st, profileRe:inst.profileRe, focusHidden:inst.focusHidden, types, panels});
+      Object.assign(card, {compact:compact && edge === 'left', recipe:inst.recipe, st:inst.st, profileRe:inst.profileRe, focusHidden:inst.focusHidden, types, panels});
       inst.cards.set(edge,card);
-      renderCard(card,edge);
+      renderCard(card,edge, edge === 'left' && hasPulse(inst.preset));
     }
     if (inst.recipe.id === 'x') {
       const wide = location.pathname === '/home' && !groups.has('') &&
@@ -371,11 +381,21 @@ import { createSkin } from './skin.js';
         const parent = findSlot(inst);
         if (parent) slot = { parent, before: [...parent.children].filter(n => !n.matches('.capx-r-widget'))[1] ?? null };
       }
+      const capture = hasPulse(inst.preset) || inst.preset?.widgets?.some(w => w.source === 'inspiration');
+      const collect = !preview && (capture || inst.preset?.components?.length);
+      const sidebar = collect && q(document, inst.recipe.slot);
+      let target = sidebar && anchorSlot(inst);
+      if (sidebar && !target) {
+        const parent = findSlot(inst);
+        if (parent) target = { parent, before: [...parent.children].filter(n => !n.matches('.capx-r-widget'))[1] ?? null };
+      }
+      ideas(!!collect, target && sidebar.getBoundingClientRect().width >= 250 ? target : null, hasPulse(inst.preset), inst.preset?.components, !!capture);
+      syncInspiration(h);
       syncGallerySidebar(h, inst.st, slot?.parent.getBoundingClientRect().width >= 250 ? slot : null);
     }
   }
 
-  function renderCard(inst,edge) {
+  function renderCard(inst,edge,besideNav) {
     const anchored = !edge && inst.recipe.slotAnchor ? anchorSlot(inst) : null;
     const slot = edge ? document.body : anchored ? anchored.parent : findSlot(inst);
     if (!slot) { inst.widget?.remove(); return; }
@@ -395,7 +415,7 @@ import { createSkin } from './skin.js';
         sources.includes('collection') && inst.st.collection,
       ]);
     }
-    const sig = panelKey + inst.sourceSig + (muse ? edge : JSON.stringify([
+    const sig = panelKey + inst.sourceSig + (inst.compact ? 'drawer' : '') + (muse ? edge : JSON.stringify([
       edge, inst.types, inst.st.topics, inst.st.shortcuts, inst.st.focus, inst.focusHidden, focusActive(inst), profile && profile.key,
       inst.st.follows.map((f) => [f.key, f.name, f.avatar]),
     ]));
@@ -404,6 +424,7 @@ import { createSkin } from './skin.js';
     if (!inst.widget || sig !== inst.sig) {
       const next = buildWidget(inst, profile, edge);
       if (edge) next.dataset.capxEdge = edge;
+      if (inst.compact) next.dataset.capxCompact = 'true';
       if (inst.widget && inst.widget.isConnected) inst.widget.replaceWith(next);
       inst.widget = next;
       inst.sig = sig;
@@ -414,9 +435,15 @@ import { createSkin } from './skin.js';
         const checked = String(saved.has(btn.dataset.museSave));
         if(btn.getAttribute('aria-pressed')!==checked)btn.setAttribute('aria-pressed',checked);
       }
-      if(edge){
-        const width=Math.min(340,Math.floor(edgeSpace(inst,edge))-44)+'px';
-        if(inst.widget.style.width!==width)inst.widget.style.width=width;
+      if (edge) {
+        const space = Math.floor(edgeSpace(inst, edge));
+        const width = inst.compact ? Math.min(288, innerWidth - 44) : Math.min(340, space - 44);
+        const style = inst.widget.style;
+        if (style.width !== width + 'px') style.width = width + 'px';
+        // Keep the gallery next to X navigation. Extra room belongs outside the columns.
+        const shift = besideNav && !inst.compact ? Math.max(0, space - width - 44) : 0;
+        if (style.getPropertyValue('--cg-shift') !== shift + 'px')
+          style.setProperty('--cg-shift', shift + 'px');
       }
     }
     if (edge) {
@@ -432,6 +459,10 @@ import { createSkin } from './skin.js';
   }
 
   // Keep the gallery DOM and its paging state while X overlays its media viewer.
+  function onXNavigation() {
+    syncMediaViewer();
+    schedule();
+  }
   function syncMediaViewer() {
     const viewing = /\/(?:photo|video)\/\d+\/?$/.test(location.pathname)
       || /^\/[^/]+\/(?:photo|header_photo)\/?$/.test(location.pathname);
@@ -442,6 +473,7 @@ import { createSkin } from './skin.js';
 
   // ---------- 调度 ----------
   function run() {
+    if (!off && pilotWidget) pilot.sync(!!preview, pilotWidget);
     scheduled = false;
     for (const inst of active) {
       try {
@@ -466,9 +498,12 @@ import { createSkin } from './skin.js';
   }
 
   function clearAll() {
+    syncInspiration(null);
     syncGallerySidebar(null, null, null);
+    ideas?.(false);
     reading?.reset();
-    window.navigation?.removeEventListener('currententrychange', syncMediaViewer);
+    pilot?.reset();
+    window.navigation?.removeEventListener('currententrychange', onXNavigation);
     document.documentElement.removeAttribute('data-capx-x-media');
     document.querySelectorAll('[' + HIDE_ATTR + ']').forEach((n) => n.removeAttribute(HIDE_ATTR));
     document.querySelectorAll('.capx-r-widget').forEach((n) => n.remove());
@@ -527,7 +562,9 @@ import { createSkin } from './skin.js';
     const hereRecipes = recipesForHost(store, location.hostname);
     const ctx = preset?.base === 'x' ? {
       skin: hereRecipes.find(r=>r.id==='x').skin,
-      theme: {...preset.theme, enabled:true, width:preset.layout.feedWidth}
+      // The stock X presets use 600/620. Only apply a custom feed width when explicitly tuned.
+      theme: {...preset.theme, enabled:true, width:
+        hasPulse(preset) && [600, 620].includes(preset.layout.feedWidth) ? undefined : preset.layout.feedWidth}
     } : null;
     if (rev !== revision) return;
     applyRegions(preset);
@@ -551,11 +588,14 @@ import { createSkin } from './skin.js';
     const removed = active.filter((a) => !next.some((n) => n.recipe.id === a.recipe.id));
     if (removed.length || !next.length) clearAll();
     if (off) return;
+    if (pilot) ideas(!preview && !!preset?.components?.length, null, false, preset?.components, false);
+    pilotWidget = pilot && preset?.widgets.find(w=>w.type==='pulse');
+    if (!pilotWidget) pilot?.reset();
     active = next;
     window.addEventListener('resize', schedule);
     const x = active.find(inst => inst.recipe.id === 'x');
     if (x) {
-      window.navigation?.addEventListener('currententrychange', syncMediaViewer);
+      window.navigation?.addEventListener('currententrychange', onXNavigation);
       syncMediaViewer();
     }
     if (x) document.documentElement.setAttribute('data-capx-x-hide', (x.preset?.hide ?? (x.st.hideAds ? ['subscribe'] : [])).join(' '));
@@ -563,7 +603,7 @@ import { createSkin } from './skin.js';
     if (active.length) document.documentElement.setAttribute('data-capx-recipes', active.map((a) => a.recipe.id).join(','));
     else document.documentElement.removeAttribute('data-capx-recipes');
 
-    if (!active.length && !skinCtx) {
+    if (!active.length && !skinCtx && !pilotWidget) {
       if (observer) { observer.disconnect(); observer = null; }
       if (timer) { clearInterval(timer); timer = null; }
       return;
@@ -609,7 +649,10 @@ import { createSkin } from './skin.js';
     port.onMessage.addListener(async raw => {
       try {
         if (off) throw Error('请先启用本站');
-        if (raw?.action === 'pick') return lens.pick();
+        if (raw?.action === 'pick') return lens.pick(false, result => {
+          try { port.postMessage({ event: 'selection', ...result }); } catch { /* Port closed during selection. */ }
+        });
+        if (raw?.action === 'clear-selection') return lens.stop();
         if (raw?.action === 'regions') return port.postMessage({ layout:lens.inspect() });
         if (raw?.action === 'inspect') {
           const bounds = selector => {

@@ -1,11 +1,37 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 
 export default defineContentScript({
-  matches: ['https://capx.iamwilllee.com/market/*', 'https://capx.iamwilllee.com/en/market/*'],
+  matches: [
+    'https://capx.iamwilllee.com/components/*',
+    'https://capx.iamwilllee.com/en/components/*',
+    'https://capx.iamwilllee.com/market/*',
+    'https://capx.iamwilllee.com/en/market/*',
+  ],
   main() {
+    if (window !== top) return;
+    const install = document.querySelector<HTMLButtonElement>('[data-component-install]');
+    const notice = document.querySelector<HTMLElement>('#component-status');
+    if (install && notice) {
+      const en = document.documentElement.lang === 'en';
+      install.hidden = false;
+      notice.textContent = en ? 'Review and confirm in Capx.' : '在插件中预览并确认安装。';
+      install.onclick = async (event) => {
+        if (!event.isTrusted || install.disabled) return;
+        install.disabled = true;
+        const ok = await chrome.runtime
+          .sendMessage({ type: 'capx:component-preview', version: install.dataset.componentInstall })
+          .catch(() => false);
+        if (!ok)
+          notice.textContent = en
+            ? 'Download the JSON and import in Capx.'
+            : '请下载 JSON 并在灵感库的组件市场导入。';
+        install.disabled = false;
+      };
+      return;
+    }
     const button = document.querySelector<HTMLButtonElement>('[data-trial]');
     const status = document.querySelector<HTMLElement>('#trial-status');
-    if (!button || !status || window !== top) return;
+    if (!button || !status) return;
     button.hidden = false;
     status.textContent =
       document.documentElement.lang === 'en'

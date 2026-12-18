@@ -54,11 +54,15 @@ test('v3 通用组件仅绑定指定来源，支持画廊', async () => {
   const { asPanel, widgetSource } = await import('../src/preset.ts');
   const preset = JSON.parse(read('../../../skills/capx/assets/x-gallery.capx.json'));
   const [list, gallery] = parsePreset(preset).widgets;
-  assert.equal(widgetSource(list), 'creators');
+  assert.equal(widgetSource(list), 'inspiration');
+  assert.equal(widgetSource(gallery), 'rediscover');
+  const { marketItem } = await import('../src/market.ts');
+  const privatePreset = parsePreset({ ...preset, widgets: [{ ...list, source: 'creators' }] });
+  assert.throws(() => marketItem(privatePreset, 'test', '#ffffff'), /私人博主/);
   assert.deepEqual(asPanel(gallery), gallery);
   for (const patch of [
     { source: 'https://example.com' },
-    { source: 'collection' },
+    { source: 'collection', sort: 'followers' },
     { title: '' },
     { limit: 0 },
     { limit: 13 },
@@ -74,7 +78,7 @@ test('v3 通用组件仅绑定指定来源，支持画廊', async () => {
   assert.throws(() => parsePreset({ ...preset, widgets: Array(7).fill(list) }));
 });
 test('通用预设仅允许一个精确站点，不接受 X 私有组件和任意选择器', () => {
-  const github = JSON.parse(read('../../../skills/capx/assets/github-focus.capx.json'));
+  const github = JSON.parse(read('../../../skills/capx/assets/github-pilot.capx.json'));
   assert.equal(parsePreset(github).hosts[0], 'github.com');
   for (const patch of [
     { schema: 2 },
@@ -94,7 +98,7 @@ test('通用预设仅允许一个精确站点，不接受 X 私有组件和任�
     assert.throws(() => parsePreset({ ...github, ...patch }));
 });
 test('元素定位只接受受限结构路径与已知区域，组件和布局均限制取值', () => {
-  const p = JSON.parse(read('../../../skills/capx/assets/github-focus.capx.json'));
+  const p = JSON.parse(read('../../../skills/capx/assets/github-pilot.capx.json'));
   const rule = {
     target: 'main:1/*:2/div:4',
     style: { columns: 2, gap: 14, maxWidth: 540, marginBlock: 12 },

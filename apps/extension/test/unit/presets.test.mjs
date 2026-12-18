@@ -49,3 +49,15 @@ test('版本历史按 ID 独立，忽略字段顺序，恢复旧版后可再切�
   assert.equal(state.items.find(p => p.id === muse.id).version, '1.1.11');
   assert.equal(changeLibrary(state, 'undo').revisions[0].preset, quiet);
 });
+
+test('连续撤销后可重做，新操作会清除重做记录', () => {
+  const a=changeLibrary(emptyLibrary,{install:quiet});
+  const b=changeLibrary(a,{install:muse});
+  const back=changeLibrary(changeLibrary(b,'undo'),'undo');
+  assert.equal(selected(back),undefined);
+  const next=changeLibrary(back,'redo');
+  assert.equal(selected(next),quiet);
+  assert.equal(selected(changeLibrary(next,'redo')),muse);
+  const fork=changeLibrary(next,{activate:null});
+  assert.equal(changeLibrary(fork,'redo'),fork);
+});

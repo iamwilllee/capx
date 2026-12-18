@@ -1,7 +1,9 @@
+import { writeIdea } from '../src/lib/ideas';
+import { setupBackups } from '../src/lib/backup';
 /// <reference types="chrome" />
 // Capx background service worker
 import { launch, onlineCatalog } from '../src/lib/catalog';
-import { loadGallery, galleryImage } from '../src/lib/gallery';
+import { loadGallery } from '../src/lib/gallery';
 import { setupBridge } from '../src/lib/mcpBridge';
 import { defineBackground } from 'wxt/utils/define-background';
 
@@ -53,7 +55,13 @@ async function syncHideScripts() {
 }
 
 export default defineBackground(() => {
+  setupBackups();
   setupBridge();
+  // Keep an already open panel visible when the user grants activeTab on a new site.
+  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false });
+  chrome.action.onClicked.addListener((tab) => {
+    void chrome.sidePanel.open({ windowId: tab.windowId }).catch(console.warn);
+  });
   // 授权 / 撤销授权时同步动态注册的隐藏脚本
   chrome.permissions.onAdded.addListener(() => { void syncHideScripts(); });
   chrome.permissions.onRemoved.addListener(() => { void syncHideScripts(); });
@@ -63,6 +71,42 @@ export default defineBackground(() => {
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || !msg.type) return;
+
+    if (msg.type === 'capx:idea-change' && sender.id === chrome.runtime.id) {
+      const native = sender.frameId === 0 && sender.origin === 'https://x.com' &&
+        ['bookmark', 'like'].includes(msg.change?.kind);
+      if (!native && sender.url?.split('#')[0] !== chrome.runtime.getURL('ideas.html')) return;
+      void writeIdea(msg.id, msg.change).then(changed => sendResponse({ok:true, changed}),
+        e => sendResponse({ok:false, error:e.message}));
+      return true;
+    }
+    if (msg.type === 'capx:ideas-frame' && sender.id === chrome.runtime.id &&
+        sender.tab?.id && sender.frameId && sender.url?.split('#')[0] === chrome.runtime.getURL('ideas.html')) {
+      void chrome.tabs.sendMessage(sender.tab.id, { ...msg, type: 'capx:ideas-host' }, {frameId:0})
+        .then(sendResponse, () => sendResponse(false));
+      return true;
+    }
+
+    if (msg.type === 'capx:pulse-frame') {
+      if (sender.id !== chrome.runtime.id || !sender.tab?.id || !sender.frameId ||
+          sender.url?.split('#')[0] !== chrome.runtime.getURL('pulse.html') ||
+          !sender.tab.url?.startsWith('https://') || typeof msg.nonce !== 'string') return;
+      void chrome.tabs.sendMessage(sender.tab.id, {type:'capx:verify-pulse', nonce:msg.nonce, context:msg.context === true}, {frameId:0})
+        .then(result=>sendResponse(result),()=>sendResponse(false));
+      return true;
+    }
+
+    if (msg.type === 'capx:component-preview') {
+      if (sender.id !== chrome.runtime.id || sender.origin !== 'https://capx.iamwilllee.com' ||
+          sender.frameId !== 0 || !sender.url || typeof msg.version !== 'string' ||
+          !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(msg.version)) return;
+      const id = new URL(sender.url).pathname.match(/^\/(?:en\/)?components\/([a-z][a-z0-9-]{0,47})(?:\.html)?$/)?.[1];
+      if (!id) return;
+      const params = new URLSearchParams({ id, version: msg.version });
+      void chrome.tabs.create({url: chrome.runtime.getURL('ideas.html') + '#components?' + params})
+        .then(() => sendResponse(true), () => sendResponse(false));
+      return true;
+    }
 
     if (msg.type === 'capx:trial') {
       if (sender.id !== chrome.runtime.id || sender.origin !== 'https://capx.iamwilllee.com' ||
@@ -80,7 +124,7 @@ export default defineBackground(() => {
 
     if (msg.type === 'capx:gallery') {
       if (sender.id !== chrome.runtime.id || sender.origin !== 'https://x.com' || sender.frameId !== 0) return;
-      const result=msg.image===undefined?loadGallery():galleryImage(msg.image);
+      const result = loadGallery();
       result.then(sendResponse, () => sendResponse(null));
       return true;
     }

@@ -87,14 +87,14 @@ try {
     previous: { items: [oldPreset], active: null },
   };
   await sw.evaluate(capxPresetsV2 => chrome.storage.local.set({ capxPresetsV2 }), oldLibrary);
-  await click('切换配方');
+  await popup.getByLabel('设置',{exact:true}).evaluate(el=>el.click());
   await click('找回旧配方');
   assert.equal(await popup.getByText('查看配方', { exact: true }).count(), 1);
   await click('查看配方');
   await click('预览效果');
   await popup.getByText('查看原样', { exact: true }).waitFor();
   await click('安装并启用');
-  await popup.getByText('停用', { exact: true }).first().waitFor();
+  await popup.getByText('回滚上次操作', { exact: true }).waitFor();
   await page.reload();
   await popup.reload();
   await popup.getByText('已启用', { exact: true }).waitFor();
@@ -108,7 +108,7 @@ try {
   if (process.env.CAPX_UI_QA)
     await popup.locator('.wrap').screenshot({ path: process.env.CAPX_UI_QA + '-home.png' });
   await context.route('https://capx.iamwilllee.com/**', r => r.fulfill({status: 503, body: 'Offline'}));
-  const [hub] = await Promise.all([context.waitForEvent('page'), click('配方市场')]);
+  const [hub] = await Promise.all([context.waitForEvent('page', {timeout:15000}), click('配方市场')]);
   await hub.waitForURL('https://capx.iamwilllee.com/market#site=x.com');
   await hub.close();
   await click('本站推荐配方');
@@ -119,30 +119,17 @@ try {
   await click('取消');
   await popup.reload();
   await popup.getByText('连接我的 Agent', { exact: true }).waitFor();
-  const [guide] = await Promise.all([context.waitForEvent('page'), click('使用说明')]);
-  await guide.getByRole('heading', { name: '用本地 Agent 改配方' }).waitFor();
-  await guide.setViewportSize({ width: 1000, height: 640 });
-  if (process.env.CAPX_UI_QA) await guide.screenshot({ path: process.env.CAPX_UI_QA + '-guide.png' });
-  // Keep the user's clipboard untouched.
-  await guide.evaluate(() => {
-    navigator.clipboard.writeText = async (text) => {
-      window.copied = text;
-    };
-  });
-  await guide.getByRole('button', { name: '复制', exact: true }).first().click();
-  assert.match(await guide.evaluate(() => window.copied), /capx MCP.*不要保存/);
-  const skill = guide.locator('details').filter({ hasText: '只生成配方文件' });
-  await skill.locator('summary').click();
-  await skill.getByRole('button', { name: '复制', exact: true }).click();
-  assert.equal(await guide.evaluate(() => window.copied), 'npx --yes skills add iamwilllee/capx --skill capx --agent codex --global --yes');
-  const setup = guide.locator('details').filter({ hasText: '首次配置本机连接' });
-  await setup.locator('summary').click();
-  assert.deepEqual(await setup.locator('pre').allTextContents(), ['curl -fsSL https://capx.iamwilllee.com/install.sh | bash -s -- --id ' + id,'capx doctor']);
-  await guide.setViewportSize({ width: 375, height: 730 });
-  assert.equal(await guide.locator('article').count(), 0);
-  assert.equal(await guide.locator('nav a[href="https://capx.iamwilllee.com/market"]').count(), 1);
-  assert(await guide.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const [guide] = await Promise.all([context.waitForEvent('page', {timeout:15000}), click('使用说明')]);
+  await guide.waitForURL('https://capx.iamwilllee.com/guide');
   await guide.close();
+  await popup.bringToFront();
+  await popup.getByRole('button',{name:'设置',exact:true}).click();
+  await popup.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => { window.copied = text; };
+  });
+  await click('复制本机安装命令');
+  assert.equal(await popup.evaluate(() => window.copied), 'curl -fsSL https://capx.iamwilllee.com/install.sh | bash -s -- --id ' + id);
+  await popup.getByRole('button',{name:'返回本站'}).click();
   await page.bringToFront();
   console.log('PASS official market link, offline recommendations, trial, guide and responsive layout');
   await sw.evaluate(() => {
@@ -151,6 +138,10 @@ try {
   });
   await click('连接我的 Agent');
   await popup.getByText('重新加载 Capx', { exact: true }).waitFor();
+  const [steps] = await Promise.all([context.waitForEvent('page', {timeout:15000}), click('查看连接步骤')]);
+  await steps.waitForURL('https://capx.iamwilllee.com/guide#agent');
+  await steps.close();
+  await page.bringToFront();
   await sw.evaluate(() => {
     chrome.runtime.connectNative = globalThis.savedNative;
   });
@@ -223,6 +214,7 @@ try {
   };
   assert((await call('list_widgets')).panels.sources.includes('collection'));
   await click('切换配方');
+  await popup.getByLabel('导入配方',{exact:true}).evaluate(el=>el.click());
   await popup.locator('input[type=file]').first().setInputFiles({
     name: 'test-list.capx.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(library)),
   });
@@ -271,7 +263,7 @@ try {
   // Exercise the two creator panels without network requests or a real X account.
   await sw.evaluate(() =>
     chrome.storage.local.set({
-      capxGalleryV2: {
+      'capx:local-roster': {
         at: Date.now(),
         rows: Array.from({ length: 12 }, (_, i) => ({
           handle: 'author' + i,
@@ -283,6 +275,8 @@ try {
     }),
   );
   const muse = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-gallery.capx.json'));
+  muse.widgets = muse.widgets.map((panel,i) => ({ ...panel, source:'creators',
+    sort:i?'random':'followers', title:i?'随机发现':'人气博主' }));
   await page.setViewportSize({ width: 1920, height: 1049 });
   const edgeStyle = await page.addStyleTag({ content: `
     header nav{position:absolute;left:336px;width:259px}
@@ -347,6 +341,7 @@ try {
   }
   await popup.reload();
   await click('切换配方');
+  await click('管理本机内容');
   await click('画廊黑名单 · 1');
   await popup.getByLabel('恢复 @' + topKey).click();
   await popup.getByLabel('返回本站').evaluate(el => el.click());
@@ -496,7 +491,7 @@ try {
   await page.locator('.cg-entry > a').first().click();
   await call('undo_preview');
   await page.locator('.cg-detail').waitFor({ state: 'detached' });
-  await sw.evaluate(() => chrome.storage.local.remove('capxGalleryV2'));
+  await sw.evaluate(() => chrome.storage.local.remove('capx:local-roster'));
   console.log('PASS creator detail, no navigation, close, pagination and rollback');
   if (process.env.CAPX_GALLERY_QA) {
     await page.setViewportSize({ width: 1920, height: 920 });
@@ -526,64 +521,6 @@ try {
     }
     await call('undo_preview');
     await collection.waitFor({ state: 'detached' });
-    const gallery = JSON.parse(readFileSync(cwd + '../../skills/capx/assets/x-gallery.capx.json'));
-    await call('validate_preset', { preset: gallery });
-    await call('preview_preset', { preset: gallery });
-    const left = page.locator('[data-capx-edge="left"] .capx-gallery');
-    const right = page.locator('[data-capx-edge="right"] .capx-gallery');
-    await left.locator('a').first().waitFor({ timeout: 15000 });
-    await right.locator('a').first().waitFor();
-    assert.equal(await left.locator('a').count(), 5);
-    assert.equal(await right.locator('a').count(), 5);
-    await left.locator('.cg-avatar img[src]').first().waitFor({ timeout: 15000 });
-    await right.locator('.cg-cover img[src]').first().waitFor({ timeout: 15000 });
-    await page.waitForFunction(
-      () =>
-        ['.cg-avatar', '.cg-cover'].every((selector) =>
-          [...document.querySelectorAll(selector + ' img')].some((img) => img.naturalWidth > 0),
-        ),
-      null,
-      { timeout: 15000 },
-    );
-    console.log('live', await left.locator('strong').textContent(), await call('inspect_layout'));
-    await page
-      .locator('[data-capx-edge="left"]')
-      .screenshot({ path: process.env.CAPX_GALLERY_QA + '-left.png' });
-    await page
-      .locator('[data-capx-edge="right"]')
-      .screenshot({ path: process.env.CAPX_GALLERY_QA + '-right.png' });
-    await right.locator('a').first().hover();
-    await page.waitForFunction(() => document.querySelector('.cg-entry:hover .cg-bio')?.offsetHeight > 0);
-    const handle = await left.locator('small').first().textContent();
-    const saved = () =>
-      sw.evaluate(async () =>
-        (await chrome.storage.local.get('capxRecipes')).capxRecipes.state.x.follows.map((f) => f.key),
-      );
-    await left.locator('[data-muse-save]').first().click();
-    await left.locator('[data-muse-save][aria-pressed=true]').first().waitFor();
-    assert((await saved()).includes(handle.slice(1).toLowerCase()));
-    await left.locator('[data-muse-save]').first().click();
-    await left.locator('.cg-entry:first-child [data-muse-save][aria-pressed=false]').first().waitFor();
-    assert(!(await saved()).includes(handle.slice(1).toLowerCase()));
-    await left.locator('[aria-label="收起全部画廊"]').click();
-    await left.locator('.cg-list').waitFor({ state: 'hidden' });
-    await left.locator('[aria-label="展开全部画廊"]').click();
-    await right.locator('[aria-label="搜索博主"]').click();
-    await right.locator('input').fill(handle);
-    assert((await right.innerText()).includes(handle));
-    await right.locator('input').fill('');
-    await right.getByLabel('换一批').click();
-    await left.getByLabel('下一页').click();
-    assert.notEqual(await left.locator('small').first().textContent(), handle);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.locator('[data-testid="sidebarColumn"] [data-gallery="gallery-discover"] a').first().waitFor();
-    assert.equal(await page.locator('.capx-gallery').count(), 2);
-    await page.addStyleTag({ content: 'body{background:#101622;color:#e6edf6}' });
-    await page
-      .locator('[data-gallery="gallery-discover"]').last()
-      .screenshot({ path: process.env.CAPX_GALLERY_QA + '-dark.png' });
-    await call('undo_preview');
-    await page.locator('.capx-gallery').first().waitFor({ state: 'detached' });
   }
   const preset = { ...quiet, id: 'test-width', name: '宽度测试', layout: { feedWidth: 760 } };
   await call('preview_preset', { preset });
@@ -645,7 +582,7 @@ try {
   await click('替换并启用');
   await popup.getByText('切换配方', { exact: true }).waitFor();
   assert.equal(await popup.getByText('继续预览').count(), 0);
-  await click('切换配方');
+  await popup.getByLabel('设置',{exact:true}).evaluate(el=>el.click());
   await click('版本历史');
   await click('预览旧版');
   await click('预览效果');
@@ -670,7 +607,7 @@ try {
     const demo =
       site === 'generic'
         ? { ...paper, base: 'web', hosts: ['example.org'], hide: ['sidebar'], widgets: [] }
-        : JSON.parse(readFileSync(cwd + '../../skills/capx/assets/' + site + '-focus.capx.json'));
+        : JSON.parse(readFileSync(cwd + (site === 'youtube' ? '../../skills/capx/assets/' : 'test/fixtures/') + site + '-focus.capx.json'));
     const host = demo.hosts[0];
     const url = 'https://' + host + '/preview';
     await context.route(url, (route) => route.fulfill({ contentType: 'text/html', body }));
@@ -680,7 +617,7 @@ try {
     await popup.getByText(host, { exact: true }).waitFor();
     {
       await click('本站推荐配方');
-      await click(site === 'generic' ? '舒适阅读' : demo.name);
+      await click(site === 'github' ? 'GitHub Pilot' : site === 'youtube' ? demo.name : '舒适阅读');
       await click('预览效果');
       await popup.getByText('查看原样', { exact: true }).waitFor();
       await click('取消');
@@ -794,7 +731,7 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('pre')).borderRadius === '12px');
   await popup.reload();
   await popup.getByText('已启用', { exact: true }).waitFor();
-  await click('切换配方');
+  await popup.getByLabel('设置',{exact:true}).evaluate(el=>el.click());
   await click('回滚上次操作');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('pre')).borderRadius !== '12px');
   await page.goto('https://www.reddit.com/preview');
