@@ -103,7 +103,12 @@ for (const file of [
   'site/home.css',
   'site/capx.svg',
   'site/favicon.png',
-  'site/lake.svg',
+  'site/motion.svg',
+  'site/film.js',
+  'site/capx-zh.mp4',
+  'site/capx-en.mp4',
+  'site/capx-zh.jpg',
+  'site/capx-en.jpg',
 ]) {
   await copyFile('../../' + file, output + '/' + file)
 }

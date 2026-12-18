@@ -1,4 +1,4 @@
-import { StaticReset, StaticSwitch } from '@/components/ui/static-controls'
+import { StaticButton, StaticReset, StaticSwitch } from '@/components/ui/static-controls'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
   ArrowDown,
@@ -107,16 +107,16 @@ export function renderHome(locale: Locale) {
                 <p data-reveal="enter" data-reveal-step="1">
                   {description}
                 </p>
-                <a
-                  data-reveal="enter"
-                  data-reveal-step="2"
-                  className="cta"
-                  {...buttonProps({ size: 'lg' })}
-                  href="#install"
-                >
-                  <Puzzle size={21} />
-                  {t('安装到 Chrome', 'Install in Chrome')} <ArrowDown size={17} />
-                </a>
+                <div className="hero-actions" data-reveal="enter" data-reveal-step="2">
+                  <a className="cta" {...buttonProps({ size: 'lg' })} href="#install">
+                    <Puzzle size={21} />
+                    {t('安装到 Chrome', 'Install in Chrome')} <ArrowDown size={17} />
+                  </a>
+                  <a className="watch" href={`site/capx-${locale}.mp4`} aria-haspopup="dialog">
+                    <Play size={17} fill="currentColor" />
+                    {t('看演示 · 20 秒', 'Watch demo · 20s')}
+                  </a>
+                </div>
               </RevealGroup>
               <form
                 data-reveal="enter"
@@ -128,17 +128,25 @@ export function renderHome(locale: Locale) {
                     <i />
                     <i />
                     <i />
-                    <span>journal.example</span>
+                    <span>youtube.com</span>
                     <img width="21" height="21" src="site/capx.svg" alt="Capx" />
                   </div>
                   <div className="page">
                     <article>
-                      <strong>Fieldnotes</strong>
-                      <img className="landscape" alt="" src="site/lake.svg" />
-                      <h3>{t('山与湖之间', 'Between peaks and water')}</h3>
-                      <small>
-                        {t('旅行手记　·　阅读 5 分钟', 'Travel journal　·　5 min read')}
-                      </small>
+                      <strong className="yt">
+                        <Play size={15} fill="white" />
+                        YouTube
+                      </strong>
+                      <a
+                        className="lesson"
+                        href={`site/capx-${locale}.mp4`}
+                        aria-haspopup="dialog"
+                        aria-label={t('播放 Capx 演示', 'Play Capx demo')}
+                      >
+                        <img alt="" src="site/motion.svg" />
+                      </a>
+                      <h3>{t('动效入门：缓动曲线', 'Motion design basics')}</h3>
+                      <small>{t('设计课堂　·　12 分钟', 'Design Lab · 12 min')}</small>
                       <div className="lines" />
                     </article>
                     <aside>
@@ -162,8 +170,8 @@ export function renderHome(locale: Locale) {
                   </div>
                   {(
                     [
-                      [PanelRight, t('隐藏侧栏', 'Hide sidebar')],
-                      [Maximize2, t('加宽正文', 'Wider article')],
+                      [PanelRight, t('隐藏推荐', 'Hide suggestions')],
+                      [Maximize2, t('加宽播放器', 'Wider player')],
                       [Palette, t('深色模式', 'Dark mode')],
                     ] as const
                   ).map(([Icon, label], i) => (
@@ -289,6 +297,25 @@ export function renderHome(locale: Locale) {
             <a href="privacy.html">{t('隐私政策', 'Privacy (中文)')}</a>
             <a href={repo}>GitHub</a>
           </footer>
+          <dialog className="film" aria-label={t('Capx 动画演示', 'Capx animated demo')}>
+            <div>
+              {t('Capx 动画演示', 'Capx animated demo')}
+              <StaticButton aria-label={t('关闭', 'Close')}>×</StaticButton>
+            </div>
+            <video
+              controls
+              playsInline
+              preload="none"
+              width="1600"
+              height="900"
+              aria-label={t(
+                '在 X 隐藏转帖、标记阅读位置，在 YouTube 收起推荐和评论',
+                'Hide reposts and mark your place on X, then hide recommendations and comments on YouTube',
+              )}
+              data-poster={`site/capx-${locale}.jpg`}
+            />
+          </dialog>
+          <script src="site/film.js" defer />
         </body>
       </html>,
     )

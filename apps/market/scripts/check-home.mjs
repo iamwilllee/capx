@@ -63,7 +63,7 @@ try {
         await page.locator('.page').evaluate((e) => getComputedStyle(e).backgroundColor),
         'rgb(55, 52, 63)',
       )
-      await page.locator('button').click()
+      await page.locator('.hero button').click()
       assert.equal(await page.locator(':checked').count(), 0)
       await page.locator('.cta').click()
       assert(page.url().endsWith('#install'))

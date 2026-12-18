@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preload" as="image" href="site/capx.svg" />
-    <link rel="preload" as="image" href="site/lake.svg" />
+    <link rel="preload" as="image" href="site/motion.svg" />
     <title>Capx — Make the web yours</title>
     <meta
       name="description"
@@ -87,59 +87,92 @@
             Hide distractions, reshape layouts and change colors in Chrome. Keep a different setup for every
             site.
           </p>
-          <a
-            data-reveal="enter"
-            data-reveal-step="2"
-            class="cta"
-            data-slot="button"
-            data-variant="default"
-            data-size="lg"
-            href="#install"
-            ><svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="lucide lucide-puzzle"
-              aria-hidden="true"
+          <div class="hero-actions" data-reveal="enter" data-reveal-step="2">
+            <a class="cta" data-slot="button" data-variant="default" data-size="lg" href="#install"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-puzzle"
+                aria-hidden="true"
+              >
+                <path
+                  d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"
+                ></path></svg
+              >Install in Chrome
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-arrow-down"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14"></path>
+                <path d="m19 12-7 7-7-7"></path></svg></a
+            ><a class="watch" href="site/capx-en.mp4" aria-haspopup="dialog"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-play"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                ></path></svg
+              >Watch demo · 20s</a
             >
-              <path
-                d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"
-              ></path></svg
-            >Install in Chrome
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="lucide lucide-arrow-down"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14"></path>
-              <path d="m19 12-7 7-7-7"></path></svg
-          ></a>
+          </div>
         </div>
         <form data-reveal="enter" data-reveal-step="3" aria-label="Interactive demo">
           <div class="window">
             <div class="bar">
-              <i></i><i></i><i></i><span>journal.example</span
+              <i></i><i></i><i></i><span>youtube.com</span
               ><img width="21" height="21" src="site/capx.svg" alt="Capx" />
             </div>
             <div class="page">
               <article>
-                <strong>Fieldnotes</strong><img class="landscape" alt="" src="site/lake.svg" />
-                <h3>Between peaks and water</h3>
-                <small>Travel journal　·　5 min read</small>
+                <strong class="yt"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="white"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-play"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                    ></path></svg
+                  >YouTube</strong
+                ><a class="lesson" href="site/capx-en.mp4" aria-haspopup="dialog" aria-label="Play Capx demo"
+                  ><img alt="" src="site/motion.svg"
+                /></a>
+                <h3>Motion design basics</h3>
+                <small>Design Lab · 12 min</small>
                 <div class="lines"></div>
               </article>
               <aside>
@@ -218,7 +251,7 @@
               >
                 <rect width="18" height="18" x="3" y="3" rx="2"></rect>
                 <path d="M15 3v18"></path></svg
-              >Hide sidebar<input type="checkbox" role="switch" name="hide" /></label
+              >Hide suggestions<input type="checkbox" role="switch" name="hide" /></label
             ><label
               ><svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -237,7 +270,7 @@
                 <path d="m21 3-7 7"></path>
                 <path d="m3 21 7-7"></path>
                 <path d="M9 21H3v-6"></path></svg
-              >Wider article<input type="checkbox" role="switch" name="wide" /></label
+              >Wider player<input type="checkbox" role="switch" name="wide" /></label
             ><label
               ><svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -429,5 +462,28 @@ curl -fsSL https://capx.iamwilllee.com/install.sh | bash</pre>
       <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a
       ><a href="privacy.html">Privacy (中文)</a><a href="https://github.com/iamwilllee/capx">GitHub</a>
     </footer>
+    <dialog class="film" aria-label="Capx animated demo">
+      <div>
+        Capx animated demo<button
+          type="button"
+          data-slot="button"
+          data-variant="outline"
+          data-size="default"
+          aria-label="Close"
+        >
+          ×
+        </button>
+      </div>
+      <video
+        controls=""
+        playsinline=""
+        preload="none"
+        width="1600"
+        height="900"
+        aria-label="Hide reposts and mark your place on X, then hide recommendations and comments on YouTube"
+        data-poster="site/capx-en.jpg"
+      ></video>
+    </dialog>
+    <script src="site/film.js" defer=""></script>
   </body>
 </html>

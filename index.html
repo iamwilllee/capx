@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preload" as="image" href="site/capx.svg" />
-    <link rel="preload" as="image" href="site/lake.svg" />
+    <link rel="preload" as="image" href="site/motion.svg" />
     <title>Capx — 让常用网站变成你喜欢的样子</title>
     <meta
       name="description"
@@ -86,59 +86,92 @@
           <p data-reveal="enter" data-reveal-step="1">
             用 Capx 浏览器扩展隐藏干扰、调整布局、切换配色。每个网站，都可以有自己的设置。
           </p>
-          <a
-            data-reveal="enter"
-            data-reveal-step="2"
-            class="cta"
-            data-slot="button"
-            data-variant="default"
-            data-size="lg"
-            href="#install"
-            ><svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="lucide lucide-puzzle"
-              aria-hidden="true"
+          <div class="hero-actions" data-reveal="enter" data-reveal-step="2">
+            <a class="cta" data-slot="button" data-variant="default" data-size="lg" href="#install"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-puzzle"
+                aria-hidden="true"
+              >
+                <path
+                  d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"
+                ></path></svg
+              >安装到 Chrome
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-arrow-down"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14"></path>
+                <path d="m19 12-7 7-7-7"></path></svg></a
+            ><a class="watch" href="site/capx-zh.mp4" aria-haspopup="dialog"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-play"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                ></path></svg
+              >看演示 · 20 秒</a
             >
-              <path
-                d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"
-              ></path></svg
-            >安装到 Chrome
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="lucide lucide-arrow-down"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14"></path>
-              <path d="m19 12-7 7-7-7"></path></svg
-          ></a>
+          </div>
         </div>
         <form data-reveal="enter" data-reveal-step="3" aria-label="交互演示">
           <div class="window">
             <div class="bar">
-              <i></i><i></i><i></i><span>journal.example</span
+              <i></i><i></i><i></i><span>youtube.com</span
               ><img width="21" height="21" src="site/capx.svg" alt="Capx" />
             </div>
             <div class="page">
               <article>
-                <strong>Fieldnotes</strong><img class="landscape" alt="" src="site/lake.svg" />
-                <h3>山与湖之间</h3>
-                <small>旅行手记　·　阅读 5 分钟</small>
+                <strong class="yt"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="white"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-play"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+                    ></path></svg
+                  >YouTube</strong
+                ><a class="lesson" href="site/capx-zh.mp4" aria-haspopup="dialog" aria-label="播放 Capx 演示"
+                  ><img alt="" src="site/motion.svg"
+                /></a>
+                <h3>动效入门：缓动曲线</h3>
+                <small>设计课堂　·　12 分钟</small>
                 <div class="lines"></div>
               </article>
               <aside>
@@ -217,7 +250,7 @@
               >
                 <rect width="18" height="18" x="3" y="3" rx="2"></rect>
                 <path d="M15 3v18"></path></svg
-              >隐藏侧栏<input type="checkbox" role="switch" name="hide" /></label
+              >隐藏推荐<input type="checkbox" role="switch" name="hide" /></label
             ><label
               ><svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -236,7 +269,7 @@
                 <path d="m21 3-7 7"></path>
                 <path d="m3 21 7-7"></path>
                 <path d="M9 21H3v-6"></path></svg
-              >加宽正文<input type="checkbox" role="switch" name="wide" /></label
+              >加宽播放器<input type="checkbox" role="switch" name="wide" /></label
             ><label
               ><svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -419,5 +452,28 @@
       <a class="brand" href="#top"><img width="34" height="34" src="site/capx.svg" alt="" />Capx</a
       ><a href="privacy.html">隐私政策</a><a href="https://github.com/iamwilllee/capx">GitHub</a>
     </footer>
+    <dialog class="film" aria-label="Capx 动画演示">
+      <div>
+        Capx 动画演示<button
+          type="button"
+          data-slot="button"
+          data-variant="outline"
+          data-size="default"
+          aria-label="关闭"
+        >
+          ×
+        </button>
+      </div>
+      <video
+        controls=""
+        playsinline=""
+        preload="none"
+        width="1600"
+        height="900"
+        aria-label="在 X 隐藏转帖、标记阅读位置，在 YouTube 收起推荐和评论"
+        data-poster="site/capx-zh.jpg"
+      ></video>
+    </dialog>
+    <script src="site/film.js" defer=""></script>
   </body>
 </html>

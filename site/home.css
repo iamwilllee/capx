@@ -180,19 +180,33 @@ article {
   width: 63%;
   min-width: 0;
 }
-strong {
-  font:
-    italic bold 24px Georgia,
-    serif;
+.yt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 800 19px/1.4 Arial, sans-serif;
   letter-spacing: -1px;
 }
-.landscape {
+.yt svg {
+  padding: 3px 7px;
+  width: 28px;
+  height: 20px;
+  background: #ff0033;
+  color: white;
+  border-radius: 6px;
+}
+.lesson {
   display: block;
   width: 100%;
   height: 146px;
-  object-fit: cover;
+  background: #282439;
   border-radius: 8px;
   margin: 14px 0;
+}
+.lesson img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 article h3 {
   font-size: 19px;
@@ -447,7 +461,7 @@ code {
   article h3 {
     font-size: 14px;
   }
-  .landscape {
+  .lesson {
     height: 98px;
     margin: 8px 0;
   }
@@ -526,4 +540,48 @@ code {
   header .brand { font-size: 19px; }
   header .brand img { width: 25px; }
   header a { white-space: nowrap; }
+}
+
+.hero-actions, .watch, .film > div {
+  display: flex;
+  align-items: center;
+}
+.hero-actions {
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+.watch {
+  min-height: 44px;
+  font-size: 15px;
+}
+.watch svg { color: #ae3569; }
+.film {
+  width: min(94vw, 1120px, calc((100dvh - 80px) * 16 / 9));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #fffcf7;
+}
+.film::backdrop { background: #19131ddb; }
+.film > div {
+  justify-content: space-between;
+  padding: 6px 10px 6px 20px;
+  font-weight: 650;
+}
+.film button {
+  background: transparent;
+  border: none;
+  font-size: 26px;
+  color: inherit;
+  cursor: pointer;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.film button:hover { background: #ffffff24; }
+.film video { display: block; width: 100%; height: auto; }
+@media (max-width: 950px) {
+  .hero-actions { justify-content: center; }
 }
